@@ -61,11 +61,14 @@ export function BodyMap({
   onPressMuscle,
   palette,
   accessibilityLabel,
+  side,
 }: {
   levels: ReadonlyMap<Muscle, MapLevel>;
   figure?: BodyFigure;
   height?: number;
   labels?: boolean;
+  /** F153: only the front or only the back (default: both). */
+  side?: 'front' | 'back';
   /** Audit Phase 5: tap a muscle on the drawing (Progress opens its sets and exercises). */
   onPressMuscle?: (m: Muscle) => void;
   /** F59: the colours for levels 0..4 (default: the trained-sets ramp). */
@@ -89,9 +92,11 @@ export function BodyMap({
         accessibilityLabel={accessibilityLabel ?? `Body map of the muscles you trained, ${figure} figure, front and back`}
       >
         {[
-          { view: views.front, label: 'Front' },
-          { view: views.back, label: 'Back' },
-        ].map(({ view, label }) => (
+          { view: views.front, label: 'Front', id: 'front' },
+          { view: views.back, label: 'Back', id: 'back' },
+        ]
+          .filter((v) => side == null || v.id === side)
+          .map(({ view, label }) => (
           <View key={label} style={{ alignItems: 'center' }}>
             <Figure view={view} levels={levels} height={height} onPressMuscle={onPressMuscle} palette={palette} />
             {labels ? (

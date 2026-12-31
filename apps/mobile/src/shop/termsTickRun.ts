@@ -46,11 +46,15 @@ async function signedInNow(): Promise<boolean> {
 /**
  * The pause just opened: the pop-up code is saved now (its other triggers are a gym change, the switch, and coming
  * back to the app). The trainer summary and machine use go at their next run, as before.
+ * F153: a workout that waits for the Gym feed goes now too: the wake at the start of the app came before this check.
  */
 function resumeSharing(): void {
   void import('./pushToken')
     .then((m) => m.syncPushToken())
     .catch((e: unknown) => console.warn('[terms] could not resume the pop-up code', e));
+  void import('./feed/feedSync')
+    .then((m) => m.feedSync.wake())
+    .catch((e: unknown) => console.warn('[terms] could not wake the feed', e));
 }
 
 /** Send the parts of a kept tick the server has not confirmed (the gym member record, the account). Never throws. */

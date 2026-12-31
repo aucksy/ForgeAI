@@ -62,10 +62,14 @@ The version with the repaired Today page (a4673efc6, whole run 52874849665, gree
 | --- | --- | --- |
 | S15 the app is not out | setup-location-uat.spec.mjs, "before the new member app is out" (phone and computer); spotStep.test.ts; switches.test.mjs (the 2 help articles); whatsNew.test.ts (7 lines); pictures 12-before-the-app read: 9 steps, "0 of 9 done", the ring in the menu says 0/9 | PASS |
 | S16 the app comes out while the panel is live | same browser test and spotStep.test.ts; pictures 13-after-the-signal read: 10 steps, the step is number 8, right before the poster | PASS |
-| S16b the signal comes on another page | same browser test (page /news); spotStep.test.ts, two tests | PASS |
+| S16b the signal comes on another page | spotStep.test.ts, two tests (the browser test does not turn the signal on while another page is open) | PASS |
 | S16c a new gift limit is no signal | the database test 0231, "7limit no start" | PASS |
 | S17 the spot was saved before the app is out | spotStep.test.ts. Also green on the old code: it holds what was right before | PASS |
 | S18 one bad answer later | spotStep.test.ts. This test is also green on the old code: it holds what was right before | PASS |
 | S19 the answer of the gym comes first | spotStep.test.ts | PASS |
 
 Not proven here: the real tap "Start the offer" on the live HQ, and the 10 to 85 minutes after it.
+
+**The landed commit 8e3d0940f** (82da8c2de joined with main 186041d6d; no file of both sides): quick check 52948440477 green; whole run 52949863751 green (1,349 browser tests, 1 skipped, 0 that needed a second try, all unit and database tests); desk and phone 52950437634 green (17:05, all 7 journeys, 51 steps).
+
+**Read by a fresh checker** (31 Dec 2026, high effort, did not build it): S15, S16, S16b, S16c, S17, S18 and S19 PASS, each with the assertion of its test and the line of the code; 25 pictures of the landed run read, every number fits its label; no text of tonight says that check-in by location is ready or that the free Plus offer runs. No serious find. Seen and left: on Today "2 people to call today" stands on the same page as "Enquiries to call 4" (the 2 leaves out the requests); the round corner button can stand over a "Message" button until the page scrolls (R-1410).

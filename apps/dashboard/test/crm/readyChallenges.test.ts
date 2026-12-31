@@ -147,7 +147,7 @@ describe('the words on a card', () => {
       'Everyone who reaches the goal wins 7 free days on their membership. You check each winner before the days are added.',
     );
     expect(readyReward(1).en).toMatch(/wins 1 free day on their membership/);
-    expect(readyReward(0).en).toBe('There is no reward, but members still see their progress on the leaderboard.');
+    expect(readyReward(0).en).toBe('There is no reward, but members still see their progress in the app.');
     for (const l of allReadyLines()) expect(l, l).not.toMatch(/₹|rupee|cash|money/i);
   });
 
@@ -155,7 +155,7 @@ describe('the words on a card', () => {
     expect(readyState(null).en).toBe('This challenge is off. Members do not see it.');
     const on = readyState(ch({ endsOn: '2026-12-14' }));
     expect(translate('en', on.en, on.vars)).toBe(
-      'This challenge is on. It runs until 14 Dec 2026, and members see their progress on the leaderboard in the MettleUp app.',
+      'This challenge is on. It runs until 14 Dec 2026, and members see their progress under My gym in the MettleUp app.',
     );
     const later = readyState(ch({ status: 'upcoming', startsOn: '2026-11-21', endsOn: '2026-12-20' }));
     expect(translate('en', later.en, later.vars)).toBe('This challenge is on. It starts on 21 Nov and runs until 20 Dec 2026.');

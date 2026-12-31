@@ -262,6 +262,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_own_server.py'
           python3 -m unittest discover -s scripts/ci -p 'test_life_server.py'
           python3 -m unittest discover -s scripts/ci -p 'test_offer_server.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_feed_server.py'
           python3 -m unittest discover -s scripts/ci -p 'test_db_test_time_limits.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
           # TF-242: a new run only when Apple's test tool died
@@ -991,6 +992,10 @@ jobs:
 
       - name: plpgsql lint (broken function bodies)
         run: supabase db lint --level error --fail-on error
+
+      # F153: the undo block of the Gym feed file works, and the file can run again.
+      - name: Gym feed file, its undo, the file again
+        run: bash scripts/ci/gym_feed_undo.sh
 
       - name: Security check and feature tests
         run: bash scripts/ci/db_checks.sh

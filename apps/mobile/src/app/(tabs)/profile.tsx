@@ -30,7 +30,6 @@ import { Card, GhostButton, Icon, LoadError, Screen, Skeleton, type IconName } f
 import { InlineError } from '@/components/ui/InlineError';
 import { quietSince, writeQueueMark } from '@/db/writeQueue';
 import { todayISO } from '@/lib/date';
-import { fmtInt } from '@/lib/format';
 import { navigateOnce } from '@/lib/guardedAction';
 import { tap } from '@/lib/haptics';
 import { dismissHint, hintDue, HINT_TEXT } from '@/lib/layoutHints';
@@ -44,11 +43,11 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { ShareSheet } from '@/tracker/components/ShareSheet';
 import { Glyph, type GlyphName } from '@/tracker/components/TrackerGlyph';
-import { Avatar } from '@/tracker/components/profile/Avatar';
 import { BadgeShelfRow } from '@/tracker/components/profile/BadgeShelf';
 import { FeedCard } from '@/tracker/components/profile/FeedCard';
 import { FeedMenu, type FeedMenuRequest } from '@/tracker/components/profile/FeedMenu';
 import { HistoryChartCard } from '@/tracker/components/profile/HistoryChartCard';
+import { MonthHeading, ProfileHead } from '@/tracker/components/profile/ProfileParts';
 import { ProgressFold } from '@/tracker/components/profile/ProgressFold';
 import { TodayGoalLine } from '@/tracker/components/progress/TodayGoalCard';
 import { linkLabel } from '@/tracker/db/profileExtras';
@@ -57,7 +56,7 @@ import { DEFAULT_METRIC, type ChartBar, type ChartRange } from '@/tracker/engine
 import { monthOf } from '@/tracker/lib/months';
 import { reportRows } from '@/tracker/lib/progressTab';
 import { todayModeFor, type TodayGoal } from '@/tracker/lib/todayGoal';
-import { feedMonthHeading, feedRows, type FeedRow } from '@/tracker/services/feedCard';
+import { feedRows, type FeedRow } from '@/tracker/services/feedCard';
 import { getMonthCounts, historyStamp, type HistoryCursor } from '@/tracker/services/historyFeed';
 import {
   getFeedPage,
@@ -128,48 +127,6 @@ function ProgressRow({ id, title, sub, icon, onPress }: { id: string; title: str
   return (
     <View testID={`progress-row-${id}`} collapsable={false}>
       <LinkRow title={title} sub={sub} leading={<RowIcon icon={icon} />} onPress={onPress} />
-    </View>
-  );
-}
-
-/**
- * One of the three numbers beside the photo (Hevy's Workouts · Followers · Following row). The
- * three always share ONE row in equal columns: at a large phone font size the label and number
- * shrink to fit instead of wrapping, so "Records" can never drop alone onto a second row
- * (owner's phone, 12 Oct 2026).
- */
-function Stat({ label, value, unit, spoken }: { label: string; value: string; unit?: string; spoken?: string }) {
-  return (
-    <View accessible accessibilityLabel={spoken ?? `${label}: ${value}`} style={{ flex: 1, minWidth: 0 }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>
-        {label}
-      </Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>
-        {value}
-        {unit ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>{` ${unit}`}</Text> : null}
-      </Text>
-    </View>
-  );
-}
-
-/**
- * R-954 (F355, owner 8 Dec 2026: "why is this line there? ... what is the meaning of this line here?"): each month of
- * the workout list gets a real heading, the way Calendar heads its months: "December 2026" in the heading font, then
- * "3 workouts" on its own muted line, no rule under it. One heading for a screen reader. Both lines stay on one line
- * at the largest text (they shrink a little first).
- */
-function MonthHeading({ ym, count }: { ym: string; count: number }) {
-  const h = feedMonthHeading(ym, count);
-  return (
-    // h2, one step above each workout's own title (h3): fresh-eyes review of R-954 found the month and "Push 1"
-    // the same size, so the month read as one more title. More room above than below ties it to the workouts under it.
-    <View accessible accessibilityRole="header" accessibilityLabel={h.label} style={{ paddingTop: space.xxl, paddingBottom: space.xs }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.heading, fontSize: type.size.h2, color: color.ink }}>
-        {h.title}
-      </Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted, marginTop: 2 }}>
-        {h.count}
-      </Text>
     </View>
   );
 }
@@ -429,19 +386,7 @@ export default function ProfileScreen() {
       {/* Gym branding: the member's gym, small, under the title (branded gyms only). */}
       <GymBrandMark />
       {header ? (
-        <View style={{ gap: space.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-            <Avatar uri={photo} name={name} size={76} />
-            <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
-              <Text numberOfLines={1} style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{name}</Text>
-              <View style={{ flexDirection: 'row', gap: space.sm }}>
-                <Stat label="Workouts" value={fmtInt(header.workouts)} />
-                <Stat label="Streak" value={fmtInt(header.weeksInARow)} unit={header.weeksInARow === 1 ? 'week' : 'weeks'} spoken={`Weeks in a row: ${fmtInt(header.weeksInARow)}`} />
-                <Stat label="Records" value={fmtInt(header.records)} />
-              </View>
-            </View>
-          </View>
-          {header.bio ? <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 21, color: color.ink }}>{header.bio}</Text> : null}
+        <ProfileHead name={name} photo={photo} workouts={header.workouts} weeksInARow={header.weeksInARow} records={header.records} bio={header.bio}>
           {header.link ? (
             <Pressable
               onPress={() => {
@@ -459,7 +404,7 @@ export default function ProfileScreen() {
               <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.accent }}>{linkLabel(header.link)}</Text>
             </Pressable>
           ) : null}
-        </View>
+        </ProfileHead>
       ) : headerFailed ? (
         <LoadError compact what="your profile" onRetry={() => void loadAll(null)} />
       ) : (

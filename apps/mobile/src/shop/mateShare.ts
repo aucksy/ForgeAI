@@ -1,6 +1,6 @@
 /**
- * When the phone shares its workouts with gym mates (R-164). No native imports: everything comes in
- * as `deps`, so the rules are tested without a phone or a server (mateSync.ts wires the real ones).
+ * When the phone shares its workouts (R-164, first for gym mates; now for the trainers). No native imports: everything comes
+ * in as `deps`, so the rules are tested without a phone or a server (trainerSync.ts wires the real ones).
  *
  *  - Only a phone that joined a gym.
  *  - Switch ON: after a saved workout and when the switch is flipped on: at once. On app start and on
@@ -15,7 +15,6 @@
  *    them changed before the send, nothing goes, and the next start or return shares with no wait.
  */
 import { GymJobStopped } from './gymJobStopped';
-import type { MateShare } from './mateProfile';
 
 export type MateTrigger = 'start' | 'active' | 'workout' | 'setting';
 export type MateOutcome = 'sent' | 'cleared' | 'off' | 'throttled' | 'no-gym' | 'demo' | 'stopped' | 'failed' | 'busy';
@@ -27,13 +26,13 @@ export const MATE_RETRY_MS = 60 * 1000;
 /** Throws GymJobStopped when the phone, the sign-in or the gym is not the one the share began with. */
 export type StillMine = () => Promise<void>;
 
-export interface MateDeps<S = MateShare> {
+export interface MateDeps<S = unknown> {
   /** The log lines' first word (default '[mates]'); F109's trainer share (trainerSync.ts) uses '[trainer]'. */
   tag?: string;
   now: () => number;
   memberKey: () => Promise<string | null>;
   isDemo: () => Promise<boolean>;
-  /** The member's switch, "Let my gym mates see my workouts". */
+  /** The member's switch. */
   shareOn: () => boolean;
   /** The switch changed and the gym has not heard yet (kept on the phone). */
   pending: () => boolean;
@@ -58,7 +57,7 @@ export function mateDue(now: number, sentAt: number | null, retryAt: number | nu
   return pending || sentAt == null || now - sentAt >= MATE_EVERY_MS;
 }
 
-export function createMateSharer<S = MateShare>(deps: MateDeps<S>): { share: (t: MateTrigger) => Promise<MateOutcome>; stopped: () => boolean } {
+export function createMateSharer<S = unknown>(deps: MateDeps<S>): { share: (t: MateTrigger) => Promise<MateOutcome>; stopped: () => boolean } {
   const tag = deps.tag ?? '[mates]';
   let stopped = false;
   let inFlight = false;
