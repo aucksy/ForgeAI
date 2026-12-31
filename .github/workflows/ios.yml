@@ -1280,6 +1280,10 @@ jobs:
           # c2 shows today's finished workout, so it brings c with it.
           case ",$parts," in *,c,*) ;; *,c2,*) parts="$parts,c" ;; esac
           wanted() { case "$1" in ios-store-a*) return 0 ;; esac; case ",$parts," in *",${1#ios-store-},"*) return 0 ;; esac; return 1; }
+          # TF-650 (run 53009206152): the first page of a new simulator had no secure connection for 3 minutes, so the app
+          # rightly said "You're offline". The wait may start the simulator again, so it stands before the status bar.
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
+          wait_trust "$UDID"
           # A store picture's status bar: full signal and a full battery that is not charging.
           xcrun simctl status_bar "$UDID" override --time "9:41" --wifiBars 3 --cellularMode active --cellularBars 4 \
             --batteryState discharging --batteryLevel 100 || true
