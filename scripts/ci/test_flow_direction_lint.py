@@ -1,4 +1,5 @@
 """R-994: the scroll-direction lint fails the two flow-scroll faults (TF-033, TF-070) and lets the right forms pass."""
+import json
 import os
 import sys
 import unittest
@@ -113,6 +114,49 @@ class DirectionLint(unittest.TestCase):
 
     def test_tf615_every_flow_of_the_repository_keeps_it(self):
         self.assertEqual(L.all_my_gym_findings([]), [])
+
+    # The steps of run 52861868741, part uatr1277b: the title was in view, its switch below the edge, and "not on" passed.
+    TF630 = """appId: x
+---
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share my workouts with my trainers$"
+- assertNotVisible:
+    text: "^Share my workouts with my trainers$"
+    checked: true
+"""
+
+    def test_tf630_a_switch_after_a_look_at_its_title(self):
+        self.assertEqual([line for _, line, _ in L.switch_findings(self.TF630)], [7])
+
+    def test_tf630_an_up_scroll_or_an_uncentred_scroll_stops_at_the_title_too(self):
+        for how in ("    direction: UP\n    centerElement: true\n", "    timeout: 9\n"):
+            flow = ("appId: x\n---\n- scrollUntilVisible:\n    element: \"^A$\"\n" + how
+                    + "- tapOn:\n    text: \"^A$\"\n    index: 1\n")
+            self.assertEqual(len(L.switch_findings(flow)), 1, how)
+
+    def test_tf630_the_good_ways_pass(self):
+        centred = self.TF630.replace("sub-see.yaml", "sub-find.yaml")
+        self.assertEqual(L.switch_findings(centred), [])
+        itself = self.TF630.replace("- assertNotVisible:", "- scrollUntilVisible:\n    element:\n      text: \"^Share my workouts with my trainers$\"\n"
+                                    "      checked: true\n    centerElement: true\n- assertNotVisible:")
+        self.assertEqual(L.switch_findings(itself), [])
+        other = self.TF630.replace("- assertNotVisible:\n    text: \"^Share my workouts with my trainers$\"", "- assertNotVisible:\n    text: \"^Another$\"")
+        self.assertEqual(L.switch_findings(other), [])
+
+    def test_tf630_a_mark_with_a_reason_passes(self):
+        good = self.TF630.replace("- assertNotVisible:", "# same-thing: the tick box has the words\n- assertNotVisible:")
+        self.assertEqual(L.switch_findings(good), [])
+        self.assertEqual(len(L.switch_findings(good.replace("the tick box has the words", "yes"))), 1)
+
+    def test_tf630_the_two_flows_of_r1277_keep_it(self):
+        for f in ("uat-rel-r1277-offline.yaml", "uat-rel-r1277-online.yaml"):
+            self.assertEqual(L.switch_findings((L.QA / f).read_text(encoding="utf-8"), f), [])
+
+    def test_tf630_no_flow_has_more_than_its_old_count(self):
+        old = json.loads(L.SWITCH_BASELINE.read_text(encoding="utf-8"))
+        self.assertEqual(L.over_baseline(L.counts(L.all_switch_findings([])), old), [])
 
     def test_ci_runs_it_in_the_quick_part(self):
         ci = open(os.path.join(L.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()

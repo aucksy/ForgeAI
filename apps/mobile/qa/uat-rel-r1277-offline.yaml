@@ -37,6 +37,15 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Share my workouts with my trainers$"
+# At a large display size the row is taller than what is left of the page: its title shows while its switch is still
+# below the edge (TF-630, as TF-591 before). So look for the switch itself.
+# below: the switch stands lower in the row than its title
+- scrollUntilVisible:
+    element:
+      text: "^Share my workouts with my trainers$"
+      checked: true
+    centerElement: true
+    timeout: 40000
 # in-view: the switch of the row in view
 - extendedWaitUntil:
     visible:
@@ -45,22 +54,19 @@ appId: com.mettleup.app
     timeout: 10000
 - assertNotVisible: "^Your gym's leaderboard is not switched on yet\\.$"
 - takeScreenshot: rel-r1277-01-offline-trainers-on
-- scrollUntilVisible:
-    element: "^Share my workouts with my trainers$"
-    direction: UP
-    centerElement: true
-    timeout: 40000
 - tapOn:
     text: "^Share my workouts with my trainers$"
-    index: 1  # the switch (index 0 is the row's title text)
+    checked: true  # the switch, in the middle of the page
 # in-view: the switch just tapped, on the row in view
 - extendedWaitUntil:
     notVisible:
       text: "^Share my workouts with my trainers$"
       checked: true
     timeout: 10000
-# in-view: the row just tapped stays, off
-- assertVisible: "^Share my workouts with my trainers$"
+# in-view: the row just tapped stays, with its switch (index 1; index 0 is the row's title text), off
+- assertVisible:
+    text: "^Share my workouts with my trainers$"
+    index: 1
 - takeScreenshot: rel-r1277-02-offline-trainers-off
 - back
 # ------------------------------------------------------------ 2. every switch off: the page opened again
@@ -75,10 +81,15 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Show my name on my gym's leaderboard$"
+# below: the trainers row stands lower on the page than the name row; its title in the middle brings its switch in view
 - runFlow:
-    file: sub-see.yaml
+    file: sub-find.yaml
     env:
       FIND: "^Share my workouts with my trainers$"
+# in-view: the switch itself (index 1). Without this line "not on" would also be true for a switch below the edge
+- assertVisible:
+    text: "^Share my workouts with my trainers$"
+    index: 1
 # in-view: the switch of the row in view: off, and still there, because the gym has not heard it yet
 - assertNotVisible:
     text: "^Share my workouts with my trainers$"
@@ -103,18 +114,13 @@ appId: com.mettleup.app
 - back
 - openLink: "forgeai://settings/backup"
 - runFlow:
-    file: sub-see.yaml
+    file: sub-find.yaml
     env:
       FIND: "^Include photos in my backup$"
 - takeScreenshot: rel-r1277-04-backup-photos-on
-- scrollUntilVisible:
-    element: "^Include photos in my backup$"
-    direction: UP
-    centerElement: true
-    timeout: 40000
 - tapOn:
     text: "^Include photos in my backup$"
-    index: 1  # the switch (index 0 is the row's title text)
+    checked: true  # the switch: it is on here
 # in-view: the switch just tapped, on the row in view
 - extendedWaitUntil:
     notVisible:

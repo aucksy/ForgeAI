@@ -2410,6 +2410,8 @@ part_uat_gym() {  # $1 = the phone's today (YYYY-MM-DD)
     adb shell svc wifi disable >/dev/null 2>&1 || true
     adb shell svc data disable >/dev/null 2>&1 || true
     sleep 5
+    # Offline on purpose: the app's "our server address ... failed" line is expected in this flow's own log only.
+    printf '%s\t%s\n' UATR1277 'our server address .* failed' >> "$OUT/expected-errors.txt"
     uat_flow uatr1277 uat-rel-r1277-offline.yaml || rc=1
     adb shell svc wifi enable >/dev/null 2>&1 || true
     adb shell svc data enable >/dev/null 2>&1 || true
@@ -2630,9 +2632,11 @@ part_u336() {
 }
 # F61 "Ask an AI" alone (0.77.0 gate round 5, run 43106093184): from a fresh install with the demo, so a fix
 # to the flow can be proven without the ~3 h "uat" chain. Runs only with only=u61.
+# R-1277 (D-68): the text holds the member's own workouts only, so the seed is flow 9 (the demo, then one own workout), as in
+# the chain. With the demo alone the page says "No workouts in the last 4 weeks".
 part_u61() {
   local rc=0
-  gate_flow u61_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uat9 uat-rel-9-demo-first.yaml || { status=1; return 1; }
   uat_flow uatf61 uat-rel-f61-ask-ai.yaml || rc=1
   [ "$rc" = 0 ] || status=1
   return $rc
