@@ -76,6 +76,10 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
+            FIND: "^Train ${N} times in ${W} days, get ${D} extra days$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
             FIND: "^Check in at the gym and log a workout of 20[+] minutes with 6[+] sets[.]$"
       # below: the button is the last line of the card
       - runFlow:
@@ -171,6 +175,10 @@ appId: com.mettleup.app
       # below: in the middle of the page, because a button that comes late above it pushes the card down (TF-664)
       - runFlow:
           file: sub-find.yaml
+          env:
+            FIND: "^${C} of ${N} workouts$"
+      - runFlow:
+          file: sub-see.yaml
           env:
             FIND: "^${C} of ${N} workouts$"
       # below: the button is the last line of the card
