@@ -15,6 +15,8 @@ const wear = vi.hoisted(() => ({
   asked: [] as (string | null)[],
   installs: 0,
   said: [] as string[],
+  /** "Open MettleUp on my watch". */
+  opens: true,
 }));
 
 vi.mock('react-native', async () => (await import('../helpers/draw')).nativePart());
@@ -35,7 +37,7 @@ vi.mock('@/components/stats/parts', async () => {
   };
 });
 vi.mock('@/tracker/components/WorkoutPrefsCard', () => ({ WatchOpenSwitch: () => null }));
-vi.mock('@/tracker/store/restAlertPrefsStore', () => ({ useRestAlertPrefs: (pick: (s: { watchOpen: boolean }) => unknown) => pick({ watchOpen: true }) }));
+vi.mock('@/tracker/store/restAlertPrefsStore', () => ({ useRestAlertPrefs: (pick: (s: { watchOpen: boolean }) => unknown) => pick({ watchOpen: wear.opens }) }));
 vi.mock('@/lib/tell', () => ({ tell: async (title: string) => void wear.said.push(title) }));
 vi.mock('@/tracker/services/watchInstall', async (real) => ({
   ...(await real<typeof import('@/tracker/services/watchInstall')>()),
@@ -78,7 +80,7 @@ async function open(state: WatchState, nodes: WatchNode[]): Promise<Drawn> {
   return page;
 }
 beforeEach(() => {
-  Object.assign(wear, { result: 'opened', asked: [], installs: 0, said: [] });
+  Object.assign(wear, { result: 'opened', asked: [], installs: 0, said: [], opens: true });
 });
 afterEach(() => {
   page?.unmount();
@@ -118,6 +120,24 @@ describe('a watch with an older MettleUp than the phone', () => {
 it('every watch has the version of the phone: "Installed", and no row about a version', async () => {
   const p = await open('installed', [watch('a', '0.89.0')]);
   expect(p.words()).toEqual(['Your watch', row(W.installed)]);
+});
+
+it('Wear OS cannot say the version of the watch: "Installed", and no row about a version', async () => {
+  const p = await open('installed', [watch('a', 'not a version')]);
+  expect(p.words()).toEqual(['Your watch', row(W.installed)]);
+});
+
+describe('a tap on "Installed" says what happens at the next workout', () => {
+  it.each([
+    [true, 'MettleUp is already on your watch. When you start a workout, it opens on your watch too.'],
+    [false, 'MettleUp is already on your watch. Open it there when you start a workout.'],
+  ])('"Open MettleUp on my watch" is %s', async (opens, line) => {
+    wear.opens = opens;
+    const p = await open('installed', [watch('a', '0.89.0')]);
+    await p.tap(W.cardTitle);
+    await p.until(() => wear.said.length === 1);
+    expect([wear.said, wear.installs]).toEqual([[line], 0]);
+  });
 });
 
 it('no watch: neither row', async () => {

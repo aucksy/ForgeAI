@@ -311,4 +311,15 @@ describe('still works: the page with an answer', () => {
     expect(p.has(NAME)).toBe(true);
     expect(p.text()).not.toContain("We could not load your gym's settings");
   });
+
+  it('a gym that has trainers but no leaderboard: the trainers switch is there, and a tap stops the sharing (R-1277)', async () => {
+    Object.assign(h, { board: 'hidden', trainer: { trainer: null } });
+    const p = await sees({ shareWithTrainers: true });
+    expect(p.byId(TRAINERS).value).toBe(true);
+    await p.tap(TRAINERS);
+    await vi.dynamicImportSettled();
+    expect(p.byId(TRAINERS).value).toBe(false);
+    expect((await prefs()).getState()).toMatchObject({ shareWithTrainers: false, trainerSharePending: true });
+    expect(h.pushed).toEqual(['trainers']);
+  });
 });

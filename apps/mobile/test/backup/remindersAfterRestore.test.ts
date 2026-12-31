@@ -76,7 +76,7 @@ describe('G2b, G2c: the reminders stay silent', () => {
     expect(h.asked).toEqual([
       {
         title: 'Your workout reminders are silent',
-        body: 'They were on in your backup, but this phone blocks pop-ups from MettleUp. Allow them to get your reminders.',
+        body: 'They were on in your backup, but this phone blocks notifications from MettleUp. Allow them to get your reminders.',
         confirmLabel: 'Open settings',
         cancelLabel: 'Not now',
       },

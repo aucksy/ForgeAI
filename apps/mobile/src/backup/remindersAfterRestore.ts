@@ -53,7 +53,7 @@ export async function askAboutRestoredReminders(): Promise<void> {
       title: 'Your workout reminders are silent', // member-words
       body:
         by === 'all'
-          ? 'They were on in your backup, but this phone blocks pop-ups from MettleUp. Allow them to get your reminders.' // member-words
+          ? 'They were on in your backup, but this phone blocks notifications from MettleUp. Allow them to get your reminders.' // member-words
           : 'They were on in your backup, but “Workout reminders” is off in this phone’s settings. Turn it on to get your reminders.', // member-words
       confirmLabel: 'Open settings',
       cancelLabel: 'Not now',

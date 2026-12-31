@@ -59,7 +59,14 @@ vi.mock('@/lib/reportCaught', () => ({ reportCaught: () => undefined }));
 vi.mock('@/plan/memberPlanStore', async (real) => ({ ...(await real<object>()), memberAccessNow: () => ({ all: !h.basic }) }));
 vi.mock('@/tracker/components/ExerciseThumb', () => ({ ExerciseThumb: () => null }));
 vi.mock('@/tracker/components/InfoHeading', () => ({ InfoHeading: () => null }));
-vi.mock('@/tracker/components/SwapSheet', () => ({ SwapSheet: () => null }));
+// The swap list: its title and the names in it.
+vi.mock('@/tracker/components/SwapSheet', async () => {
+  const { createElement: el } = await import('react');
+  return {
+    SwapSheet: (p: { visible: boolean; name: string; options: readonly { key: string; name: string }[] }) =>
+      p.visible ? el('View', null, el('Text', null, `Swap ${p.name}`), ...p.options.map((o) => el('Text', { key: o.key }, `swap for: ${o.name}`))) : null,
+  };
+});
 vi.mock('@/tracker/components/TrackerGlyph', () => ({ Glyph: () => null }));
 
 const MEMBER: OnboardingInput = {
@@ -176,6 +183,34 @@ describe('an exercise that the member hid (R-1277)', () => {
     for (let i = 0; i < 4; i += 1) await tap('build-next');
     await tap('build-build-my-plan');
     expect(await keys()).not.toContain(key);
+  });
+
+  it('is not in the swap list of the plan, where it stood before it was hidden', async () => {
+    /** The full plan maker on its finished plan, with the swap list of the first exercise open. */
+    const swapList = async (): Promise<string[]> => {
+      await makePlan('3', 'gym');
+      await change();
+      for (let i = 0; i < 4; i += 1) await tap('build-next');
+      await tap('build-build-my-plan');
+      aSecond();
+      const { name } = (await plan())!.routines[0].exercises[0];
+      // One "Swap" button for each exercise: the first one, as a finger does.
+      (page.byId('build-swap').onPress as () => void)();
+      await page.settle();
+      expect(page.words()).toContain(`Swap ${name}`);
+      const names = page.words().filter((w) => w.startsWith('swap for: '));
+      page.unmount();
+      open = [];
+      return names;
+    };
+    const before = await swapList();
+    expect(before.length).toBeGreaterThan(1);
+    const hidden = before[0].slice('swap for: '.length);
+    const [row] = db.all<{ id: string }>('SELECT id FROM exercises WHERE name = ?', [hidden]);
+    await (await import('@/tracker/db/exerciseManage')).setExerciseHidden(row.id, true);
+    const after = await swapList();
+    expect(after).not.toContain(before[0]);
+    expect(after).toContain(before[1]);
   });
 });
 

@@ -50,12 +50,7 @@ it('the phone holds MettleUp back: the line says what to do on the page that ope
   expect(statusText('held-back').caption).toBe('Your phone stops MettleUp in the background. Tap here, open "Battery" and let MettleUp run in the background.');
 });
 
-it('sharing a routine: the sheet says where the other member opens the file', () => {
-  const sheet = src('tracker/components/ShareRoutineSheet.tsx');
-  expect(sheet).toContain('Send text that anyone can read, or a file for another MettleUp member. They open the file in MettleUp with "Find a plan", then "Import a routine file".');
-});
-
-it('those two names are the names that the app shows', () => {
+it('"Find a plan" and "Import a routine file", which the share sheet names (drawnSmallTruths.test.ts), are the names that the app shows', () => {
   const page = src('app/programs/index.tsx');
   expect(page).toContain('title="Find a plan"');
   expect(page).toContain('title="Import a routine file"');

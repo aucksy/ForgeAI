@@ -306,6 +306,7 @@ describe('U-G1: Leave cancels the open orders first', () => {
     expect(asked[1].body).toMatch(/ready at the desk/);
     expect(asked[1].body).toMatch(/Collect it or ask the desk to cancel it/);
     expect(asked[1].notice).toBe(true);
+    expect(asked[1].confirmLabel).toBe('Close'); // R-1300: the one button of the notice
     expect(server.left).toEqual([]);
     expect(useGymShop.getState().link?.memberKey).toBe(KEY);
     expect(useGymShop.getState().orders[0].status).toBe('ready');

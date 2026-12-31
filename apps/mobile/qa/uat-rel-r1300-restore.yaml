@@ -101,7 +101,7 @@ appId: com.mettleup.app
     visible: "^Your workout reminders are silent$"
     timeout: 15000
 # in-view: the text of the same sheet, under its title
-- assertVisible: "^They were on in your backup, but this phone blocks pop-ups from MettleUp\\. Allow them to get your reminders\\.$"
+- assertVisible: "^They were on in your backup, but this phone blocks notifications from MettleUp\\. Allow them to get your reminders\\.$"
 # in-view: a button of the same sheet
 - assertVisible: "^Not now$"
 - takeScreenshot: rel-r1300-02-notice

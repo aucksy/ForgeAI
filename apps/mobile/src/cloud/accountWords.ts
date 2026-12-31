@@ -16,7 +16,7 @@ export const ACCOUNT_WORDS = {
   // R-320 (owner, 4 Nov 2026): the MettleUp account is the one backup. member-words: what it does for them first.
   cardBody:
     'Sign in with Google to keep your workouts safe. MettleUp saves your workouts, routines and body weight to your account automatically. On a new phone, sign in again to bring them back.',
-  privacy: 'Only you can see what is saved. Your gym cannot. Progress photos stay on this phone.',
+  privacy: 'Only you can see what is saved. Your gym cannot. Progress photos are not saved to your account.',
   signIn: 'Continue with Google',
   signedInAs: (email: string | null): string => (email ? `Signed in as ${email}` : 'Signed in with Google'),
   allCopied: (when: string): string => `Your workouts are saved to your MettleUp account automatically. Last saved: ${when}.`,
