@@ -146,10 +146,14 @@ describe('the answers of the other calls', () => {
   });
 
   it('member_feed_send', () => {
-    expect(feedSendFrom({ done: [['w1', 'ok', 11, 1], ['w2', 'old', null, null], ['w3', 'strange', null, null]] })).toEqual([
-      { id: 'w1', result: 'ok', post: 11, v: 1 },
-      { id: 'w2', result: 'old', post: null, v: null },
-    ]);
+    const done = [['w1', 'ok', 11, 1, '2026-12-28T22:00'], ['w2', 'old', null, null, null], ['w3', 'strange', null, null, null]];
+    expect(feedSendFrom({ done, now: '2026-12-28T16:30:05Z' })).toEqual({
+      done: [
+        { id: 'w1', result: 'ok', post: 11, v: 1, showAt: '2026-12-28T22:00' },
+        { id: 'w2', result: 'old', post: null, v: null, showAt: null },
+      ],
+      now: Date.parse('2026-12-28T16:30:05Z'),
+    });
     expect(feedSendFrom({ done: 'x' })).toBeNull();
   });
 });

@@ -63,7 +63,10 @@ export interface FeedBlob {
   branch: string | null;
   /** The gym's name in the newest answer. */
   gym: string | null;
-  /** The moment of the switch on this phone; null = switched on elsewhere. */
+  /**
+   * The moment of the switch on this phone (ms). null = switched on elsewhere, and this phone has not asked yet which own
+   * workouts are kept private: nothing but a drop or a keep goes before that. 0 = it has asked.
+   */
   onAt: number | null;
   /** Lines about removed posts: the server tells them one time, so they stay until "Got it". */
   notices: FeedNotice[];

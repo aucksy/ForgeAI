@@ -21,6 +21,7 @@ import {
   type FeedPhoto,
   type FeedPost,
   type FeedPostText,
+  type FeedSendAnswer,
   type FeedSendDone,
   type FeedSendResult,
   type FeedSum,
@@ -218,15 +219,17 @@ export function feedMeFrom(raw: unknown): FeedMe | null {
 const RESULTS: readonly FeedSendResult[] = ['ok', 'kept', 'old', 'many', 'refused', 'none'];
 
 /** The answer of `member_feed_send`: one line for each item; null when it is broken. PURE. */
-export function feedSendFrom(raw: unknown): FeedSendDone[] | null {
+export function feedSendFrom(raw: unknown): FeedSendAnswer | null {
   const r = answerOf(raw);
   if (!r || !Array.isArray(r.done)) return null;
-  return good(r.done, (x): FeedSendDone | null => {
+  const done = good(r.done, (x): FeedSendDone | null => {
     if (!Array.isArray(x)) return null;
     const id = str(x[0]);
     const result = RESULTS.find((k) => k === x[1]);
-    return id && result ? { id, result, post: idOf(x[2]), v: whole(x[3]) } : null;
+    const showAt = str(x[4]).slice(0, 16);
+    return id && result ? { id, result, post: idOf(x[2]), v: whole(x[3]), showAt: SHOW_AT.test(showAt) ? showAt : null } : null;
   });
+  return { done, now: serverNow(r.now) };
 }
 
 // ------------------------------------------------------------------ an answer goes into the list

@@ -285,4 +285,13 @@ export interface FeedSendDone {
   result: FeedSendResult;
   post: number | null;
   v: number | null;
+  /** When gym mates see it, Indian time ("2026-12-28T22:00"); null for a post that is not there or kept private. */
+  showAt: string | null;
+}
+
+/** The answer of `member_feed_send`. */
+export interface FeedSendAnswer {
+  done: FeedSendDone[];
+  /** The clock of the server (ms); null when it is not in the answer. */
+  now: number | null;
 }

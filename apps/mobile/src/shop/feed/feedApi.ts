@@ -1,0 +1,52 @@
+/** F153 Gym feed: the calls to the server (design D1.4). A gym server without the feed answers `missing`: no words, no error. */
+import { GYM_READ_MS, GYM_WRITE_MS, gymCall } from '../gymApi';
+import { feedAnswerFrom, feedMeFrom, feedSendFrom } from './feedAnswer';
+import type { FeedAnswer, FeedAsk, FeedItem, FeedMe, FeedSendAnswer } from './feedTypes';
+import type { OwnNumbers } from './ranking';
+
+/** `failed`: no internet, a slow server, or an answer that cannot be read. The others are the server's own words. */
+export type FeedNo = 'missing' | 'failed' | 'CLOSED' | 'INVALID' | 'SLOW_DOWN' | 'BAD_KEY' | 'PHOTO' | 'LINE';
+export type FeedCall<T> = { ok: true; data: T } | { ok: false; why: FeedNo };
+
+const SAID: readonly FeedNo[] = ['CLOSED', 'INVALID', 'SLOW_DOWN', 'BAD_KEY', 'PHOTO', 'LINE'];
+
+async function ask<T>(fn: string, args: Record<string, unknown>, ms: number, read: (raw: unknown) => T | null): Promise<FeedCall<T>> {
+  const r = await gymCall(fn, args, ms);
+  if (!r.ok) {
+    if (r.noSuchFunction) return { ok: false, why: 'missing' };
+    const why = SAID.find((k) => k === r.message?.trim());
+    if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn(`[feed] ${fn} was not accepted`, why ?? r.error.kind);
+    return { ok: false, why: why ?? 'failed' };
+  }
+  const data = read(r.data);
+  if (data == null) console.warn(`[feed] the answer of ${fn} could not be read`);
+  return data == null ? { ok: false, why: 'failed' } : { ok: true, data };
+}
+
+export type FeedQuestion = FeedAsk & { own?: OwnNumbers; mine?: true };
+
+export const apiFeed = (key: string, q: FeedQuestion): Promise<FeedCall<FeedAnswer>> => ask('member_feed', { p_key: key, p_ask: q }, GYM_READ_MS, feedAnswerFrom);
+
+/** What the switch sends (design D1.4, `member_feed_on`). */
+export interface FeedOnSend {
+  terms: string;
+  photo: string | null;
+  line: string | null;
+  post: (FeedItem & { sum?: string }) | null;
+  sum?: string;
+  base?: string;
+}
+export const apiFeedOn = (key: string, me: FeedOnSend): Promise<FeedCall<FeedAnswer>> => ask('member_feed_on', { p_key: key, p_me: me }, GYM_WRITE_MS, feedAnswerFrom);
+
+export const apiFeedOff = (key: string): Promise<FeedCall<true>> => ask('member_feed_off', { p_key: key }, GYM_WRITE_MS, () => true as const);
+
+export const apiFeedMe = (key: string, change: { photo?: string | null; line?: string | null; likesPush?: boolean }): Promise<FeedCall<FeedMe>> =>
+  ask('member_feed_me', { p_key: key, p_me: change }, GYM_WRITE_MS, feedMeFrom);
+
+export type FeedSendItem = { op: 'drop' | 'keep'; id: string; day: string } | ({ op: 'put' | 'edit' | 'show'; sum?: string } & FeedItem);
+export interface FeedSend {
+  items: FeedSendItem[];
+  sum?: string;
+  base?: string;
+}
+export const apiFeedSend = (key: string, send: FeedSend): Promise<FeedCall<FeedSendAnswer>> => ask('member_feed_send', { p_key: key, p_send: send }, GYM_WRITE_MS, feedSendFrom);

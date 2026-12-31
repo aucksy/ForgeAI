@@ -115,6 +115,11 @@ describe('the item of a post', () => {
     expect(feedName(' Push  1 ')).toBe('Push 1');
   });
 
+  it('more than 1,440 minutes or 60,000 kg: the most that the server takes', () => {
+    const w = workout([ex('Leg Press', 'weight_reps', Array.from({ length: 30 }, () => set(900, 100)))], { minutes: 2000 });
+    expect(feedItemFrom(w)).toMatchObject({ min: 1440, kg: 60000 });
+  });
+
   it('no done set: no post', () => {
     expect(feedItemFrom(workout([]))).toBeNull();
     expect(feedItemFrom(workout([ex('Bench Press', 'weight_reps', [set(60, 0)])]))).toBeNull();

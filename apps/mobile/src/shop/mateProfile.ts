@@ -102,7 +102,7 @@ export function bestSet(sets: LocalWorkout['exercises'][number]['sets']): { w: n
  * With that part in, a mate could divide a pull-up workout's kg by its reps and get the member's body weight
  * (0.60.0 review). Never below 0; capped by the app's own total when it is known. PURE.
  */
-export function sharedKg(w: LocalWorkout, t: LocalTotals | undefined): number {
+export function sharedKg(w: Pick<LocalWorkout, 'barKg'>, t: Pick<LocalTotals, 'volumeKg'> | undefined): number {
   const kg = Math.max(0, finite(w.barKg));
   const total = finite(t?.volumeKg);
   return total > 0 ? Math.min(kg, total) : kg;

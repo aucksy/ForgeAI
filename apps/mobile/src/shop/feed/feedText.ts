@@ -157,8 +157,9 @@ export function feedItemFrom(w: FeedWorkout): FeedItem | null {
     id: w.id,
     day: w.day,
     name: feedName(w.name),
-    min: Math.max(0, Math.round(finite(w.minutes))),
-    kg: feedKg(w.exercises),
+    // The server refuses a post over these.
+    min: Math.min(1440, Math.max(0, Math.round(finite(w.minutes)))),
+    kg: Math.min(60_000, feedKg(w.exercises)),
     rec: Math.min(99, Math.max(0, Math.round(finite(w.records)))),
     mus: buildMuscles(w.exercises),
     ex,

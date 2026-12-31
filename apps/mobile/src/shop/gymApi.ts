@@ -114,6 +114,9 @@ async function call(fn: string, args: Record<string, unknown>, timeoutMs: number
   }
 }
 
+/** F153: the calls of the Gym feed stand in feed/feedApi.ts. */
+export { call as gymCall, READ_MS as GYM_READ_MS, WRITE_MS as GYM_WRITE_MS };
+
 /**
  * A call with an argument only newer servers know (`extra`): when the server has not had that
  * migration yet, the same call is made again without it, so this app works before and after.
