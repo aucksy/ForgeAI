@@ -771,7 +771,8 @@ begin
   fails := fails || pg_temp.f_is('deletes size', (public._try_out_used(g, 'app') - had between 3600 and 6000)::text, 'true');
   perform pg_temp.f_like('d-a', pb); perform pg_temp.f_like('d-b', pa); perform pg_temp.f_report('d-a', 'post', pb); perform pg_temp.f_report('d-b', 'person', pg_temp.f_person_id(a));
   perform public.member_feed_block('t239-d-a', pg_temp.f_person_id(c)); perform public.member_feed_block('t239-d-d', pg_temp.f_person_id(a)); perform public.member_feed_block('t239-d-b', pg_temp.f_person_id(c)); perform public.member_feed_block('t239-d-c', pg_temp.f_person_id(e));
-  insert into public.gym_feed_stops(gym_id, roster_id, by_side, reason) values (g, 'd-x', 'gym', 'test');
+  insert into public.crm_records(gym_id, kind, id, data, version) values (g, 'member', 'd-x', '{"fullName":"Xena Rao","phone":"9829022689"}', 1);
+  insert into public.gym_feed_stops(gym_id, roster_id, by_side, reason, phone) values (g, 'd-x', 'gym', 'test', '9829022689');
   fails := fails || pg_temp.f_is('deletes start', pg_temp.f_counts(g), '6/6/2/4/1/2/0');
   -- Under 18 by the member: post, like, own block, the report made and the one about the person. The block of another stays.
   perform public.gym_member_under18_delete('t239-d-a');
@@ -829,10 +830,77 @@ begin
   insert into public.gym_feed_gyms(gym_id, off_at) values (g, now() - interval '29 days'); perform public._feed_tidy(g); got := pg_temp.f_counts(g);
   update public.gym_feed_gyms set off_at = now() - interval '31 days' where gym_id = g; perform public._feed_tidy(g);
   fails := fails || pg_temp.f_is('deletes feed off', got || ' ' || pg_temp.f_counts(g), '2/4/0/0/1/0/1 0/0/0/0/1/0/1');
+  -- A stop: archived stays; deleted with the number on another entry stays; deleted with no such number goes.
+  perform pg_temp.f_list(g, 'd-x', '{"archived":true}'); perform public._feed_tidy(g); got := pg_temp.f_counts(g);
+  insert into public.crm_records(gym_id, kind, id, data, version) values (g, 'member', 'd-x2', '{"fullName":"Xena Rao","phone":"9829022689"}', 1);
+  update public.crm_records set deleted = true where gym_id = g and id = 'd-x'; perform public._feed_tidy(g); got := got || ' ' || pg_temp.f_counts(g);
+  update public.crm_records set deleted = true where gym_id = g and id = 'd-x2'; perform public._feed_tidy(g);
+  fails := fails || pg_temp.f_is('deletes stop', got || ' ' || pg_temp.f_counts(g), '0/0/0/0/1/0/1 0/0/0/0/1/0/1 0/0/0/0/0/0/1');
   fails := fails || pg_temp.f_is('deletes no fault', (select string_agg(distinct s.fn || ' ' || s.state, ',') from public.server_faults s where s.fn like '%feed%' and s.fn <> '_feed_list_changed'), null);
   insert into t239 values (fails, 0);
 exception when others then get stacked diagnostics fails_at = pg_exception_context;
   insert into t239 values (fails || ' DELETES STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
+end $$;
+
+-- ------------------------------------------------------------------ what was taken away does not come back (fresh read of 31 Dec 2026)
+-- The own rows: "b1 empty kept" in the order of the workout ids.
+create or replace function pg_temp.f_rows(p_member uuid) returns text language sql as $$
+  select coalesce(string_agg(workout_id || case when name || muscles || body = '' and sum is null then ' empty' else ' text' end || case when kept_at is null then '' else ' kept' end, ', ' order by workout_id), '-')
+    from public.gym_feed_posts where member_id = p_member $$;
+do $$
+declare fails text := ''; fails_at text; grp uuid; g uuid; g2 uuid; a uuid; c uuid; d uuid; e uuid; c2 uuid; p1 bigint; p2 bigint; p3 bigint; p4 bigint; p5 bigint; got text; rid bigint; j jsonb; ids bigint[];
+begin
+  insert into public.gym_groups(name) values ('T239 Back') returning group_id into grp;
+  insert into public.gyms(name, join_code, crm_version) values ('T239 Back', 'T239BA', 1) returning gym_id into g;
+  insert into public.gyms(name, join_code, crm_version) values ('T239 Back two', 'T239BB', 1) returning gym_id into g2;
+  update public.gyms set group_id = grp, branch_no = case when gym_id = g then 1 else 2 end where gym_id in (g, g2);
+  perform pg_temp.f_staff(g, 'Olga Owner', '9829022697', 'owner', 't239-b-own');
+  a := pg_temp.f_person(g, 'b-a', 'Asha Rao', '9829022501'); c := pg_temp.f_person(g, 'b-c', 'Chitra Sen', '9829022502'); d := pg_temp.f_person(g, 'b-d', 'Deepa Nair', '9829022503'); e := pg_temp.f_person(g, 'b-e', 'Esha Pal', '9829022504');
+  perform pg_temp.f_on('b-a'); perform pg_temp.f_on('b-c'); perform pg_temp.f_on('b-d'); perform pg_temp.f_on('b-e');
+  update public.gym_feed_people set on_at = now() - interval '5 days' where gym_id = g;
+  p1 := pg_temp.f_post('b-a', 'b1', 1); p2 := pg_temp.f_post('b-a', 'b2', 1); p3 := pg_temp.f_post('b-a', 'b3', 0);
+  perform pg_temp.f_like('b-c', p1);
+  perform public.owner_feed_post('t239-b-own', p1, false);                                    -- b1: removed by the gym
+  perform pg_temp.f_report('b-c', 'post', p2); perform pg_temp.f_report('b-d', 'post', p2);     -- b2: hidden by two reports
+  select min(report_id) into rid from public.gym_feed_reports where post_id = p2;
+  -- Off: the text goes, two empty rows hold the place, nobody sees anything, also after the night.
+  perform public.member_feed_off('t239-b-a'); got := pg_temp.f_rows(a); perform public._feed_tidy(g);
+  fails := fails || pg_temp.f_is('back off', concat_ws(' | ', got, pg_temp.f_rows(a), (select count(*) from public.gym_feed_people where member_id = a), (select count(*) from public.gym_feed_likes where post_id = p1)),
+    'b1 empty kept, b2 empty kept | b1 empty kept, b2 empty kept | 0 | 0');
+  -- On with the removed one as the workout of the preview, then all three again: only the third is a post.
+  perform public.member_feed_on('t239-b-a', jsonb_build_object('terms', 'T1', 'post', pg_temp.f_item('put', 'b1', 1)));
+  got := concat_ws(',', split_part(pg_temp.f_send('b-a', pg_temp.f_item('put', 'b1', 1)), ' ', 1), split_part(pg_temp.f_send('b-a', pg_temp.f_item('put', 'b2', 1)), ' ', 1),
+    split_part(pg_temp.f_send('b-a', pg_temp.f_item('put', 'b3', 0)), ' ', 1), split_part(pg_temp.f_send('b-a', pg_temp.f_item('show', 'b1', 1)), ' ', 1));
+  fails := fails || pg_temp.f_is('back on again', got || ' | ' || pg_temp.f_rows(a), 'kept,kept,ok,kept | b1 empty kept, b2 empty kept, b3 text');
+  -- The desk answers the old report: it is about the same row, and no empty line goes to the member.
+  j := public.owner_feed_report('t239-b-own', rid, true);
+  fails := fails || pg_temp.f_is('back old report', concat_ws('/', j->'report'->>'decision', (select (removed_at is not null)::text from public.gym_feed_posts where post_id = p2), (select coalesce(notice::text, '-') from public.gym_feed_people where member_id = a), pg_temp.f_has(c, p2)), 'removed/true/-/false');
+  -- Deleted and saved again: the same. A post that nobody took away goes whole.
+  update public.gym_feed_people set on_at = now() - interval '5 days' where member_id = a;
+  p4 := pg_temp.f_post('b-a', 'b4', 2); p5 := pg_temp.f_post('b-a', 'b5', 3); perform public.owner_feed_post('t239-b-own', p4, false);
+  got := concat_ws(',', pg_temp.f_send('b-a', pg_temp.f_item('drop', 'b4', 2)), pg_temp.f_send('b-a', pg_temp.f_item('drop', 'b5', 3)));
+  got := got || ',' || split_part(pg_temp.f_send('b-a', pg_temp.f_item('put', 'b4', 2)), ' ', 1);
+  fails := fails || pg_temp.f_is('back drop', got || ' | ' || pg_temp.f_rows(a), 'ok,ok,kept | b1 empty kept, b2 empty kept, b3 text, b4 empty kept');
+  -- A workout that is too old to be posted needs no row; leaving the gym leaves nothing.
+  perform public.member_feed_off('t239-b-a'); update public.gym_feed_posts set day = day - 7 where member_id = a and workout_id = 'b4'; perform public._feed_tidy(g); got := pg_temp.f_rows(a);
+  perform public.member_feed_on('t239-b-a', '{"terms":"T1"}'); update public.gym_members set left_at = now() where member_id = a;
+  fails := fails || pg_temp.f_is('back too old', got || ' | ' || pg_temp.f_rows(a), 'b1 empty kept, b2 empty kept | -');
+
+  -- One person who reports from two branches is one person; a second person hides it.
+  p1 := pg_temp.f_post('b-e', 'e1', 0); perform pg_temp.f_report('b-c', 'post', p1);
+  c2 := pg_temp.f_person(g2, 'b-c2', 'Chitra Sen', '9829022502'); perform pg_temp.f_on('b-c2');
+  got := pg_temp.f_report('b-c2', 'post', p1) || (select count(*) from public.gym_feed_reports where post_id = p1) || pg_temp.f_has(d, p1);
+  got := got || pg_temp.f_report('b-d', 'post', p1) || (select (hidden_at is not null)::text from public.gym_feed_posts where post_id = p1);
+  fails := fails || pg_temp.f_is('back one reporter', got, '{"saved": true}2true{"saved": true}true');
+  fails := fails || pg_temp.f_is('back no number in clear', (select string_agg(distinct (reporter_who ~ '^[0-9a-f]{32}$')::text, ',') from public.gym_feed_reports where post_id = p1), 'true');
+
+  -- The ids of blocks are random, not 1, 2, 3.
+  perform public.member_feed_block('t239-b-c', pg_temp.f_person_id(d)); perform public.member_feed_block('t239-b-c', pg_temp.f_person_id(e)); perform public.member_feed_block('t239-b-d', pg_temp.f_person_id(e));
+  select array_agg(block_id order by at, block_id) into ids from public.gym_feed_blocks where by_gym = g;
+  fails := fails || pg_temp.f_is('back block ids', concat_ws('/', cardinality(ids), (select max(x) > 1000000000 from unnest(ids) x), (select max(x) - min(x) > 1000 from unnest(ids) x)), '3/t/t');
+  insert into t239 values (fails, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t239 values (fails || ' BACK STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ sum, base, mine (1.5, 1.6; design D1.10, D1.11)

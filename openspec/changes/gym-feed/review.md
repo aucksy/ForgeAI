@@ -78,4 +78,14 @@ Critic: a fresh goldfish-critic on the plan of commit b937ba5d8 (ranking inside 
 Accepted, with the reason: the number of people who reached the gym's goal goes up at the save (no name, on no screen); a workout entered days late moves the number at that moment (it tells that the member uses the phone, not where the member is).
 Found right by the critic: kg without body weight, the limits of a day, names and profiles by row in old apps, members whom the owner hid, the place of the tabs in the list, the challenge card.
 
+**The finished database file, 31 Dec 2026** (a fresh reader read the whole of 0239 at 7932f4b33 before the live evening; no privacy leak, no data loss, no risk for a desk on that evening):
+
+| # | Find | Answer |
+|---|---|---|
+| A | A workout that the gym removed, or that two reports hid, came back by "off and on" or "delete and save again" | Repaired: an empty row holds its place for 7 days (D1.6). Test block "back" |
+| B | The ids of blocks were 1, 2, 3 | Repaired: random |
+| C | One person counted as two reporters after a change of branch | Repaired: counted by number, kept only as a hash |
+| D | A stop stayed for ever after the person was deleted from the list | Repaired: goes in the night, as a block does |
+| E | More than about 2,000 sharing people in one gym: the old list, a very large save and the night can become slow | Not for tomorrow. Before a gym has 1,000 sharing people: time the old list and one save of 2,000 plans |
+
 **Words, 31 Dec:** a fresh reader got only the words, no plan and no code (Gemini has no credit). 20 of 35 lines were clear. 14 of the other 15 and 2 of the clear ones have better words now (D2.5, D2.4, D3.2 to D3.5; tasks 3.6, 3.11). Two of them promised too much: "Other members see nothing about you" (older apps still show numbers without a name) and "Your posts are deleted" (likes and the photo go too). Kept, with the reason: "You will not see each other in Feed and in the ranking", because the name stands in the title over it.
