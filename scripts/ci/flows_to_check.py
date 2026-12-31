@@ -430,7 +430,6 @@ IOS_TRIAL = {
     "ios-r1131": ["ios-join-start-signin.yaml"],
     "ios-r1132": ["ios-saved-workout.yaml"],
     "ios-r1131-gym": ["ios-gym-tab-join.yaml"],
-    "ios-boardkg": ["ios-leaderboard-kg.yaml"],
     "ios-r1131c": ["ios-join-answer.yaml"],
     # The steps that only this trial runs are here too, so a change of one never becomes a try-out round of its own.
     "ios-r1208-near": ["ios-r1208-first.yaml", "ios-r1208-near.yaml", "ios-sub-near-add.yaml", "ios-sub-near-link.yaml",
@@ -446,6 +445,7 @@ IOS_TRIAL = {
     "ios-r998": ["ios-r998-returning.yaml"],
     "ios-update": ["ios-update-a-save.yaml", "ios-update-b-read.yaml"],
     "ios-r1152-photos": ["ios-r1152-photos.yaml"],
+    "ios-r1402-feed": ["ios-gym-feed.yaml"],
     "ios-r866": ["ios-r866-new-person.yaml", "ios-r866-verify.yaml"],
 }
 # A trial name that leans on another one (the R-783 cards read the member the gate QR flow made).
@@ -695,7 +695,7 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
 
 
 # R-1208: parts that only take pictures for the owner. They start by name (only=<part or iPhone trial>), never by a changed word or flow.
-BY_NAME = {"u1208d", "ios-r1208-near"}
+BY_NAME = {"u1208d", "ulabfeed", "ios-r1208-near"}
 
 
 def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:

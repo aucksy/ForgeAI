@@ -74,7 +74,6 @@ vi.mock('@/shop/gymApi', () => {
     apiTrainerShare3: ask('trainer3'),
     apiTrainerShare2: ask('trainer2'),
     apiTrainerShare: ask('trainer1'),
-    apiMateShare: ask('mates'),
     apiJoin: ask('join'),
     apiProducts: ask('products'),
     apiAutoReminders: ask('reminders'),
@@ -752,11 +751,10 @@ describe('the shares with the gym', () => {
   const OK = { ok: true, data: true };
   const MISSING = { ok: false, missing: true };
   const trainers = async (t: 'start' | 'workout' = 'workout') => (await import('@/shop/trainerSync')).shareWithTrainers(t);
-  const mates = async (t: 'start' | 'workout' = 'workout') => (await import('@/shop/mateSync')).shareWithMates(t);
 
   const switchesOn = async (): Promise<void> => {
     const prefs = (await import('@/tracker/phone/phonePrefs')).usePhonePrefs;
-    prefs.setState({ shareWithTrainers: true, trainerSharePending: false, shareWorkoutsWithGym: true, mateSharePending: false });
+    prefs.setState({ shareWithTrainers: true, trainerSharePending: false });
     const terms = await import('@/shop/termsReask'); // the member ticked the terms and is an adult
     terms.setTermsPaused(false);
     terms.setUnder18Hold(false);
@@ -766,7 +764,7 @@ describe('the shares with the gym', () => {
     await switchesOn();
     for (const key of ['key-1', 'key-2']) {
       h.answers[`joinDay ${key}`] = { ok: true, data: '2026-01-05' };
-      for (const what of ['trainer3', 'trainer2', 'trainer1', 'mates']) h.answers[`${what} ${key}`] = OK;
+      for (const what of ['trainer3', 'trainer2', 'trainer1']) h.answers[`${what} ${key}`] = OK;
     }
   };
   const back = async (): Promise<void> => {
@@ -775,25 +773,19 @@ describe('the shares with the gym', () => {
     await accountIs('user-1');
   };
 
-  it('nothing happens: both go once, the start date is kept, and the next look waits', async () => {
+  it('nothing happens: it goes once, the start date is kept, and the next look waits', async () => {
     await ready();
-    expect([await during(trainers, null), await mates()]).toEqual(['sent', 'sent']);
+    expect(await during(trainers, null)).toBe('sent');
     expect(JSON.parse(h.store.get(JOIN_DAY) ?? '{}')).toEqual({ memberId: 'm1', day: '2026-01-05' });
-    expect([await trainers('start'), await mates('start')]).toEqual(['throttled', 'throttled']);
-    expect(h.asked).toEqual(['joinDay key-1', 'trainer3 key-1', 'mates key-1']);
+    expect(await trainers('start')).toBe('throttled');
+    expect(h.asked).toEqual(['joinDay key-1', 'trainer3 key-1']);
   });
 
   // R-1278: the demo load leaves the switches as they were, so each sender itself keeps the demo on the phone.
-  it('the demo is loaded and both switches are on: the trainers get nothing', async () => {
+  it('the demo is loaded and the switch is on: the trainers get nothing', async () => {
     await ready();
     await (await import('@/db')).setMeta('demo_data', '1');
     expect(await trainers()).toBe('demo');
-    expect(h.asked).toEqual([]);
-  });
-  it('the demo is loaded and both switches are on: the gym mates get nothing', async () => {
-    await ready();
-    await (await import('@/db')).setMeta('demo_data', '1');
-    expect(await mates()).toBe('demo');
     expect(h.asked).toEqual([]);
   });
 
@@ -828,17 +820,6 @@ describe('the shares with the gym', () => {
         expect(h.asked).toEqual(['joinDay key-1', ...first.map((x) => `${x} key-1`)]);
       });
     }
-    it(`${what} while the share for the gym mates is made: nothing goes, and the next look sends`, async () => {
-      await ready();
-      expect(await mates()).toBe('sent');
-      h.asked = [];
-      h.after.history = end;
-      expect(await mates()).toBe('failed');
-      expect(h.asked).toEqual([]);
-      await back();
-      expect(await mates('start')).toBe('sent');
-      expect(h.asked).toEqual(['mates key-1']);
-    });
   }
 });
 

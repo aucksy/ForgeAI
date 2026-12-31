@@ -1,0 +1,236 @@
+# R-1402 (openspec gym-feed, task 4.1): the other people in the Gym feed, against the real server functions on the phone test's own
+# small server. Part ufeedreal (only=ufeedreal with own_server=true) runs this file once for each STAGE, after uat-gym-feed-a.yaml
+# turned sharing on; the 5 gym mates and their posts are qa/feed_server.py (MATES).
+#  like     the first post with a "Like" button: liked, and the line under it says so
+#  end      down to the oldest post: the three small tabs stay in view, and "My gym" opens from there
+#  person   a tap on a name in the ranking opens that profile: name, bio, posts
+#  report   a post of Meera I., from her profile: the reason, the thanks
+#  block    Kabir S., from his profile: gone from Feed
+#  unblock  Gym feed settings, "Blocked people": he is back in Feed
+# Pictures ufeed-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- like
+- runFlow:
+    when:
+      true: ${STAGE == 'like'}
+    commands:
+      - runFlow: sub-gym-feed.yaml
+      # below: the button stands at the foot of the first card of a gym mate
+      - scrollUntilVisible:
+          element:
+            id: "feed-like"
+          direction: DOWN
+          centerElement: true
+          timeout: 40000
+      # in-view: brought to the middle just above
+      - tapOn:
+          id: "feed-like"
+          index: 0
+      # in-view: the line stands beside the button that was tapped
+      - extendedWaitUntil:
+          visible: "^Liked by you$"
+          timeout: 15000
+      - takeScreenshot: ufeed-11-liked
+# ---------------------------------------------------------------- end
+- runFlow:
+    when:
+      true: ${STAGE == 'end'}
+    commands:
+      - runFlow: sub-gym-feed.yaml
+      # below: the oldest post (5 days back) is the final card
+      - scrollUntilVisible:
+          element: "^Dev P[.], .*"
+          direction: DOWN
+          timeout: 40000
+      # in-view: the small tabs stay at the top while the page scrolls (F671)
+      - assertVisible:
+          id: "gym-tabs"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-12-end-with-tabs
+      # in-view: the small tabs stay at the top while the page scrolls (F671)
+      - tapOn: "^My gym$"
+      # in-view: the first card of "My gym" stands right under the three small tabs
+      - extendedWaitUntil:
+          visible: "^My membership$"
+          timeout: 20000
+# ---------------------------------------------------------------- person: from the ranking
+- runFlow:
+    when:
+      true: ${STAGE == 'person'}
+    commands:
+      - runFlow: sub-gym-feed.yaml
+      # in-view: the ranking is the first row of the feed
+      - extendedWaitUntil:
+          visible:
+            id: "feed-ranking"
+          timeout: 40000
+      # in-view: the ranking is the first row of the feed, at its top
+      - tapOn:
+          id: "feed-ranking"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^2nd, Rohan D[.], 2 workouts$"
+      # in-view: brought to the middle just above
+      - tapOn: "^2nd, Rohan D[.], 2 workouts$"
+      # in-view: the profile opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "feed-profile"
+          timeout: 30000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: ".*Rohan D[.].*"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: ".*Rohan likes heavy squats.*"
+      # The numbers and the chart of the app's own Profile page
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: ".*Last 3 months.*"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-13-profile
+      # below: his older post stands under the chart and the newest post
+      - scrollUntilVisible:
+          element: ".*Push 3.*"
+          direction: DOWN
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-14-profile-posts
+      # NEGATIVE: never the hour, on the whole of his page that is in view
+      - assertNotVisible: ".*[0-9]:[0-9][0-9] ?[ap]m.*"
+# ---------------------------------------------------------------- report
+- runFlow:
+    when:
+      true: ${STAGE == 'report'}
+    commands:
+      - runFlow: sub-gym-feed.yaml
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Meera I[.], .*"
+      # in-view: brought to the middle just above
+      - tapOn: "^Meera I[.], .*"
+      # in-view: the profile opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "feed-profile"
+          timeout: 30000
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^More for Shoulders$"
+      # in-view: brought to the middle just above
+      - tapOn: "^More for Shoulders$"
+      # in-view: the menu's first row, over the page
+      - extendedWaitUntil:
+          visible: "^Report this post$"
+          timeout: 15000
+      # in-view: the menu's first row, over the page
+      - tapOn:
+          id: "feed-menu-report"
+      # in-view: the report sheet's title
+      - extendedWaitUntil:
+          visible: "^What is wrong with this post[?]$"
+          timeout: 15000
+      - takeScreenshot: ufeed-15-report
+      # in-view: the first of the 4 reasons under the title
+      - tapOn:
+          id: "feed-report-rude"
+      # in-view: the thanks take the place of the reasons in the sheet
+      - extendedWaitUntil:
+          visible: "^Thank you[.] The gym's team and MettleUp will look at it within 24 hours[.]$"
+          timeout: 20000
+      # in-view: the sheet's title, over the thanks
+      - assertVisible: "^Report sent$"
+      - takeScreenshot: ufeed-16-report-thanks
+      # in-view: the button of the sheet, under the thanks
+      - tapOn:
+          id: "feed-report-done"
+      - extendedWaitUntil:
+          notVisible: "^Thank you[.] The gym's team.*"
+          timeout: 10000
+      # NEGATIVE: a reported post is gone for the one who reported it
+      - assertNotVisible: "^More for Shoulders$"
+# ---------------------------------------------------------------- block
+- runFlow:
+    when:
+      true: ${STAGE == 'block'}
+    commands:
+      - runFlow: sub-gym-feed.yaml
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Kabir S[.], .*"
+      # in-view: brought to the middle just above
+      - tapOn: "^Kabir S[.], .*"
+      # in-view: the profile opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "feed-profile"
+          timeout: 30000
+      # in-view: the three dots in the title bar of his page
+      - tapOn: "^More for this person$"
+      # in-view: a row of the menu over the page
+      - extendedWaitUntil:
+          visible: "^Block Kabir S[.]$"
+          timeout: 15000
+      # in-view: a row of the menu over the page
+      - tapOn:
+          id: "feed-menu-block"
+      # in-view: a question over the page
+      - extendedWaitUntil:
+          visible: "^Block Kabir S[.][?]$"
+          timeout: 15000
+      - takeScreenshot: ufeed-17-block-question
+      # in-view: the question's own button
+      - tapOn: "^Block$"
+      - extendedWaitUntil:
+          notVisible: "^Block Kabir S[.][?]$"
+          timeout: 15000
+      - runFlow: sub-gym-feed.yaml
+      # NEGATIVE: he is not between the top of the feed and its final post (his post stood over the final one)
+      - assertNotVisible: "^Kabir S[.], .*"
+      - scrollUntilVisible:
+          element: "^Dev P[.], .*"
+          direction: DOWN
+          timeout: 40000
+      - assertNotVisible: "^Kabir S[.], .*"
+# ---------------------------------------------------------------- unblock
+- runFlow:
+    when:
+      true: ${STAGE == 'unblock'}
+    commands:
+      - openLink: "forgeai://shop/feed/settings"
+      # in-view: the settings page has 4 rows, all in view as it opens
+      - extendedWaitUntil:
+          visible:
+            id: "feed-settings"
+          timeout: 40000
+      - takeScreenshot: ufeed-18-settings
+      # in-view: the last of the 4 rows
+      - tapOn:
+          id: "feed-settings-blocked"
+      # in-view: the one row of the page that just opened
+      - extendedWaitUntil:
+          visible: "^Unblock Kabir S[.]$"
+          timeout: 30000
+      - takeScreenshot: ufeed-19-blocked
+      # in-view: the one row of the page
+      - tapOn: "^Unblock Kabir S[.]$"
+      # in-view: the words take the place of the row
+      - extendedWaitUntil:
+          visible: "^You have not blocked anybody[.]$"
+          timeout: 20000
+      - runFlow: sub-gym-feed.yaml
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Kabir S[.], .*"

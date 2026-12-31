@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { agreementKept, agreementRecord, TERMS_AGREED_VERSION } from '@/shop/joinTerms';
+import { agreementKept, agreementRecord, FEED_TERMS_VERSION, TERMS_AGREED_VERSION } from '@/shop/joinTerms';
 import {
   REASK_WORDS,
   reaskAgreeLabel,
@@ -99,15 +99,25 @@ describe('R-630 3d: the tick version is the notice date', () => {
       if (c.says === null) expect(said, c.name).toBeNull();
       else expect(said ?? 'no problem', c.name).toContain(c.says);
     }
-    // Five entries: the watch steps (25 Dec 2026), the private link on a receipt the gym sends to its own member
+    // Six entries: the watch steps (25 Dec 2026), the private link on a receipt the gym sends to its own member
     // (R-1181, 26 Dec 2026), check-in by location, which asks on its own page (R-1208), MettleUp Plus for life, which
     // uses only what MettleUp has already for a signed-in member (R-1405, 29 Dec 2026), and its two pools of places, one for
-    // each phone type, with the same data for the same gift (R-1409). Another one is a decision, not a habit: name it here.
-    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(5);
+    // each phone type, with the same data for the same gift (R-1409), and the Gym feed, whose yes stands at its own switch
+    // (R-1402). Another one is a decision, not a habit: name it here.
+    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(6);
     expect((noTickEntries(NO_TICK_NEEDED) ?? []).filter((e) => String(e.why).startsWith('R-1409:'))).toHaveLength(1);
     // Both notices promise it: the steps are not saved and not sent.
     expect(repo(EN)).toContain('MettleUp does not save or send your steps.');
     expect(repo(HI)).toContain('MettleUp आपके कदम न सेव करता है, न कहीं भेजता है।');
+  });
+
+  it('R-1402: the yes at the share switch is for the notice that first tells of the Gym feed; nobody else is asked', () => {
+    const [y, m, d] = FEED_TERMS_VERSION.split('-').map(Number);
+    const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m! - 1];
+    const told = repo(EN).split(`${d} ${month} ${y}:</p>`)[1] ?? '';
+    expect(told.split('</ul>')[0]).toContain('the Gym feed. If you turn it on');
+    // A member with the tick of 28 Dec 2026 does not get the page for everybody.
+    expect(reaskNeeded({ kept: agreementRecord(NOW, '2026-12-28'), inGym: true, signedIn: true, accountVersion: null })).toBe(false);
   });
 
   it('a tick for the old version no longer counts', () => {
@@ -222,7 +232,9 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(REASK_WORDS.changedTitle).toBe('What changed since 1 December 2026:');
     // G2: exactly the notice's 4 Dec changes, then R-917's 5 Dec ones, then R-1057's 15 Dec ones.
     // F444 (D10/R14): one more, the iPhone pop-up line, riding 1b's notice update (one re-ask).
-    expect(REASK_WORDS.changed.length).toBe(15);
+    expect(REASK_WORDS.changed.length).toBe(17);
+    expect(REASK_WORDS.changed[15]).toMatch(/MettleUp Plus for life/);
+    expect(REASK_WORDS.changed[16]).toMatch(/gym mates in Feed\. It is off until you turn it on/);
     expect(REASK_WORDS.changed[9]).toMatch(/steps the watch counted today/);
     expect(REASK_WORDS.changed[10]).toMatch(/locked number for up to 30 minutes/);
     expect(REASK_WORDS.changed[14]).toMatch(/^If the app crashes and the report cannot go out at once, it waits on your phone/);
@@ -244,7 +256,7 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(REASK_WORDS.changed.join(' ')).not.toContain('Nothing has changed'); // old words on purpose
     expect(REASK_WORDS.changed.join(' ')).not.toMatch(/You choose what the app shares|every company/);
     // G5 code review (R-630): the leaderboard keeps going while paused, so the line says so.
-    expect(REASK_WORDS.until).toBe('Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.');
+    expect(REASK_WORDS.until).toBe('Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and daily numbers.');
     expect(REASK_WORDS.continue).toBe('Continue');
     // The switches start on, so the line never says they were left off (release review, 22 Dec 2026).
     expect(REASK_WORDS.stay).toContain('even if you switch these off');

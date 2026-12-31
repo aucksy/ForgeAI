@@ -1,7 +1,7 @@
 /**
- * R-1143 part C: the kg that the phone sends for gym mates and for the trainer counts as the member's own phone does
+ * R-1143 part C: the kg that the phone sends for the trainer counts as the member's own phone does
  * (`barSetKg`): two dumbbells count two times, a warm-up and the body weight never count. On a real SQLite. A failed
- * read of the exercises or of their counting stops the send, so a half count never leaves the phone.
+ * read of the exercises stops the send, so a half count never leaves the phone.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,7 +31,7 @@ vi.mock('@/shop/gymApi', () => ({
   apiMembership: async () => ({ ok: false, missing: true }),
 }));
 
-/** The two reads can fail, around the real modules of THIS start of the app (as in slowGymStop.test.ts). */
+/** The read can fail, around the real module of THIS start of the app (as in slowGymStop.test.ts). */
 function wrapReads(): void {
   vi.doMock('@/tracker/db/exerciseInfo', async (orig) => {
     const real = (await orig()) as typeof import('@/tracker/db/exerciseInfo');
@@ -41,16 +41,6 @@ function wrapReads(): void {
         h.reads += 1;
         if (h.fail === 'exercises' || h.reads === h.failAt) throw new Error('the exercises could not be read');
         return real.getTrackerExercisesByIds(ids);
-      },
-    };
-  });
-  vi.doMock('@/tracker/services/volumeService', async (orig) => {
-    const real = (await orig()) as typeof import('@/tracker/services/volumeService');
-    return {
-      ...real,
-      getSetModesForSessions: async (ids: readonly string[]) => {
-        if (h.fail === 'counting') throw new Error('the counting could not be read');
-        return real.getSetModesForSessions(ids);
       },
     };
   });
@@ -94,10 +84,6 @@ function workout(key: string, kg: number, warmup = false): string {
   return id;
 }
 
-async function mateKg(): Promise<Record<string, number>> {
-  const { buildMateShare } = await import('@/shop/mateSync');
-  return Object.fromEntries((await buildMateShare(today)).workouts.map((w) => [w.id, w.kg]));
-}
 async function weekKg(): Promise<number> {
   const { buildSummary } = await import('@/shop/trainerSync');
   const { addDays } = await import('@/lib/date');
@@ -121,40 +107,30 @@ beforeEach(async () => {
   today = (await import('@/lib/date')).todayISO();
 });
 
-describe('the kg for gym mates and trainers counts as the phone does', () => {
-  it('two dumbbells of 10 kg, 3 sets of 10: 600 kg for all three', async () => {
-    const id = workout(PAIR, 10);
-    expect(await mateKg()).toEqual({ [id]: 600 });
+describe('the kg for trainers counts as the phone does', () => {
+  it('two dumbbells of 10 kg, 3 sets of 10: 600 kg for both', async () => {
+    workout(PAIR, 10);
     expect(await weekKg()).toBe(600);
     expect(await ownKg()).toEqual([600]);
   });
 
   it('a warm-up adds nothing', async () => {
-    const id = workout(PAIR, 10, true);
-    expect(await mateKg()).toEqual({ [id]: 600 });
+    workout(PAIR, 10, true);
     expect(await weekKg()).toBe(600);
   });
 
   it('the member changed the counting: the old workout keeps 600, the next one counts one time', async () => {
-    const old = workout(PAIR, 10);
+    workout(PAIR, 10);
     const { setExerciseLoadMode } = await import('@/tracker/db/exerciseInfo');
     await setExerciseLoadMode(idOf(PAIR), 'one');
-    const next = workout(PAIR, 10);
-    expect(await mateKg()).toEqual({ [old]: 600, [next]: 300 });
+    workout(PAIR, 10);
     expect(await weekKg()).toBe(900);
   });
 
   it('still works: pull-ups share no body weight, though the own total has it', async () => {
-    const id = workout('pull_up', 0);
+    workout('pull_up', 0);
     expect((await ownKg())[0]).toBeGreaterThan(0);
-    expect(await mateKg()).toEqual({ [id]: 0 });
     expect(await weekKg()).toBe(0);
-  });
-
-  it('the best set stays as the member typed it', async () => {
-    workout(PAIR, 10);
-    const { buildMateShare } = await import('@/shop/mateSync');
-    expect((await buildMateShare(today)).workouts[0]!.ex[0]).toMatchObject({ w: 10, r: 10 });
   });
 });
 
@@ -162,32 +138,14 @@ describe('a failed read on the phone sends nothing', () => {
   it('the exercises cannot be read', async () => {
     workout(PAIR, 10);
     h.fail = 'exercises';
-    await expect(mateKg()).rejects.toThrow(/exercises could not be read/);
     await expect(weekKg()).rejects.toThrow(/exercises could not be read/);
   });
 
-  it('only the last read of the exercises fails (the one for the kg): nothing is sent, not 0 and not a half count', async () => {
-    workout(PAIR, 10);
-    await mateKg(); // the reads that the phone keeps are done now, so the next two runs read the same things
-    h.reads = 0;
-    await mateKg();
-    h.failAt = h.reads;
-    expect(h.failAt).toBeGreaterThan(0);
-    h.reads = 0;
-    await expect(mateKg()).rejects.toThrow(/exercises could not be read/);
-  });
-
-  it('the same for the trainer: the first read of the exercises (the one for the kg) fails', async () => {
+  it('the first read of the exercises (the one for the kg) fails', async () => {
     workout(PAIR, 10);
     expect(await weekKg()).toBe(600);
     h.reads = 0;
     h.failAt = 1;
     await expect(weekKg()).rejects.toThrow(/exercises could not be read/);
-  });
-
-  it('the counting cannot be read', async () => {
-    workout(PAIR, 10);
-    h.fail = 'counting';
-    await expect(mateKg()).rejects.toThrow(/counting could not be read/);
   });
 });

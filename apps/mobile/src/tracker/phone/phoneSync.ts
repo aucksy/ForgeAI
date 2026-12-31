@@ -14,6 +14,7 @@
  *  - R-267: the app opens or comes back → workouts still owed to Health Connect are sent again.
  *  - F55: the app opens or comes back → new weigh-ins in Health Connect join the body-weight log
  *    (only after the member's yes; at most every 10 minutes).
+ *  - F153: a workout saved, edited or deleted, the app opens or comes back → the Gym feed (feedSender.ts decides what goes).
  */
 import { AppState } from 'react-native';
 
@@ -28,6 +29,8 @@ import { refreshReminders } from './reminders';
 import { clearShortcuts, refreshWidgets } from './widgets';
 
 export async function phoneAfterWorkout(sessionId: string, recordsDone?: (worked?: boolean) => Promise<void>): Promise<void> {
+  // First, so the slow Health Connect write below never holds it back; not awaited.
+  void tellFeed((f) => f.workoutSaved(sessionId));
   // Tracker schema v14: an exercise whose records count from a day gets its record log (Home's
   // record count, the strength score, the coach) put right after the save. Loaded on use:
   // prRebuild imports this file. Not awaited: Health Connect and the widgets never wait on it.
@@ -52,6 +55,15 @@ export async function phoneAfterWorkout(sessionId: string, recordsDone?: (worked
   void pushBoardLater('workout');
 }
 
+/** F153: the Gym feed hears of it. Loaded on use; never throws, never waited on. */
+async function tellFeed(what: (feed: typeof import('@/shop/feed/feedSync').feedSync) => Promise<unknown>): Promise<void> {
+  try {
+    await what((await import('@/shop/feed/feedSync')).feedSync);
+  } catch (e) {
+    console.warn('[feed] could not be told', e);
+  }
+}
+
 /** R-133: tell the gym's leaderboard (leaderboardPush.ts decides whether to send). Never throws, never waited on. */
 async function pushBoardLater(trigger: 'workout' | 'start' | 'active'): Promise<void> {
   try {
@@ -59,13 +71,6 @@ async function pushBoardLater(trigger: 'workout' | 'start' | 'active'): Promise<
     await pushBoard(trigger);
   } catch (e) {
     console.warn('[board] push could not start', e);
-  }
-  // R-164: the workouts shared with gym mates, only while that switch is on (mateShare.ts decides).
-  try {
-    const { shareWithMates } = await import('@/shop/mateSync');
-    await shareWithMates(trigger);
-  } catch (e) {
-    console.warn('[mates] share could not start', e);
   }
   // F137: busy machines; sends only when the gym switched it on (machineBusySync.ts decides; never throws).
   try {
@@ -80,6 +85,15 @@ async function pushBoardLater(trigger: 'workout' | 'start' | 'active'): Promise<
     await shareWithTrainers(trigger);
   } catch (e) {
     console.warn('[trainer] share could not start', e);
+  }
+}
+
+/** F153: the switches of the old ranking end at the start or a return (feedOldSwitches.ts). Never throws, never waited on. */
+async function endOldSwitchesLater(): Promise<void> {
+  try {
+    await (await import('@/shop/feed/feedOldSwitches')).endOldSwitches();
+  } catch (e) {
+    console.warn('[feed] the old switches could not be ended', e);
   }
 }
 
@@ -110,6 +124,7 @@ export async function phoneAfterLookChange(): Promise<void> {
 }
 
 export async function phoneAfterDelete(sessionId: string): Promise<void> {
+  void tellFeed((f) => f.workoutDeleted(sessionId));
   await removeWorkoutFromHealth(sessionId).catch((e: unknown) => console.warn('[ForgeErr] health: the deleted workout was not removed', e));
   await refreshWidgets().catch(() => undefined);
   await refreshReminders().catch(() => undefined);
@@ -190,7 +205,9 @@ export function startPhoneSync(): void {
   started = true;
   void refreshWidgets();
   void refreshReminders();
+  void endOldSwitchesLater();
   void pushBoardLater('start');
+  void tellFeed((f) => f.wake());
   // R-267: workouts Health Connect has not got yet (refused, or the app closed mid-send) go by themselves.
   void retryOwedLater();
   void readWeightsLater();
@@ -200,8 +217,11 @@ export function startPhoneSync(): void {
       void refreshReminders();
       void retryOwedLater();
       void readWeightsLater();
+      // Android can stay open for days: a yes that did not come at the start is asked for again.
+      void endOldSwitchesLater();
       // R-133: back in the app: a name switch the gym has not heard yet is sent again.
       void pushBoardLater('active');
+      void tellFeed((f) => f.wake());
     } else if (s === 'background') void refreshWidgets();
   });
 }
