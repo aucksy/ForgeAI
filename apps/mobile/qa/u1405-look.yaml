@@ -95,6 +95,7 @@ appId: com.mettleup.app
           visible:
             id: "life-page"
           timeout: 20000
+      # removed-check: the wait for the end of the movement is in sub-life-open.yaml now
       - runFlow: sub-life-open.yaml
       # in-view: under the card, at the top of the page
       - assertVisible: "^MettleUp Plus is yours[.]$"

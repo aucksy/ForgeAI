@@ -263,6 +263,8 @@ describe('nothing else is open', () => {
     expect(p.text()).toContain(LIFE.boxTitle);
     await openGift();
     expect(p.text()).toContain(LIFE.title1);
+    // Plus for life is not on sale on this phone: no price.
+    expect(p.has('life-worth')).toBe(false);
     await later(READY);
     await p.tap('life-done');
     await later(10_000);
