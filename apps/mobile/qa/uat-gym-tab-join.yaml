@@ -630,6 +630,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Gym code$"
 - takeScreenshot: rel-r1131g-8-code-box-remembered-gym
+# keyboard-up: the code box takes the cursor by itself when it opens
 - hideKeyboard
 # R-1156: the keyboard opens a second time, and the page brings box and button above it again.
 - runFlow:

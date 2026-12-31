@@ -21,6 +21,7 @@ Env: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF, GITHUB_REF_TYPE, G
      QA_WORKFLOW (default qa-device.yml), GITHUB_STEP_SUMMARY (optional).
 Exit 0 = pass, 1 = blocked.
 """
+import base64
 import datetime
 import http.client
 import json
@@ -282,6 +283,9 @@ def only_paperwork(base, head, build_check=False):
         say(f"tested commit -> tag is not a short straight line (status {cmp.get('status')}, ahead_by {cmp.get('ahead_by')})")
         return False
     files = cmp.get("files") or []
+    if not files and tree_of(base) == tree_of(head):
+        say(f"{base[:12]} and {head[:12]} hold exactly the same files")
+        return True
     if not files or len(files) >= 300:
         say(f"compare returned {len(files)} files; cannot prove the change is paperwork only")
         return False
@@ -638,6 +642,86 @@ def paperwork_heads(sha):
     return _HEADS[sha]
 
 
+# Question 81 = A (his words, 29 Dec 2026 21:08): a round that ran on exactly the same files proves the release, also
+# when the release commit was made again with other parents (30 Dec 2026: a second try of a tag cost whole rounds).
+_TWINS, _TREES = {}, {}
+
+
+def tree_of(sha):
+    return api(f"/repos/{REPO}/commits/{sha}")["commit"]["tree"]["sha"]
+
+
+def tree_entries(tree):
+    """{name: (type, id)} of one folder. A list that GitHub cut short raises: it proves nothing."""
+    if tree not in _TREES:
+        got = api(f"/repos/{REPO}/git/trees/{tree}")
+        if got.get("truncated"):
+            raise ValueError(f"the file list of {tree[:12]} is cut short")
+        _TREES[tree] = {e["path"]: (e["type"], e["sha"], e.get("mode")) for e in got["tree"]}
+    return _TREES[tree]
+
+
+def version_only(a, b):
+    """The two app.json files differ in their version lines only."""
+    def lines_of(blob):
+        text = base64.b64decode(api(f"/repos/{REPO}/git/blobs/{blob}")["content"]).decode("utf-8")
+        return [l for l in text.splitlines() if not VERSION_LINE.match(l)]
+    return lines_of(a) == lines_of(b)
+
+
+def same_files(a, b, folder=""):
+    """True when two trees hold the same files, apart from what a round never needs to see again
+    (is_round_paperwork_path, the version line). Walks only into folders that differ; stops at the first other file."""
+    if a == b:
+        return True
+    x, y = tree_entries(a), tree_entries(b)
+    for name in sorted(set(x) | set(y)):
+        one, two, path = x.get(name), y.get(name), folder + name
+        if one == two or is_round_paperwork_path(path) or is_round_paperwork_path(path + "/"):
+            continue
+        if one and two and one[0] == two[0] == "tree":
+            if not same_files(one[1], two[1], path + "/"):
+                return False
+        elif not (path == APP_JSON and one and two and one[0] == two[0] == "blob" and one[2] == two[2]
+                  and version_only(one[1], two[1])):
+            return False
+    return True
+
+
+TWIN_LOOK = 15  # commits with other files that one look compares, folder by folder (a few API calls each)
+
+
+def twin_runs(sha, kind, known):
+    """The newest finished runs of this workflow on a commit outside `known` that holds the same files as `sha`, each
+    one written as a run ON `sha`: the newest result wins, and a red counts as well as a green, as for any run there.
+    The same tree id costs no call; other trees are compared only for main and the landings. A commit that cannot be
+    read, or a GitHub that says no, is no proof: then the check asks for a run, as before."""
+    key = (sha, workflow_of(kind))
+    if key not in _TWINS:
+        _TWINS[key], same, looked = [], {}, 0
+        try:
+            c = api(f"/repos/{REPO}/commits/{sha}")["commit"]
+            runs = run_list(f"/repos/{REPO}/actions/workflows/{key[1]}/runs?status=completed&per_page=100")
+            for r in runs:
+                at, tree = r.get("head_sha"), (r.get("head_commit") or {}).get("tree_id")
+                if not tree or at in known or not finished(r):
+                    continue
+                if tree not in same:
+                    branch = r.get("head_branch") or ""
+                    if tree != c["tree"]["sha"] and (looked >= TWIN_LOOK or branch != "main" and not branch.startswith("land/")):
+                        continue
+                    looked += tree != c["tree"]["sha"]
+                    same[tree] = same_files(tree, c["tree"]["sha"])
+                    if same[tree]:
+                        say(f"{at[:12]} holds the same files as {sha[:12]}: its runs count for this release")
+                if same[tree]:
+                    _TWINS[key].append({**r, "head_sha": sha, "head_commit": {**r["head_commit"], "id": sha,
+                                                                              "timestamp": c["committer"]["date"]}})
+        except Exception as e:  # noqa: BLE001 an extra proof only
+            say(f"the look for runs on the same files stopped ({type(e).__name__}: {str(e)[:80]})")
+    return _TWINS[key]
+
+
 _SCOPE = {}
 
 
@@ -848,8 +932,11 @@ def pack_runs(parts, k=RERUN_RUNS):
         return qa_shards.PART_MINUTES.get(p) or OLD_MINUTES.get(p) or UNKNOWN_MINUTES
 
     parts = sorted({p.lower() for p in parts}, key=_part_order)
+    own = [p for p in parts if p in OWN_SERVER_ONLY]  # their own run: qa_dispatch.py starts it with --own-server
+    parts = [p for p in parts if p not in OWN_SERVER_ONLY]
     if not parts:
-        return []
+        return [",".join(own)] if own else []
+    k = max(1, k - bool(own))
     runs = []  # [minutes, [parts]]
     chain = [p for p in parts if p in ftc.CHAIN]
     if chain:
@@ -864,7 +951,7 @@ def pack_runs(parts, k=RERUN_RUNS):
             low[1].append(p)
     if max(r[0] for r in runs) > RUN_MINUTES_MAX:
         return None
-    return [",".join(sorted(r[1], key=_part_order)) for r in runs]
+    return [",".join(sorted(r[1], key=_part_order)) for r in runs] + ([",".join(own)] if own else [])
 
 
 # ------------------------------------------------------------------ R-1099: one verdict per part
@@ -981,13 +1068,14 @@ def finished(run):
 
 
 def runs_on(heads, kind):
-    """Every finished run of this workflow on these commits, on any branch: whole rounds, partial runs, journeys."""
+    """Every finished run of this workflow on these commits (heads[0] = the release), on any branch: whole rounds,
+    partial runs, journeys; and the runs on other commits with the same files as the release (twin_runs)."""
     out = []
     for h in heads:
         path = f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?head_sha={h}&per_page=100"
         runs = run_list(path) if h != heads[0] else api(path).get("workflow_runs", [])  # new runs start on the release
         out += [r for r in runs if r.get("head_sha") == h and finished(r)]
-    return out
+    return out + twin_runs(heads[0], kind, heads)
 
 
 CUT = "its run was cancelled"  # its reds count, its greens prove nothing
