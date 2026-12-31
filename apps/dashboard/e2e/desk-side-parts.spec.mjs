@@ -647,16 +647,19 @@ for (const size of ['phone', 'computer']) {
     await closeForm(request);
     await pageMoves(page, size);
 
-    // 3. "Decline" asks first, also seen.
-    await open();
-    await page.getByTestId('join-decline').click();
-    await line('plan-request').click();
-    answer();
-    await expect(anyForm(page)).toHaveCount(1, { timeout: 15_000 });
-    await see(anyForm(page));
-    await shot(page, `${size}-late-decline`);
-    await page.keyboard.press('Escape');
-    await pageMoves(page, size);
+    // 3. "Decline" and "Call later" ask first, also seen.
+    for (const button of ['decline', 'later']) {
+      await open();
+      await page.getByTestId(`join-${button}`).click();
+      await line('plan-request').click();
+      answer();
+      await expect(anyForm(page)).toHaveCount(1, { timeout: 15_000 });
+      await see(anyForm(page));
+      await expect(line('online-join')).toHaveAttribute('aria-expanded', 'true');
+      await shot(page, `${size}-late-${button}`);
+      await page.keyboard.press('Escape');
+      await pageMoves(page, size);
+    }
 
     // 4. The desk types in the form of another person: nothing opens over it, and nothing typed is lost.
     await open();
@@ -677,18 +680,25 @@ for (const size of ['phone', 'computer']) {
     await requestOpensAt(request, 'payment');
     await closeForm(request);
 
-    // 5. No internet at that moment: the answer is only words, and they are seen too, not left in the closed card.
-    await open();
-    await page.getByTestId('join-decline').click();
-    await line('plan-request').click();
-    await expect(line('online-join')).toHaveAttribute('aria-expanded', 'false');
-    noAnswer();
-    const said = page.getByText('Could not check their online payment. Check your internet and try again.');
-    await see(said, { timeout: 15_000 });
-    await expect(line('online-join')).toHaveAttribute('aria-expanded', 'true');
-    await expect(anyForm(page)).toHaveCount(0);
-    await shot(page, `${size}-late-answer-in-words`);
-    online();
+    // 5. No internet at that moment. "Decline" and "Call later": the answer is only words, and they are seen too, not left in
+    // the closed card. "Make member": a question, because the person may have paid.
+    for (const button of ['decline', 'later', 'make']) {
+      await open();
+      await (button === 'make' ? make : page.getByTestId(`join-${button}`)).click();
+      await line('plan-request').click();
+      await expect(line('online-join')).toHaveAttribute('aria-expanded', 'false');
+      noAnswer();
+      if (button === 'make') {
+        await see(anyForm(page).getByTestId('join-money-sheet'), { timeout: 15_000 });
+        await see(anyForm(page).getByTestId('join-money-again'));
+      } else {
+        await see(page.getByText('Could not check their online payment. Check your internet and try again.'), { timeout: 15_000 });
+        await expect(anyForm(page)).toHaveCount(0);
+      }
+      await expect(line('online-join')).toHaveAttribute('aria-expanded', 'true');
+      await shot(page, `${size}-late-answer-${button}`);
+      online();
+    }
     expect(deskSaves(server)).toBe(saves);
   });
 }

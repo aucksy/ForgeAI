@@ -1,0 +1,66 @@
+name: The last parts of the calm page (try-out)
+
+# Only on try/late-answers, never landed as it is. The page is the one of a4673efc6. (R-1415)
+on:
+  push:
+    branches: ['try/late-answers']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: late-answers
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [forms]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Build
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: The browser tool
+        working-directory: apps/dashboard
+        run: bash ../../scripts/ci/install_playwright.sh
+      - name: The new tests, each 3 times
+        if: ${{ matrix.part == 'late' }}
+        working-directory: apps/dashboard
+        run: npx playwright test --retries=0 --repeat-each=3 desk-side-parts today-calm-rest -g "R-1415:|left open for another gym"
+      - name: The forms of other pages, with the card of now and with the card of before the calm page
+        if: ${{ matrix.part == 'forms' }}
+        working-directory: apps/dashboard
+        run: |
+          KIT=new npx playwright test --retries=0 other-pages -g "forms on"
+          KIT=again npx playwright test --retries=0 other-pages -g "forms on"
+          cp e2e/old-kit.tsx.txt src/crm/ui/kit.tsx
+          npx vite build
+          KIT=old npx playwright test --retries=0 other-pages -g "forms on"
+          cd e2e/.kit
+          n=0; same=0
+          for f in new/*.png; do b=$(basename $f); n=$((n+1)); if cmp -s new/$b old/$b; then same=$((same+1)); elif cmp -s new/$b again/$b; then echo "RESULT DIFFERENT $b"; else echo "RESULT MOVES BY ITSELF $b"; fi; done
+          echo "RESULT $same of $n forms are the same picture, byte for byte"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: late-answers-${{ matrix.part }}
+          path: |
+            apps/dashboard/e2e/.results/uat/r1189-part-*late-*.png
+            apps/dashboard/e2e/.results/**/test-failed*.png
+            apps/dashboard/e2e/.results/**/error-context.md
+            apps/dashboard/e2e/.kit
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true

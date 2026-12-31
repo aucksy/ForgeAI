@@ -162,7 +162,7 @@ test('the desk taps "Message" and opens WhatsApp: this member leaves the 3 place
 });
 
 test('a row that was left open for another gym is closed here, and open again for its own gym', async ({ page }) => {
-  await calmGym(page, 'busy');
+  const server = await calmGym(page, 'busy');
   await show(page, PHONE);
   const button = page.getByTestId('today-fold-numbers-button');
   await button.click();
@@ -173,7 +173,7 @@ test('a row that was left open for another gym is closed here, and open again fo
     localStorage.setItem([a, b, c, 'another-gym', role].join('.'), localStorage.getItem(k));
     localStorage.removeItem(k);
   }, own);
-  expect(own.split('.')).toHaveLength(5);
+  expect(own.split('.')[3]).toBe(server.gym.gymId); // the choice is kept with the gym's own id
   await show(page, PHONE);
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   await page.evaluate((k) => localStorage.setItem(k, localStorage.getItem(Object.keys(localStorage).find((x) => x.includes('another-gym')))), own);
