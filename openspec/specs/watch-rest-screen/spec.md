@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change f378-watch-rest-screen. Update Purpose after archive.
+What a member sees on the watch between two sets: the clock of the rest, the heart rate, the steps, and the ways to end the rest. It also says when MettleUp may ask for heart rate or steps on that page, and that an answer never logs a set or ends the rest.
 
 ## Requirements
 
@@ -26,11 +26,11 @@ right, in the space where Skip was. It MUST NOT show a "Skip" button. The heart 
 - **AND** no "Skip" button shows
 
 #### Scenario: Only one number
-- **WHEN** this watch can show only the heart rate or only the steps (the other one is not allowed, or the watch cannot measure it)
+- **WHEN** this watch can show only the heart rate or only the steps (the other one was refused, or the watch cannot measure it)
 - **THEN** that number stands in the middle, and nothing marks the missing one
 
 #### Scenario: No number
-- **WHEN** neither one is allowed
+- **WHEN** both were refused, or the watch can measure neither
 - **THEN** that space is empty, and the other parts do not move
 
 #### Scenario: No steps yet
@@ -141,7 +141,7 @@ it, and the watch is not locked. The number MUST go away when the day changes.
 - **THEN** the watch app stops listening; the number is forgotten when the workout ends, and it is there again when the screen comes back in the same workout
 
 ### Requirement: One question about steps, one time
-The watch MUST ask for the steps permission one time, and only while no workout is open. The answer "no" MUST change nothing else.
+The watch MUST ask for the steps permission by itself one time, and only while no workout is open. The answer "no" MUST change nothing else.
 
 #### Scenario: First time after the update
 - **WHEN** a member opens MettleUp on the watch with no workout open, or his workout was just saved and "Workout saved" is gone
@@ -149,7 +149,7 @@ The watch MUST ask for the steps permission one time, and only while no workout 
 
 #### Scenario: Never in a workout
 - **WHEN** a workout is open, in a set, in a rest or between sets
-- **THEN** the question does not show
+- **THEN** the question does not show; a rest may show the small button "Turn on", which opens nothing without a tap
 
 #### Scenario: The workout starts while the question could show
 - **WHEN** the phone opens the watch app and the workout data comes a moment later
@@ -236,3 +236,66 @@ The parts around the rest screen MUST stay as they are.
 #### Scenario: still works: the open workout stays on screen
 - **WHEN** a workout is open and steps are allowed or refused
 - **THEN** MettleUp stays in front of the watch face exactly as before
+
+### Requirement: The rest screen offers heart rate and steps that were never answered
+While a rest runs, the bright rest screen MUST show one small button "Turn on" at the place of a number that this watch can give and that the member has never answered about: heart rate first, then steps. A tap MUST open the watch's own permission box, and nothing else may open it in a workout. Any answer MUST take the button away for good.
+
+#### Scenario: O1 heart rate is on, steps were never answered
+- **WHEN** a member who starts each workout on the phone is in a rest, and the watch can count steps
+- **THEN** the heart rate is on the left, and "Turn on" with the footprints and "steps" is on the right
+
+#### Scenario: O2 they tap it and allow
+- **WHEN** the member taps "Turn on" and then "Allow" in the watch's own box
+- **THEN** the rest goes on all the time, the button is gone, and the steps show at that place when the watch gives a number
+
+#### Scenario: O3 they say no
+- **WHEN** the member taps "Turn on" and then "Don't allow"
+- **THEN** the button is gone in this rest and in each later one, and the other number stands in the middle
+
+#### Scenario: O4 a new watch
+- **WHEN** neither heart rate nor steps was ever answered
+- **THEN** one button for heart rate stands in the middle; after its answer the one for steps shows
+
+#### Scenario: O5 a second tap on Done
+- **WHEN** the rest starts after a tap on Done, and a second tap comes in the first second
+- **THEN** no box opens, and the rest goes on
+
+#### Scenario: O6 the box closes with no answer
+- **WHEN** a new workout, or MettleUp opened again from the watch face, closes the box
+- **THEN** nothing is saved, and the button shows again in the next rest
+
+#### Scenario: O6b they swipe the box away
+- **WHEN** the member closes the box with a swipe
+- **THEN** it counts as "Don't allow", as on the calm page
+
+#### Scenario: O7 no button
+- **WHEN** the screen is dim, the watch is locked, the watch cannot give that number, or no rest runs
+- **THEN** no button shows
+
+#### Scenario: O8 a double tap on the answer
+- **WHEN** the member taps "Allow" or "Don't allow" two times quickly
+- **THEN** the second tap does nothing: the rest goes on, no set is logged, no second box opens
+
+#### Scenario: O9 the rest or the workout ends under the box
+- **WHEN** the rest ends, or the member taps Finish on the phone, while the box is open
+- **THEN** the watch buzzes at the end of the rest as always, the box stays until they answer, and then the page of that moment shows, bright
+
+#### Scenario: O10 answered before
+- **WHEN** the member said "Not now" before, or allowed it once and it is off now
+- **THEN** no button shows in the rest, and the calm page has its button
+
+#### Scenario: still works: the orange line ends the rest
+- **WHEN** a button shows and the member taps the orange line
+- **THEN** the rest ends, and no box opens
+
+#### Scenario: still works: the places of heart rate and steps
+- **WHEN** both are allowed, or one was refused
+- **THEN** the numbers stand where they stood before
+
+#### Scenario: still works: a workout closes the Allow box
+- **WHEN** a box is open and a new workout begins on the phone
+- **THEN** the box closes, the first set shows, and nothing is saved as an answer
+
+#### Scenario: still works: the calm page and its questions
+- **WHEN** no workout is open
+- **THEN** the questions and the button of the calm page come as before
