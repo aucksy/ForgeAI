@@ -5,7 +5,6 @@
  * never on iPhone. Tapping it opens the Plan page. Only the Workout tab passes it to BrandCorner, so the other
  * tabs' corners stay as they were.
  */
-import { color as darkLook } from '@forgeai/theme';
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
@@ -21,16 +20,13 @@ export function usePlanLabelShown(): boolean {
   return planLabelShown(access, onIphone());
 }
 
-/** The pill's colours on MettleUp's own dark card, the same as in the app's dark look; a gym or a light phone never changes them. */
-const ON_CARD = { accent: darkLook.accent, soft: darkLook.accentSoft } as const;
-
 /**
- * The pill alone: only the look, no tap. Also on the card of Plus for life (R-1425): there `onCard` is the card's own scale,
- * because the words of a card keep their size.
+ * The pill alone: only the look, no tap. Also on the card of Plus for life (R-1425): there `onCard` holds the card's own scale,
+ * because the words of a card keep their size, and the card's one ink, which a gym or a light phone never changes.
  */
-export function PlanPill({ onCard }: { onCard?: number } = {}) {
-  const k = onCard ?? 1;
-  const accent = onCard ? ON_CARD.accent : color.accent;
+export function PlanPill({ onCard }: { onCard?: { scale: number; ink: string } } = {}) {
+  const k = onCard?.scale ?? 1;
+  const accent = onCard?.ink ?? color.accent;
   return (
     <View
       style={{
@@ -38,7 +34,7 @@ export function PlanPill({ onCard }: { onCard?: number } = {}) {
         paddingHorizontal: space.sm * k,
         paddingVertical: 2 * k,
         borderRadius: radius.pill,
-        backgroundColor: onCard ? ON_CARD.soft : color.accentSoft,
+        backgroundColor: onCard ? 'transparent' : color.accentSoft,
         borderWidth: 1,
         borderColor: accent,
         alignItems: 'center',

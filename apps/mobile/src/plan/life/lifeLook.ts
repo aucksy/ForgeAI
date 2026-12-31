@@ -9,6 +9,8 @@ export const LIFE_LOOK = {
   soft: '#C9CED6',
   ember: '#FF8A4C',
   peach: '#FFB88C',
+  /** Every word, the logo and the PLUS label on the orange card. */
+  onCard: '#1B0C05',
   line: 'rgba(255, 184, 140, 0.22)',
   plate: 'rgba(255, 184, 140, 0.08)',
 } as const;

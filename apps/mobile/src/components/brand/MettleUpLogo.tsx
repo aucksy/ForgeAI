@@ -34,6 +34,8 @@ export interface MettleUpLogoProps {
   cap?: number;
   /** Light mode: the stops for a light background. Default: the app's look now (read when drawn). */
   onLight?: boolean;
+  /** One colour for the mark and the name, as pressed into a card (R-1425): no shine, no orange. */
+  ink?: string;
 }
 
 /** The name's cap height as a share of the mark (the old "FORGEAI" in Sora at 0.64 x height). */
@@ -41,12 +43,12 @@ const CAP = 0.44;
 /** The gap between the mark and the name (as the old Logo). */
 const GAP = 0.32;
 
-/** The mark alone, `size` px square. */
-export function MettleUpMark({ size = 28 }: { size?: number }) {
+/** The mark alone, `size` px square. `ink`: in one colour, its faces apart by a little light. */
+export function MettleUpMark({ size = 28, ink }: { size?: number; ink?: string }) {
   return (
     <Svg width={size} height={size} viewBox={`${MARK_BOX.x} ${MARK_BOX.y} ${MARK_BOX.size} ${MARK_BOX.size}`}>
       {MARK_FACES.map((f, i) => (
-        <Path key={i} d={f.d} fill={f.fill} />
+        <Path key={i} d={f.d} fill={ink ?? f.fill} fillOpacity={ink ? 0.94 - (i % 3) * 0.1 : 1} />
       ))}
     </Svg>
   );
@@ -63,7 +65,7 @@ function Shine({ id, stops }: { id: string; stops: readonly WordmarkStop[] }) {
   );
 }
 
-export function MettleUpLogo({ height = 28, cap: capPx, onLight }: MettleUpLogoProps) {
+export function MettleUpLogo({ height = 28, cap: capPx, onLight, ink }: MettleUpLogoProps) {
   const light = onLight ?? isLightLook();
   const uid = `mu${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const cap = capPx ?? height * CAP;
@@ -71,7 +73,7 @@ export function MettleUpLogo({ height = 28, cap: capPx, onLight }: MettleUpLogoP
   const wordW = (cap * WORDMARK_BOX.w) / 100;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }} accessible accessibilityRole="image" accessibilityLabel="MettleUp">
-      <MettleUpMark size={height} />
+      <MettleUpMark size={height} ink={ink} />
       <Svg
         width={wordW}
         height={wordH}
@@ -82,8 +84,8 @@ export function MettleUpLogo({ height = 28, cap: capPx, onLight }: MettleUpLogoP
           <Shine id={`${uid}s`} stops={light ? WORDMARK_STEEL_ON_LIGHT_STOPS : WORDMARK_STEEL_STOPS} />
           <Shine id={`${uid}f`} stops={light ? WORDMARK_FORGE_ON_LIGHT_STOPS : WORDMARK_FORGE_STOPS} />
         </Defs>
-        <Path d={WORDMARK_METTLE_D} fill={`url(#${uid}s)`} />
-        <Path d={WORDMARK_UP_D} fill={`url(#${uid}f)`} />
+        <Path d={WORDMARK_METTLE_D} fill={ink ?? `url(#${uid}s)`} />
+        <Path d={WORDMARK_UP_D} fill={ink ?? `url(#${uid}f)`} />
       </Svg>
     </View>
   );
