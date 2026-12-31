@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(__file__))
 import ci_scope as cs  # noqa: E402
@@ -278,6 +279,28 @@ class PaperDriftLands(unittest.TestCase):
         self.assertFalse(w(["docs/release/store-truth.json"]))  # critic B3: the store-claims check reads it
         self.assertFalse(w(["docs/qa/fix-me.json", "apps/mobile/src/x.ts"]))
         self.assertFalse(w([]))
+
+    def test_papers_with_skip_ci_are_looked_past(self):
+        """31 Dec 2026: three tracker lines with "[skip ci]" made one green branch test again three times."""
+        w = self.land.skipped_paper
+        self.assertTrue(w("Tracker: F676 [skip ci]\n\nbody", ["docs/OWNER-INBOX.md", "openspec/changes/x/proposal.md"]))
+        self.assertTrue(w("Plan\n\n[ci skip]", ["PROGRESS.md"]))
+        self.assertFalse(w("Tracker: F676", ["docs/OWNER-INBOX.md"]))  # its own check is still to come
+        self.assertFalse(w("x [skip ci]", ["docs/OWNER-INBOX.md", "apps/mobile/src/x.ts"]))
+        self.assertFalse(w("x [skip ci]", ["scripts/ci/land.py"]))
+        self.assertFalse(w("x [skip ci]", ["docs/legal/terms.body.html"]))  # a unit test reads it
+        self.assertFalse(w("x [skip ci]", ["docs/release/store-truth.json"]))
+        self.assertFalse(w("x [skip ci]", []))
+        self.assertFalse(w(None, ["docs/x.md"]))
+
+    def test_the_parent_of_a_skipped_paper_commit_is_asked(self):
+        answers = {"rev-parse": "below", "diff": "docs/OWNER-INBOX.md\n", "log": "Tracker [skip ci]"}
+        with mock.patch.object(self.land, "git", lambda *a, **k: answers[a[0]]):
+            self.assertEqual(self.land.fix_list_parent("tip"), "below")
+            answers["log"] = "Tracker"
+            self.assertIsNone(self.land.fix_list_parent("tip"))
+            answers.update(log="Fix [skip ci]", diff="docs/OWNER-INBOX.md\ndeploy/panel/worker.js\n")
+            self.assertIsNone(self.land.fix_list_parent("tip"))
 
     def test_any_other_commit_with_no_check_is_not_green(self):
         self.assertEqual(self.land.main_check("tip", {"tip": [], "code": []}.get, {"tip": "code"}.get), "no")
