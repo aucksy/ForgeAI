@@ -33,7 +33,7 @@ import {
   type ReplacePlan,
 } from '../../logic/challengeReplace';
 import { dateISOFromEpoch, diffDays, formatDay, formatDayShort, todayISO } from '../../logic/dates';
-import { countOf } from '../../logic/plural';
+import { oneOrMany } from '../../logic/plural';
 import {
   READY_WORDS,
   readyAsk,
@@ -774,7 +774,7 @@ function Winners({
                   void confirm([question.h], true, question.h.memberId);
                 }}
               >
-                {t('No, give {days}', { days: countOf(question.h.reward.days, 'more day') })}
+                {oneOrMany(question.h.reward.days, t('No, give 1 more day'), t('No, give {n} more days', { n: question.h.reward.days }))}
               </Button>
             </>
           }
@@ -782,7 +782,7 @@ function Winners({
           <p data-testid="challenge-by-hand" style={{ ...quiet, color: color.ink, overflowWrap: 'anywhere' }}>
             {t('{name} got {days} by hand on {day} ({reason}).', {
               name: question.h.name,
-              days: countOf(question.hand.days, 'extra day'),
+              days: oneOrMany(question.hand.days, t('1 extra day'), t('{n} extra days', { n: question.hand.days })),
               day: formatDay(dateISOFromEpoch(question.hand.at)),
               reason: question.hand.reason,
             })}

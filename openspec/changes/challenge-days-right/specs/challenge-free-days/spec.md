@@ -208,7 +208,7 @@ A winner who could not get the days SHALL be given them later with one tap.
 - AND only "OK" in the question skips the winner, because a skip is final
 
 ### Requirement: Days by hand are asked about
-The panel SHALL ask before Give when the member got free days by hand since the first day of the challenge.
+The panel SHALL ask before Give when the member got free days by hand since the challenge was made (or since its first day, when that is later).
 
 #### Scenario: it was the reward
 - WHEN the owner answers "Yes, it is done"

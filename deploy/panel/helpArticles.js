@@ -557,7 +557,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Run a challenge and see the leaderboard',
     text:
       'Set a goal, and members who reach it can win free days. Only the owner can start or change a challenge. Open Challenges (on a phone, under More) and tap "Turn on". "Change" picks its goal, days or free days. ' +
-      'For your own, tap "New challenge", set "What counts", "First day", "How many days" and the goal, and tap "Start challenge". Members see it within 10 minutes. ' +
+      'For your own, tap "New challenge", choose what counts, "First day", "How many days" and the goal, and tap "Start challenge". Members see it within 10 minutes. ' +
       'With "Visits", each day at your gym counts once. Gave the free days by hand? Tap "Mark as given". "Copy this list" copies names and results for WhatsApp, not phone numbers. ' +
       '"Kg lifted" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight.',
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
@@ -569,7 +569,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Check the winners of a challenge and give free days',
     unreleased: 'db 0236: the winners are final at 12 noon, and the owner is told',
     text:
-      'The list of winners is final at 12 noon on the day after the last day. The owner then gets an alert. Open Challenges. Under "Check the winners", tap "Give 7 free days" or "Skip" for each winner. ' +
+      'The list of winners is final at 12 noon on the day after the last day. If a winner waits, the owner gets an alert. Open Challenges. Under "Check the winners", tap "Give 7 free days" or "Skip" for each winner. ' +
       'If that member got days by hand before, the admin app asks you if these were the reward. ' +
       'A member who comes only with a pass (Fitpass, Cult) takes part, but gets no free days. ' +
       'Wrong numbers in a running challenge? Tap "Replace this challenge". The old one ends and the new one starts in one step. ' +

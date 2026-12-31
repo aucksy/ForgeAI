@@ -994,7 +994,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{m} more got free days by hand before, so nothing was added for them. Tap Give on their line to decide.':
     '{m} aur winners ko pehle haath se free din mile the, isliye unke liye kuch nahi joda gaya. Faisla karne ke liye unki line par “free din do” wala button dabao.',
   'Was this the reward?': 'Kya yahi reward tha?',
-  'No, give {days}': 'Nahi, {days} de do',
+  'No, give 1 more day': 'Nahi, 1 din aur do',
+  'No, give {n} more days': 'Nahi, {n} din aur do',
+  '1 extra day': '1 extra din',
+  '{n} extra days': '{n} extra din',
   '{name} got {days} by hand on {day} ({reason}).': '{name} ko {day} ko haath se {days} mile ({reason}).',
   'If this was the reward for “{title}”, no more days are needed. If it was for something else, tap “No”.':
     'Agar yahi “{title}” ka reward tha, to aur din dene ki zaroorat nahi hai. Agar yeh kisi aur wajah se tha, to “Nahi” dabao.',

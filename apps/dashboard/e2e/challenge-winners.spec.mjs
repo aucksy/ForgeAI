@@ -322,5 +322,7 @@ test('Hinglish, light, on a phone', async ({ page }) => {
   await shot(page, 'list-phone-hinglish', line(page, 'Vikram Shah'));
   await line(page, 'Karan Malhotra').getByRole('button').first().click();
   await expect(page.getByRole('dialog', { name: 'Kya yahi reward tha?' })).toContainText('Agar yahi “September challenge” ka reward tha');
+  await expect(page.getByRole('dialog', { name: 'Kya yahi reward tha?' })).toContainText('Karan Malhotra ko 16 Oct 2026 ko haath se 7 extra din mile (Freeze - medical).');
+  await expect(page.getByRole('dialog', { name: 'Kya yahi reward tha?' }).getByTestId('challenge-by-hand-no')).toHaveText('Nahi, 7 din aur do');
   await shot(page, 'question-phone-hinglish');
 });
