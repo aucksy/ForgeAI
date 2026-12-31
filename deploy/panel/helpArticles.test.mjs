@@ -111,6 +111,17 @@ test('F221: check-in by location says what counts, and no live help names it bef
   if (a.unreleased || a.onlyWhen) for (const x of HELP_ARTICLES) assert.ok(!/by location/i.test(x.text), x.id);
 });
 
+// F673: a pass member gets no free days, so no text may promise them to everyone; "Copy this list" copies the winners.
+test('F673: the help about challenges promises free days to nobody who cannot get them', () => {
+  const of = (id) => ALL_HELP_ARTICLES.find((a) => a.id === id).text;
+  for (const a of ALL_HELP_ARTICLES) assert.ok(!/everyone who reaches/i.test(a.text), a.id);
+  assert.ok(of('challenges-and-leaderboard').includes('"Copy this list" copies the winners'));
+  for (const id of ['challenge-winners-and-free-days', 'how-a-gym-challenge-counts']) {
+    for (const w of ['12 noon on the day after the last day', 'a pass (Fitpass, Cult)']) assert.ok(of(id).includes(w), `${id} misses ${w}`);
+  }
+  for (const w of ['"Check the winners"', '"Replace this challenge"', '21 days back']) assert.ok(of('challenge-winners-and-free-days').includes(w), w);
+});
+
 test('every screen on disk has a help decision (help_coverage.mjs)', () => {
   assert.deepEqual(coverageProblems(screensOnDisk(), ALL_HELP_ARTICLES, NO_HELP_SCREENS), []);
 });
