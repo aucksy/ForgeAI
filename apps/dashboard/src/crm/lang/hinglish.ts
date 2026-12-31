@@ -961,7 +961,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Visits before {day} do not count in the new challenge.': '{day} se pehle ki visits naye challenge mein nahi gini jaati.',
   'Workouts before {day} do not count in the new challenge.': '{day} se pehle ke workouts naye challenge mein nahi gine jaate.',
   '“{title}” ({days}) is on some of the same days.': '“{title}” ({days}) bhi inmein se kuch dino par hai.',
-  'Move the later challenge to {days}': 'Baad wale challenge ko {days} par le jao',
+  'Move the later challenge to {days}': 'Baad wala challenge {days} rakho',
   'Cancel the later challenge': 'Baad wala challenge cancel karo',
   'Move the later challenges': 'Baad wale challenges aage badhao',
   'Cancel the later challenges': 'Baad wale challenges cancel karo',

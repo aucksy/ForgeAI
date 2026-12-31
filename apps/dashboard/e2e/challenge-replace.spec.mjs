@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, expectFitsPhone, secondPhone, see, signIn } from './support.mjs';
+import { DESK, addDeskPerson, expectFitsPhone, expectNothingPastScreen, secondPhone, see, signIn } from './support.mjs';
 import { challenge, challengeServer, wait, winner } from './challenge.seed.mjs';
 import { calmGym, day, show } from './today-calm.seed.mjs';
 
@@ -26,6 +26,8 @@ async function shot(page, name, at = null) {
   if (at) await at.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(500);
   await expectFitsPhone(page, `(${name})`);
+  // A box over the page cuts what is too wide, so the page itself looks fine: look at each thing in the box.
+  if (await page.getByRole('dialog').count()) await expectNothingPastScreen(page, `(${name})`, { scope: '[role="dialog"]' });
   await page.screenshot({ path: `${DIR}/f673-replace-${name}.png`, animations: 'disabled' });
 }
 
