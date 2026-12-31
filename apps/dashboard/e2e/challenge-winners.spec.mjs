@@ -83,8 +83,8 @@ test('the owner: the alert, the line on Today, and Give one by one until nobody 
   await expect(main(page).getByRole('heading', { level: 2 }).first()).toHaveText('Check the winners');
   await expect(check(page)).toContainText('5 reached the goal, 3 waiting for the owner');
   await expect(line(page, 'Aditi Rao')).toContainText('12 workouts on 4 days');
-  await expect(line(page, 'Vikram Shah')).toContainText('This member comes with a pass, so there are no free days to give. If they buy a membership, you can give them here.');
-  await expect(line(page, 'Priya Menon')).toContainText('This is the second phone of another winner. That person got the free days already.');
+  await expect(line(page, 'Vikram Shah')).toContainText('This member comes with a pass, so there are no free days to give. If they buy a membership, you can give the free days here.');
+  await expect(line(page, 'Priya Menon')).toContainText('This is the same person as another winner, on a second phone. That person got the free days already.');
   for (const name of ['Vikram Shah', 'Priya Menon']) await expect(line(page, name).getByRole('button')).toHaveCount(0);
   await shot(page, 'list-phone-dark', line(page, 'Aditi Rao'));
 
@@ -243,7 +243,7 @@ test('Hinglish, light, on a phone', async ({ page }) => {
   await show(page, look);
   await see(check(page), { timeout: 15_000 });
   await expect(main(page).getByRole('heading', { level: 2 }).first()).toHaveText('Winners ko check karo');
-  await expect(line(page, 'Aditi Rao')).toContainText('4 din mein 12 workouts');
+  await expect(line(page, 'Aditi Rao')).toContainText('4 alag din mein 12 workouts');
   await shot(page, 'list-phone-hinglish', line(page, 'Vikram Shah'));
   await line(page, 'Karan Malhotra').getByRole('button').first().click();
   await expect(page.getByRole('dialog', { name: 'Kya yahi reward tha?' })).toContainText('Agar yahi challenge ka reward tha');

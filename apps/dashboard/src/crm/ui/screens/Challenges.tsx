@@ -1018,7 +1018,7 @@ function ChallengeForm({
         onChange={(v) => set({ ...d, startsOn: v })}
         hint={
           (free ? pastStartWords(d.measure, d.startsOn, today) : null) ??
-          (free ? t('Up to {n} days back, or up to 60 days from today.', { n: limits.pastDays }) : t('Today or a later day, up to 60 days from today.'))
+          (free ? t('Pick a day from {n} days ago to 60 days from today.', { n: limits.pastDays }) : t('Today or a later day, up to 60 days from today.'))
         }
       />
       <TextField label={t('How many days')} value={d.days} onChange={(v) => set({ ...d, days: v })} inputMode="numeric" hint={t('From 7 to 31 days.')} />

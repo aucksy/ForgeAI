@@ -57,7 +57,7 @@ describe('what is in the way', () => {
   });
 
   it('a new one from tomorrow can not replace the running one', () => {
-    expect(blockedWords(replacePlan([run], fresh(1, 20)), fresh(1, 20), TODAY)).toBe('A challenge that replaces the running one starts today or earlier.');
+    expect(blockedWords(replacePlan([run], fresh(1, 20)), fresh(1, 20), TODAY)).toBe('To replace the running challenge, pick today or an earlier day.');
     expect(blockedWords(replacePlan([run], fresh(0, 20)), fresh(0, 20), TODAY)).toBeNull();
   });
 
@@ -83,24 +83,24 @@ describe('the words before a replace', () => {
   it('who takes part, who loses the old days, and which workouts count', () => {
     expect(endsWords(old, fresh(-6, 24))).toEqual([
       '“December” ends when you save. 9 members take part in it.',
-      '2 members already reached its goal. They do not get its 3 free days.',
+      '2 members already reached the goal of “December”. They will not get its 3 free days.',
       'In the new challenge, workouts since 30 Dec count.',
       'Workouts before 30 Dec do not count in the new challenge.',
     ]);
   });
 
   it('who reaches the new goal already is said only when the same workouts count', () => {
-    expect(endsWords(old, fresh(-14, 10))[1]).toBe('2 members already reached its goal. They do not get its 3 free days. 2 of them reach the goal of the new challenge already.');
-    expect(endsWords(old, fresh(-14, 10, { goal: 14 }))[1]).toContain('1 of them reaches the goal of the new challenge already.');
-    expect(endsWords(old, fresh(-14, 10, { goal: 20 }))[1]).toBe('2 members already reached its goal. They do not get its 3 free days.');
-    expect(endsWords(old, fresh(-14, 10, { measure: 'checkins' }))[1]).toBe('2 members already reached its goal. They do not get its 3 free days.');
+    expect(endsWords(old, fresh(-14, 10))[1]).toBe('2 members already reached the goal of “December”. They will not get its 3 free days. 2 of these members have already reached the new goal too.');
+    expect(endsWords(old, fresh(-14, 10, { goal: 14 }))[1]).toContain('1 of these members has already reached the new goal too.');
+    expect(endsWords(old, fresh(-14, 10, { goal: 20 }))[1]).toBe('2 members already reached the goal of “December”. They will not get its 3 free days.');
+    expect(endsWords(old, fresh(-14, 10, { measure: 'checkins' }))[1]).toBe('2 members already reached the goal of “December”. They will not get its 3 free days.');
   });
 
   it('nobody, one, no free days, and visits', () => {
     expect(endsWords({ ...old, entrants: 0, hitters: [] }, fresh(0, 20))[0]).toBe('“December” ends when you save. Nobody takes part in it yet.');
     expect(endsWords({ ...old, entrants: 1, hitters: [winner('A', 12)] }, fresh(-6, 24)).slice(0, 2)).toEqual([
       '“December” ends when you save. 1 member takes part in it.',
-      '1 member already reached its goal. That member does not get its 3 free days.',
+      '1 member already reached the goal of “December”. That member will not get its 3 free days.',
     ]);
     expect(endsWords({ ...old, prizeDays: 0 }, fresh(-14, 10))).toHaveLength(2);
     expect(endsWords(old, fresh(-6, 24, { measure: 'checkins' }))[2]).toBe('In the new challenge, visits since 30 Dec count.');
@@ -109,10 +109,10 @@ describe('the words before a replace', () => {
   it('one later challenge: its new days on the choice; two: one choice for both', () => {
     const feb = make('February', 'upcoming', 17, 30);
     const one = replacePlan([old, feb], fresh(-6, 24)).later;
-    expect(laterWords(one)).toEqual(['“February” (22 Jan to 4 Feb) uses some of these days.']);
-    expect(laterChoices(one).map((c) => c.label)).toEqual(['Move it to 30 Jan to 12 Feb', 'Cancel it']);
+    expect(laterWords(one)).toEqual(['“February” (22 Jan to 4 Feb) is on some of the same days.']);
+    expect(laterChoices(one).map((c) => c.label)).toEqual(['Move the later challenge to 30 Jan to 12 Feb', 'Cancel the later challenge']);
     const two = replacePlan([old, feb, make('March', 'upcoming', 31, 44)], fresh(-6, 24)).later;
-    expect(laterChoices(two).map((c) => c.label)).toEqual(['Move them', 'Cancel them']);
+    expect(laterChoices(two).map((c) => c.label)).toEqual(['Move the later challenges', 'Cancel the later challenges']);
     expect(replacedToast(fresh(-6, 24), { old, later: one }, 'move')).toBe('“January challenge” is on. “December” has ended. “February” now runs 30 Jan to 12 Feb.');
     expect(replacedToast(fresh(-6, 24), { old: null, later: one }, 'cancel')).toBe('Challenge saved. Members see it in the MettleUp app within 10 minutes. “February” is cancelled.');
   });
@@ -135,13 +135,13 @@ describe('the questions before a save', () => {
 
   it('above 30 free days, and not again for the number that is saved', () => {
     expect(bigPrizeQuestion(30, null)).toBeNull();
-    expect(bigPrizeQuestion(45, null)).toBe('Each member who reaches the goal gets 45 (forty-five) free days. Is that right?');
+    expect(bigPrizeQuestion(45, null)).toBe('Each member with a gym membership who reaches the goal gets 45 (forty-five) free days. Is that right?');
     expect(bigPrizeQuestion(45, 45)).toBeNull();
     expect(bigPrizeQuestion(46, 45)).not.toBeNull();
   });
 
   it('a workout offer that runs too: the big number first, nothing without free days, no second time on a change', () => {
-    expect(saveQuestions({ prizeDays: 45 }, null, true).map((q) => q.slice(0, 18))).toEqual(['Each member who re', 'Your workout offer']);
+    expect(saveQuestions({ prizeDays: 45 }, null, true).map((q) => q.slice(0, 18))).toEqual(['Each member with a', 'Your workout offer']);
     expect(saveQuestions({ prizeDays: 0 }, null, true)).toEqual([]);
     expect(saveQuestions({ prizeDays: 7 }, 7, true)).toEqual([]);
     expect(saveQuestions({ prizeDays: 7 }, 0, true)).toHaveLength(1);
@@ -152,6 +152,6 @@ describe('the questions before a save', () => {
 
   it('Hinglish keeps the number in English words', () => {
     setLang('hinglish');
-    expect(bigPrizeQuestion(45, null)).toBe('Goal tak pahunchne wale har member ko 45 (forty-five) free din milenge. Kya yeh sahi hai?');
+    expect(bigPrizeQuestion(45, null)).toBe('Goal tak pahunchne wale har membership wale member ko 45 (forty-five) free din milenge. Kya yeh sahi hai?');
   });
 });

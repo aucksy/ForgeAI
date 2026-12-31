@@ -401,7 +401,7 @@ export function challengePayload(
 
   if (!isValidDateISO(d.startsOn)) return fail(t('Pick the day it starts.'));
   if (d.startsOn < addDays(today, -limits.pastDays)) {
-    return fail(free ? t('It can start at most {n} days back.', { n: limits.pastDays }) : t('It can start today or later, not on a day that has passed.'));
+    return fail(free ? t('The first day can be at most {n} days ago.', { n: limits.pastDays }) : t('It can start today or later, not on a day that has passed.'));
   }
   if (d.startsOn > addDays(today, L.aheadMax) && d.startsOn !== savedStart) return fail(t('It can start at most {n} days from today.', { n: L.aheadMax }));
 
@@ -523,13 +523,13 @@ export function reachedWords(c: Pick<Challenge, 'hitters' | 'entrants'> & Partia
 export function rewardWords(h: Pick<Hitter, 'reward'>, owner = false): string | null {
   const r = h.reward;
   if (r?.state === 'none' && r.reason === 'skipped') return t('Skipped');
-  if (r?.reason === 'same_person' || r?.can === 'same') return t('This is the second phone of another winner. That person got the free days already.');
+  if (r?.reason === 'same_person' || r?.can === 'same') return t('This is the same person as another winner, on a second phone. That person got the free days already.');
   if (!r || r.state === 'none' || r.days <= 0) return null;
   const prize = prizeWords(r.days);
   if (r.can === 'left') return t('Left the gym. No free days added.');
   if (r.can === 'pass') {
     return owner
-      ? t('This member comes with a pass, so there are no free days to give. If they buy a membership, you can give them here.')
+      ? t('This member comes with a pass, so there are no free days to give. If they buy a membership, you can give the free days here.')
       : t('This member comes with a pass, so there are no free days to give.');
   }
   if (owner && canGiveNow(h)) return t('This member can get the {prize} now. Tap Give.', { prize: prize.toLowerCase() });
@@ -684,7 +684,7 @@ export function challengeErrorWords(err: unknown): string | null {
   if (/\bGONE\b/.test(msg)) return t('This is no longer there. The list is up to date now.');
   if (/\bCHANGED\b/.test(msg)) return t('Your challenges changed on another device. Look again and save.');
   if (/\bOVERLAP\b/.test(msg)) return t('Another challenge already uses some of these days. Pick days that are free, or cancel the other challenge first.');
-  if (/\bINVALID\b/.test(msg)) return t('Your gym’s server could not take this. Check each box and try again. A challenge that has started can only be cancelled or replaced.');
+  if (/\bINVALID\b/.test(msg)) return t('Not saved. Check each box and try again. A challenge that has started can only be cancelled or replaced.');
   return null;
 }
 

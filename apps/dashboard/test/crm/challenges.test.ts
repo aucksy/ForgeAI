@@ -205,7 +205,7 @@ describe('the form', () => {
 
     it('starts up to 21 days back, and never when it would be over', () => {
       expect(go({ startsOn: '2026-10-05', days: '31' }).payload).toMatchObject({ startsOn: '2026-10-05', endsOn: '2026-11-04' });
-      expect(go({ startsOn: '2026-10-04', days: '31' }).problem).toBe('It can start at most 21 days back.');
+      expect(go({ startsOn: '2026-10-04', days: '31' }).problem).toBe('The first day can be at most 21 days ago.');
       expect(go({ startsOn: '2026-10-20', days: '7' }).payload?.endsOn).toBe(TODAY);
       expect(go({ startsOn: '2026-10-19', days: '7' }).problem).toBe('The last day has passed already. Pick a later first day or more days.');
     });
@@ -394,7 +394,7 @@ describe('F143: free days given out by themselves (0047)', () => {
 
     it('a pass member: no Give, no Skip, counted nowhere, and the owner reads why', () => {
       expect([needsConfirm(h('P', pass)), waitsForOwner(h('P', pass)), needsHand(h('P', pass))]).toEqual([false, false, false]);
-      expect(rewardWords(h('P', pass), true)).toBe('This member comes with a pass, so there are no free days to give. If they buy a membership, you can give them here.');
+      expect(rewardWords(h('P', pass), true)).toBe('This member comes with a pass, so there are no free days to give. If they buy a membership, you can give the free days here.');
       expect(rewardWords(h('P', pass))).toBe('This member comes with a pass, so there are no free days to give.');
       expect(pastSummary(ended([h('P', pass)]))).toBe('1 reached the goal');
       expect(needsHand(h('P', { ...again, can: 'pass', waits: false }))).toBe(false);
@@ -411,8 +411,8 @@ describe('F143: free days given out by themselves (0047)', () => {
     });
 
     it('a second phone, one who left, and days that were given by hand', () => {
-      expect(rewardWords(h('S', same), true)).toBe('This is the second phone of another winner. That person got the free days already.');
-      expect(rewardWords(h('S', { ...wait, can: 'same', waits: false }), true)).toBe('This is the second phone of another winner. That person got the free days already.');
+      expect(rewardWords(h('S', same), true)).toBe('This is the same person as another winner, on a second phone. That person got the free days already.');
+      expect(rewardWords(h('S', { ...wait, can: 'same', waits: false }), true)).toBe('This is the same person as another winner, on a second phone. That person got the free days already.');
       expect(rewardWords(h('L', gone), true)).toBe('Left the gym. No free days added.');
       expect(rewardWords(h('H', byHand), true)).toBe('7 free days given by hand.');
       expect(markedPrize(h('H', byHand))).toBe(true);

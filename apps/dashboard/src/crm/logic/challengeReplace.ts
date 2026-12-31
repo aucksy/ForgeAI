@@ -34,10 +34,10 @@ export function numberInWords(n: number): string {
 /** From this many free days on, the owner is asked one time. */
 const ASK_ABOVE_DAYS = 30;
 
-/** "Each member who reaches the goal gets 45 (forty-five) free days. Is that right?", or null. PURE. */
+/** "Each member with a gym membership who reaches the goal gets 45 (forty-five) free days. Is that right?", or null. PURE. */
 export function bigPrizeQuestion(prizeDays: number, savedPrize: number | null): string | null {
   if (prizeDays <= ASK_ABOVE_DAYS || prizeDays === savedPrize) return null;
-  return t('Each member who reaches the goal gets {days} ({words}) free days. Is that right?', { days: prizeDays, words: numberInWords(prizeDays) });
+  return t('Each member with a gym membership who reaches the goal gets {days} ({words}) free days. Is that right?', { days: prizeDays, words: numberInWords(prizeDays) });
 }
 
 /** The questions before this challenge is saved, in order. `savedPrize`: the free days that are saved now (a change). PURE. */
@@ -107,7 +107,7 @@ export function replaceDraft(c: Challenge, today: DateISO, limits: TypeLimits): 
 /** The days are taken by something that no button can move, in words; null when nothing blocks. PURE. */
 export function blockedWords(plan: ReplacePlan, p: Pick<ChallengePayload, 'startsOn'>, today: DateISO): string | null {
   if (plan.finished) return t('“{title}” ran until {day}. Pick a first day after that.', { title: plan.finished.title, day: formatDayShort(plan.finished.endsOn) });
-  if (plan.old && p.startsOn > today) return t('A challenge that replaces the running one starts today or earlier.');
+  if (plan.old && p.startsOn > today) return t('To replace the running challenge, pick today or an earlier day.');
   return null;
 }
 
@@ -133,11 +133,11 @@ export function endsWords(old: Challenge, p: ChallengePayload): string[] {
     const prize = prizeWords(old.prizeDays).toLowerCase();
     let line =
       reached === 1
-        ? t('1 member already reached its goal. That member does not get its {prize}.', { prize })
-        : t('{n} members already reached its goal. They do not get its {prize}.', { n: reached, prize });
+        ? t('1 member already reached the goal of “{old}”. That member will not get its {prize}.', { old: old.title, prize })
+        : t('{n} members already reached the goal of “{old}”. They will not get its {prize}.', { old: old.title, n: reached, prize });
     if (old.measure === p.measure && p.startsOn <= old.startsOn) {
       const k = old.hitters.filter((h) => h.value >= p.goal).length;
-      if (k > 0) line += ` ${k === 1 ? t('1 of them reaches the goal of the new challenge already.') : t('{n} of them reach the goal of the new challenge already.', { n: k })}`;
+      if (k > 0) line += ` ${k === 1 ? t('1 of these members has already reached the new goal too.') : t('{n} of these members have already reached the new goal too.', { n: k })}`;
     }
     out.push(line);
   }
@@ -150,21 +150,21 @@ export function endsWords(old: Challenge, p: ChallengePayload): string[] {
 
 /** One line for each later challenge in the way. PURE. */
 export function laterWords(later: readonly LaterMove[]): string[] {
-  return later.map((m) => t('“{title}” ({days}) uses some of these days.', { title: m.c.title, days: fromTo(m.c.startsOn, m.c.endsOn) }));
+  return later.map((m) => t('“{title}” ({days}) is on some of the same days.', { title: m.c.title, days: fromTo(m.c.startsOn, m.c.endsOn) }));
 }
 
-/** The two choices for the later ones: "Move it to 30 Jan to 12 Feb" / "Cancel it". PURE. */
+/** The two choices for the later ones: "Move the later challenge to 30 Jan to 12 Feb" / "Cancel the later challenge". PURE. */
 export function laterChoices(later: readonly LaterMove[]): { value: 'move' | 'cancel'; label: string }[] {
   const [one] = later;
   if (later.length === 1 && one) {
     return [
-      { value: 'move', label: t('Move it to {days}', { days: fromTo(one.startsOn, one.endsOn) }) },
-      { value: 'cancel', label: t('Cancel it') },
+      { value: 'move', label: t('Move the later challenge to {days}', { days: fromTo(one.startsOn, one.endsOn) }) },
+      { value: 'cancel', label: t('Cancel the later challenge') },
     ];
   }
   return [
-    { value: 'move', label: t('Move them') },
-    { value: 'cancel', label: t('Cancel them') },
+    { value: 'move', label: t('Move the later challenges') },
+    { value: 'cancel', label: t('Cancel the later challenges') },
   ];
 }
 

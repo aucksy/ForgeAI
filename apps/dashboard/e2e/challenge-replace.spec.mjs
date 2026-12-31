@@ -61,7 +61,7 @@ test('the promise of the gym: 7 free days, replaced in one step, and the later c
   await expect(form.getByLabel(FREE)).toHaveValue('3');
   const box = form.getByTestId('replace-box');
   await expect(box).toContainText('“October challenge” ends when you save. 9 members take part in it.');
-  await expect(box).toContainText('2 members already reached its goal. They do not get its 3 free days. 2 of them reach the goal of the new challenge already.');
+  await expect(box).toContainText('2 members already reached the goal of “October challenge”. They will not get its 3 free days. 2 of these members have already reached the new goal too.');
   await expect(box).toContainText('In the new challenge, workouts since 5 Oct count.');
   await expect(form).toContainText('Workouts since 5 Oct count, also those from before you made this challenge.');
   await expect(form).toContainText('Pass members (Fitpass, Cult) take part, but get no free days.');
@@ -69,8 +69,8 @@ test('the promise of the gym: 7 free days, replaced in one step, and the later c
   await form.getByLabel('Name').fill('12 workouts, 7 free days');
   await form.getByLabel('How many days').fill('31');
   await form.getByLabel(FREE).fill('7');
-  await expect(box).toContainText('“November challenge” (30 Oct to 12 Nov) uses some of these days.');
-  await expect(button(box, 'Move it to 5 Nov to 18 Nov')).toHaveAttribute('aria-pressed', 'true');
+  await expect(box).toContainText('“November challenge” (30 Oct to 12 Nov) is on some of the same days.');
+  await expect(button(box, 'Move the later challenge to 5 Nov to 18 Nov')).toHaveAttribute('aria-pressed', 'true');
   await expect(form).toContainText('It runs from 5 Oct to 4 Nov 2026. Members log 12 workouts in the MettleUp app within 31 days. Every member with a gym membership who reaches the goal wins 7 free days. You check each winner before the days are added.');
   await shot(page, 'form-phone-dark', box);
 
@@ -90,13 +90,13 @@ test('the promise of the gym: 7 free days, replaced in one step, and the later c
   await shot(page, 'done-phone-dark', main(page).getByRole('heading', { name: '12 workouts, 7 free days' }));
 });
 
-test('"Cancel it" cancels only the later one; a refusal changes nothing and says why', async ({ page }) => {
+test('"Cancel the later challenge" cancels only the later one; a refusal changes nothing and says why', async ({ page }) => {
   const server = await calmGym(page, 'busy');
   const st = challengeServer(server, { list: [running(), later()] });
   const form = await openReplace(page, COMPUTER);
   await form.getByLabel('How many days').fill('31');
-  await button(form, 'Cancel it').click();
-  await expect(button(form, 'Cancel it')).toHaveAttribute('aria-pressed', 'true');
+  await button(form, 'Cancel the later challenge').click();
+  await expect(button(form, 'Cancel the later challenge')).toHaveAttribute('aria-pressed', 'true');
   await shot(page, 'form-computer', form.getByTestId('replace-box'));
 
   st.refuse = 'CHANGED';
@@ -104,7 +104,7 @@ test('"Cancel it" cancels only the later one; a refusal changes nothing and says
   await see(form.getByText('Your challenges changed on another device. Look again and save.'), { timeout: 15_000 });
   expect(st.list.filter((c) => c.cancelledAt)).toEqual([]);
   st.refuse = null;
-  await expect(button(form, 'Cancel it')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(form, 'Cancel the later challenge')).toHaveAttribute('aria-pressed', 'true');
   await button(form, 'Replace challenge').click();
   await see(said(page, '“November challenge” is cancelled.'), { timeout: 15_000 });
   expect(st.replaced[0].p_later).toEqual({ do: 'cancel', seen: [{ id: 'c-later', startsOn: day(13), endsOn: day(26) }] });
@@ -169,7 +169,7 @@ test('the numbers: 45 is asked in words and "Cancel" saves nothing; 366 days and
   await form.getByLabel(FREE).fill('45');
   await expect(form).toContainText('The app counts up to 3 workouts a day for each member, so 7 days can reach 21 at most.');
   await button(form, 'Start challenge').click();
-  await expect.poll(() => asked).toEqual(['Each member who reaches the goal gets 45 (forty-five) free days. Is that right?']);
+  await expect.poll(() => asked).toEqual(['Each member with a gym membership who reaches the goal gets 45 (forty-five) free days. Is that right?']);
   expect(st.saved).toEqual([]);
   await form.getByLabel(FREE).fill('365');
   await button(form, 'Start challenge').click();

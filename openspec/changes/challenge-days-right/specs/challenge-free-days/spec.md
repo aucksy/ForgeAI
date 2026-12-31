@@ -230,7 +230,7 @@ The owner SHALL be able to give 0 to 365 free days for a goal that can be reache
 
 #### Scenario: a big number
 - WHEN the owner types 45 free days and saves
-- THEN the panel asks "Each member who reaches the goal gets 45 (forty-five) free days. Is that right?", and "Cancel" saves nothing
+- THEN the panel asks "Each member with a gym membership who reaches the goal gets 45 (forty-five) free days. Is that right?", and "Cancel" saves nothing
 
 #### Scenario: the edges
 - WHEN the owner types 365 free days, and then 366
@@ -275,11 +275,11 @@ The owner SHALL be able to end the running challenge and start a new one in one 
 - THEN the form says that the old one ends, that 9 take part, and that 2 do not get its 3 free days
 
 #### Scenario: replaced with a later one in the way
-- WHEN the new one runs until 29 January, a later one is 22 January to 4 February, and the owner keeps "Move it"
+- WHEN the new one runs until 29 January, a later one is 22 January to 4 February, and the owner keeps "Move the later challenge"
 - THEN the old one is ended, the new one runs, and the later one is 30 January to 12 February
 
 #### Scenario: the later one is cancelled
-- WHEN the owner picks "Cancel it"
+- WHEN the owner picks "Cancel the later challenge"
 - THEN the later one is cancelled, and nothing else is
 
 #### Scenario: a refusal changes nothing
