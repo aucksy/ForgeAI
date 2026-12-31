@@ -18,6 +18,7 @@
 --
 -- NEVER RUN 0189 OR 0217 AGAIN AFTER THIS FILE without this file after them: they write the two functions of point 3 without its line.
 --
+-- UNDO, the exact way: openspec/changes/challenge-days-right/undo/make-undo.sql, run before this file. By hand:
 -- UNDO: select cron.unschedule('mettleup-challenge-winners'); run again: 0037's member_board_push, then 0037's member_board with the swaps
 --   of 0223 and 0225; 0047's owner_challenges and _challenge_rewards with the swaps of 0223 and 0198; 0048's _challenge_results
 --   (swap of 0223) and owner_confirm_challenge_reward; 0222's owner_challenge_prize_by_hand; 0208's owner_offers. For _challenge_hitters

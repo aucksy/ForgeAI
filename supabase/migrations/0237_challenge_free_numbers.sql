@@ -8,6 +8,7 @@
 --    number) and the true number in the new key `prize`, for the next app version. 0 in both for a pass member.
 -- 4. owner_replace_challenge: the running one ends and the new one starts in one step; a later one in the way is moved or cancelled.
 --
+-- UNDO, the exact way: openspec/changes/challenge-days-right/undo/make-undo.sql, run before this file. By hand:
 -- UNDO: cancel each challenge with more than 60 free days that is not over; run again 0037's owner_save_challenge with the swaps of
 --   0223; take the swaps below back; drop function public.owner_replace_challenge(text, uuid, jsonb, jsonb). The wider check may stay.
 
