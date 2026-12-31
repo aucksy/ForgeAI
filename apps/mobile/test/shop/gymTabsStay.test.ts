@@ -2,6 +2,8 @@
  * F671 (openspec gym-feed, design D2.7): the tabs of the Gym tab stay under the title while the page moves. Before, they
  * stood inside the part that moves: at the end of a page their names were behind the title.
  */
+import { readFileSync } from 'node:fs';
+
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -63,5 +65,11 @@ describe('the row', () => {
     expect(p.has('row-flush')).toBe(true);
     await p.tap('Shop');
     expect(did).toEqual(['shop']);
+  });
+
+  it('the ground is measured from the top of the screen: measureInWindow leaves out the status bar on Android', () => {
+    const shop = readFileSync('src/shop/ShopScreen.tsx', 'utf8');
+    expect(shop).toMatch(/\.measure\?\.\(\(_x, _y, _w, _h, _pageX, pageY\) => setGroundY\(pageY\)\)/);
+    expect(shop).not.toMatch(/\?\.measureInWindow/);
   });
 });

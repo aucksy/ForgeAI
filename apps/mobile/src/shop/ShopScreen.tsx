@@ -242,6 +242,7 @@ function GymShop({ link }: { link: GymLink }) {
     setOpen(id);
   };
   const pageRef = useRef<View>(null);
+  // From the top of the screen, as the ground is drawn. measureInWindow leaves out the status bar on Android (seen 31 Dec 2026).
   const [groundY, setGroundY] = useState(0);
   // A reminder tap or a What's new button asked for one part (also when the tab is already open). It is answered one time,
   // while this tab is in front.
@@ -384,7 +385,7 @@ function GymShop({ link }: { link: GymLink }) {
         </View>
       }
     >
-      <View ref={pageRef} style={{ flex: 1 }} collapsable={false} onLayout={() => pageRef.current?.measureInWindow?.((_x, y) => setGroundY(y))}>
+      <View ref={pageRef} style={{ flex: 1 }} collapsable={false} onLayout={() => pageRef.current?.measure?.((_x, _y, _w, _h, _pageX, pageY) => setGroundY(pageY))}>
       {section === 'feed' ? (
         <FeedTab frame={{ head, tabs, onScroll: sticky.onScroll, startAt }} pulling={pulling} onPull={() => void refresh(true)} />
       ) : (
