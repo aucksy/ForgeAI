@@ -1,0 +1,89 @@
+name: A form always opens in an open card (try-out)
+
+# Only on try/form-home, never landed. "old" is the page of 3036a9bb2: the new tests must be red there. (R-1415)
+on:
+  push:
+    branches: ['try/form-home']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: form-home-2
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [old, new, pages]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: The page before the repair
+        if: ${{ matrix.part == 'old' }}
+        run: |
+          git fetch --depth 1 origin 3036a9bb209e87e5206e6606a2a01f548b08a0e7
+          git checkout 3036a9bb209e87e5206e6606a2a01f548b08a0e7 -- apps/dashboard/src
+      - name: Types and unit tests
+        if: ${{ matrix.part == 'new' }}
+        working-directory: apps/dashboard
+        run: |
+          npx tsc --noEmit
+          npx vitest run test/crm
+      - name: Build
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: The browser tool
+        working-directory: apps/dashboard
+        run: bash ../../scripts/ci/install_playwright.sh
+      - name: The new tests on the page before the repair
+        if: ${{ matrix.part == 'old' }}
+        working-directory: apps/dashboard
+        run: npx playwright test --retries=0 desk-side-parts today-calm.spec today-calm-rest offline-money-said -g "R-1415:|the records of the gym are not answered|today-calm-rest"
+      - name: The new tests, each 3 times
+        if: ${{ matrix.part == 'new' }}
+        working-directory: apps/dashboard
+        run: npx playwright test --retries=0 --repeat-each=3 desk-side-parts today-calm.spec today-calm-rest offline-money-said -g "R-1415:|the records of the gym are not answered|today-calm-rest"
+      - name: The pages beside it
+        if: ${{ matrix.part == 'neighbours' }}
+        working-directory: apps/dashboard
+        run: |
+          npx playwright test --retries=0 hinglish-probe
+          npx playwright test --retries=0 desk-side-parts today- r1124-see-request r1189-desk-side desk-request-parts joinpay-uat member-told-right bell- alerts-uat desk.spec enquiries join-answer selfjoin jointrial
+      - name: Every other page, with the card of now and with the card of before the calm page
+        if: ${{ matrix.part == 'pages' }}
+        working-directory: apps/dashboard
+        run: |
+          KIT=new npx playwright test --retries=0 other-pages
+          KIT=again npx playwright test --retries=0 other-pages
+          cp e2e/old-kit.tsx.txt src/crm/ui/kit.tsx
+          npx vite build
+          KIT=old npx playwright test --retries=0 other-pages
+          cd e2e/.kit
+          n=0; same=0
+          for f in new/*.png; do b=$(basename $f); n=$((n+1)); if cmp -s new/$b old/$b; then same=$((same+1)); elif cmp -s new/$b again/$b; then echo "RESULT DIFFERENT $b"; else echo "RESULT MOVES BY ITSELF $b"; fi; done
+          echo "RESULT $same of $n pages are the same picture, byte for byte"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: form-home-${{ matrix.part }}
+          path: |
+            apps/dashboard/e2e/.results/uat/calm-part-*.png
+            apps/dashboard/e2e/.results/uat/r1189-part-*late-*.png
+            apps/dashboard/e2e/.results/uat/r1189-part-*second-alert*.png
+            apps/dashboard/e2e/.results/**/test-failed*.png
+            apps/dashboard/e2e/.results/**/error-context.md
+            apps/dashboard/e2e/.kit
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
