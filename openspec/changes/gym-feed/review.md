@@ -77,3 +77,5 @@ Critic: a fresh goldfish-critic on the plan of commit b937ba5d8 (ranking inside 
 
 Accepted, with the reason: the number of people who reached the gym's goal goes up at the save (no name, on no screen); a workout entered days late moves the number at that moment (it tells that the member uses the phone, not where the member is).
 Found right by the critic: kg without body weight, the limits of a day, names and profiles by row in old apps, members whom the owner hid, the place of the tabs in the list, the challenge card.
+
+**Words, 31 Dec:** a fresh reader got only the words, no plan and no code (Gemini has no credit). 20 of 35 lines were clear. 13 lines have better words now (D2.5, D2.4, D3.2 to D3.5; tasks 3.6, 3.11). Two of them promised too much: "Other members see nothing about you" (older apps still show numbers without a name) and "Your posts are deleted" (likes and the photo go too). Kept, with the reason: "You will not see each other in Feed and in the ranking", because the name stands in the title over it; "Your past 30 days", because the page has the title "Ranking".

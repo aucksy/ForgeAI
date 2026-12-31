@@ -221,7 +221,7 @@ Old app versions SHALL keep working, and the new version SHALL start with the ne
 
 #### Scenario: join screens
 - **WHEN** a member joins a gym in the new version
-- **THEN** the page says that the gym gets two numbers for each day, and that other members see nothing about the member unless the member shares with gym mates
+- **THEN** the page says that the gym gets two numbers for each day, and that other members see the name and the workouts only if the member shares with gym mates
 
 #### Scenario: the owner reads what members see
 - **WHEN** the owner opens Challenges

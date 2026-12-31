@@ -119,7 +119,7 @@ One switch serves both. "Ranking" = one row on top of Feed and the page behind i
 | Member stopped by the gym | A closed page that says so and where to write | No row in Feed. Others do not see their row | Ask the front desk, write to MettleUp |
 | Member whom the owner hid from the leaderboard | As any member | Their row is not in the lists of others. They see their own place | - |
 | Under 18 in the app | No tab, and nothing is ever sent for it | Nothing of it | - |
-| Under 18 by the birthday on the gym's list | Closed page: "This part is for members of 18 or older" | No row in Feed. Others do not see their row | Ask the front desk when the birthday is wrong |
+| Under 18 by the birthday on the gym's list | Closed page: "Feed is for members aged 18 or older" | No row in Feed. Others do not see their row | Ask the front desk when the birthday is wrong |
 | Member with an app from before this version | No Feed | The old tab "Ranking" with the old list as today, for 60 days after the release. A person who shares stands there as "A member" with the numbers that gym mates see | Update |
 | Gym owner (panel) | Count, posts with full names, reports, removed posts, stopped members | "Leaderboard, last 30 days" with all members and full names, as today | Remove, put back, stop or allow a member, sharing on or off; hide from the leaderboard |
 | Desk (panel) | The same page for the own gym; all branches only for a person who sees the members of all branches today | As today | Remove a post. Not: stop a member, sharing on or off |

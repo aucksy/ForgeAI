@@ -19,7 +19,7 @@ One switch serves both. "Ranking" = one row on top of Feed and the page behind i
 | Member stopped by the gym | A closed page that says so and where to write | No row in Feed. Others do not see their row | Ask the front desk, write to MettleUp |
 | Member whom the owner hid from the leaderboard | As any member | Their row is not in the lists of others. They see their own place | - |
 | Under 18 in the app | No tab, and nothing is ever sent for it | Nothing of it | - |
-| Under 18 by the birthday on the gym's list | Closed page: "This part is for members of 18 or older" | No row in Feed. Others do not see their row | Ask the front desk when the birthday is wrong |
+| Under 18 by the birthday on the gym's list | Closed page: "Feed is for members aged 18 or older" | No row in Feed. Others do not see their row | Ask the front desk when the birthday is wrong |
 | Member with an app from before this version | No Feed | The old tab "Ranking" with the old list as today, for 60 days after the release. A person who shares stands there as "A member" with the numbers that gym mates see (D1.11) | Update |
 | Gym owner (panel) | Count, posts with full names, reports, removed posts, stopped members | "Leaderboard, last 30 days" with all members and full names, as today | Remove, put back, stop or allow a member, sharing on or off; hide from the leaderboard |
 | Desk (panel) | The same page for the own gym; all branches only for a person who sees the members of all branches today | As today | Remove a post. Not: stop a member, sharing on or off |
@@ -457,15 +457,15 @@ Every tap target is 48 high.
    - the short example card with the newest workout (7 days): face, name, workout name, the three numbers, the muscle figure; without one: name and photo with "Your next workout will be your first post.";
    - the switch "Show my photo", only when the member has a photo; on at the start;
    - "They see: your name, photo and bio, the numbers and chart of your Profile, the day, your exercises and sets, and how long you trained.";
-   - only with the ranking pack: "Your name also stands in your gym's ranking, with your workouts and kg of the past 30 days.";
+   - only with the ranking pack: "Your gym's ranking also shows your name, workouts and kg of the past 30 days.";
    - "They never see: your phone number, age, body weight, notes, or the hour you trained.";
    - "Your gym's team can see your posts and remove them.";
-   - "Turn it off at any time in Settings, and your posts are deleted.";
+   - "Turn it off at any time in Settings. This deletes your posts, likes and photo from the feed.";
    - "Wrong name? The front desk can change it." and the link "Terms".
 The caption keeps "name, profile and workouts" also when the photo is off: the photo is a part of the profile, and the fold says what shows.
 
 **Ranking row** (`RankingRow`, state `on`, only with the ranking pack), first thing under the tabs, one `Card` row, 56 high, `Icon` `trophy`, chevron right, a tap opens the ranking page. Words: "Ranking: you are 1st of 5"; alone in the list: "Ranking: only you so far"; no own workout in the 30 days: "Ranking: log a workout to get a place"; the pair is not known yet: "Ranking".
-**Ranking page** (`ranking`, `RankingPage`): `Screen` title "Ranking", subtitle "Past 30 days", Back. `SegmentedTabs` "Workouts" and "Kg lifted" (or "Lb lifted"), under Kg the line `BOARD_WORDS.kgNote` as today. Rows 56 high: the place (`rankText`: 1st, 2nd, 3rd, 4th), face (40), name, with two branches the branch under it, the number (`valueText`). The own row has the soft accent ground and the name "You". 10 rows; the own place further down stands under them as today: "You: 14th · 6 workouts". Nobody else shares (`count` 0 or 1): "You are the first at Iron House" with "Tell a gym mate". Others share but none of them has a number: "Gym mates show here after their next workout." No own number: `BOARD_WORDS.notListed` or `kgNotListed`. At the end two muted lines: "12 people at Iron House share." and "Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm." The second one tells two friends why their two phones can show different numbers. A tap on a row opens `person/[id]`, on the own row the own Profile. Pull down asks again.
+**Ranking page** (`ranking`, `RankingPage`): `Screen` title "Ranking", subtitle "Past 30 days", Back. `SegmentedTabs` "Workouts" and "Kg lifted" (or "Lb lifted"), under Kg the line `BOARD_WORDS.kgNote` as today. Rows 56 high: the place (`rankText`: 1st, 2nd, 3rd, 4th), face (40), name, with two branches the branch under it, the number (`valueText`). The own row has the soft accent ground and the name "You". 10 rows; the own place further down stands under them as today: "You: 14th · 6 workouts". Nobody else shares (`count` 0 or 1): "You are the first at Iron House" with "Tell a gym mate". Others share but none of them has a number: "Gym mates show here after their next workout." No own number: `BOARD_WORDS.notListed` or `kgNotListed`. At the end two muted lines: "12 people at Iron House share their workouts." and "Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm." The second one tells two friends why their two phones can show different numbers. A tap on a row opens `person/[id]`, on the own row the own Profile. Pull down asks again.
    - State `off` (only an old link comes here): the switch card, under it "Your past 30 days: 6 workouts, 18,400 kg." The switch turned on here stays on this page and shows the lists. No place and no other person before that.
    - Closed states: the closed card of D2.5, under it the same own line.
    - No internet: the lists of the answer in memory with "No internet. As of 28 Dec, 18:40."; without one "You need internet to see the ranking." and "Try again". Fault: "Couldn't load the ranking." and "Try again".
@@ -489,7 +489,7 @@ Hidden on purpose: the link, Today's goal, "Your progress", Calendar, badges, th
 The exercise name opens the reader's own page of this exercise when the text has a catalogue key and the app has a present way from the key to that page. Else the name is in the ink colour and is not a button.
 
 **Gym feed settings** (`settings`): opened from the menu of the own card and from Settings, "What my gym can see", row "Gym feed settings" (D3.2). `ToggleRow` "Share my workouts with gym mates" with its caption, `ToggleRow` "Show my photo", `ToggleRow` "Tell me about likes", row "Blocked people".
-Off asks: "Stop sharing? / Your posts, likes and photo will be deleted. You will no longer see your gym mates' workouts or the ranking." "Stop sharing", "Keep sharing". Without the ranking pack the second sentence ends after "workouts".
+Off asks: "Stop sharing? / Your posts, likes and photo will be deleted from the feed. You will no longer see your gym mates' workouts or the ranking." "Stop sharing", "Keep sharing". Without the ranking pack the second sentence ends after "workouts".
 **Blocked people**: name and "Unblock"; empty: "You have not blocked anybody."
 **Edit profile**, only while the feed is on, one small line: "Gym mates see your photo and bio."
 **Finished workout** (`finish.tsx`), only when `on` is true, one row: left "In the Gym feed at 10:00 pm" (or "In the Gym feed tomorrow at 10:00 am"), right "Hide". After the tap: "Only you see this workout", "Share it". In the menu of a workout in Profile and on its page (`FeedMenu.tsx`, `session/[id].tsx`): "Hide from the Gym feed", or "Share in the Gym feed" when it is hidden.
@@ -497,14 +497,14 @@ Off asks: "Stop sharing? / Your posts, likes and photo will be deleted. You will
 ## D2.5 Words of the other states
 | State | Words | Buttons |
 |---|---|---|
-| `verify` | "Verify your gym membership to see your gym mates" / "Then only real members of your gym see your workouts." | "Verify with WhatsApp" |
+| `verify` | "Verify your gym membership to see your gym mates" / "This keeps the feed for real members of your gym." | "Verify with WhatsApp" |
 | `not_on_list` | "Your gym's list does not have your number" / "Ask the front desk to add it, or verify another number." | "Verify another number", "Ask the front desk" |
 | `shared` | "Another person at your gym has the same number" / "Ask the front desk to give you your own number. Then you can see your gym mates." | "Ask the front desk" |
-| `minor` | "This part is for members of 18 or older" / "Is your birthday wrong at the gym? Ask the front desk to change it." | "Ask the front desk" |
-| `no_plan` | "You can see your gym mates when your plan starts" | "Ask the front desk" |
-| `ended` | "Your plan ended" / "Renew it to see your gym mates again." | "Renew my plan" |
+| `minor` | "Feed is for members aged 18 or older" / "Is your birthday wrong at the gym? Ask the front desk to change it." | "Ask the front desk" |
+| `no_plan` | "Feed opens for you when your plan starts" | "Ask the front desk" |
+| `ended` | "Your plan ended" / "Renew it to open Feed again." | "Renew my plan" |
 | `stopped` | "Your gym has stopped your posts" / "Ask the front desk why, or write to MettleUp." | "Ask the front desk", "Write to MettleUp" |
-| `hold` | "Sharing at your gym is paused right now" / "Your posts are safe." | "Stop sharing" (only when it was on) |
+| `hold` | "Sharing at your gym is paused right now" / "We keep your posts. The front desk can tell you more." | "Ask the front desk", "Stop sharing" (only when it was on) |
 | `gym_off` | no tab, no line; an old link to the ranking opens "My gym" | - |
 | nobody else shares, in Feed under the ranking row | "You are the first at Iron House" | "Tell a gym mate" (the present share of the gym's join link) |
 | others share, but no post of them shows yet, in Feed under the ranking row (and under the own waiting post) | "New workouts show here at 10:00 am, 3:00 pm and 10:00 pm." | - |
@@ -551,17 +551,17 @@ Only its place changes (N9). `src/shop/ChallengeCard.tsx` with the present `Chal
 - state `on` or `off`: `ToggleRow` "Share my workouts with gym mates" with its caption, the same action, busy state and failure words as the switch card, and the same question for off; while on, a row "Gym feed settings" under it;
 - a closed state: a row "Share my workouts with gym mates" with the title of the closed state as its second line; a tap opens Feed;
 - `gym_off`, `no_list`, under 18, or no answer yet: nothing.
-The paragraph `seesIntro`: "Other members see 'A member' unless you switch your name on." becomes "Other members see nothing about you unless you share with gym mates." The rest of the paragraph, the machine and trainer rows and their conditions stay; the line `notLive` goes.
+The paragraph `seesIntro`: "Other members see 'A member' unless you switch your name on." becomes "Other members see your name and workouts only if you share with gym mates." The rest of the paragraph, the machine and trainer rows and their conditions stay; the line `notLive` goes.
 
 ## D3.3 What goes from the app
 Deleted: `LeaderboardCard.tsx`, `useBoardLive.ts`, `useMatesLive.ts`, `mateSync.ts`, `mateQaSample.ts`, `MateProfileScreen.tsx`. Stay: `leaderboard.ts`, `leaderboardPush.ts`, `leaderboardSync.ts` (without `boardIsLive`), `boardWords.ts` (without the words of the old switches), `mateShare.ts` (base of `trainerSync.ts`), and from `mateProfile.ts` only `sharedKg`, `bestSet`, `initialsOf` and their types. `src/app/shop/feed/index.tsx` takes `hasMateStandIn` from `mateQaSample.ts` today: it moves to `feedQaSample.ts` first.
 **Once, at the first start of the new version** (`feedOldSwitches.ts`, injected deps): when `showNameOnBoard` or `boardNamePending` is true, the next `member_board_push` goes at once, with the name off; when `shareWorkoutsWithGym` or `mateSharePending` is true, `member_mate_stop`. Only after a "yes" of the server the pref is cleared; a failure tries again at the next start. The four prefs and their setters stay in `phonePrefs.ts` for this; `gymChoicesKept.ts` keeps only the pending marks.
 The new switch stays off: nobody is turned on by the app.
-A link to `/shop/mate/...` opens the Gym tab. Words on the join screens (`gymFirst.ts:71`, `:95`, `joinQuiet.ts:46`, `boardWords.ts` `joinNote`): "Each day your gym gets 2 numbers: how many workouts you did and the kg you lifted. Other members see nothing about you unless you share with gym mates." On the terms page (`termsReask.ts:164`) "leaderboard numbers" becomes "daily numbers". "Leave gym" (`leaveSub`) stays.
+A link to `/shop/mate/...` opens the Gym tab. Words on the join screens (`gymFirst.ts:71`, `:95`, `joinQuiet.ts:46`, `boardWords.ts` `joinNote`): "Each day your gym gets 2 numbers: how many workouts you did and the kg you lifted. Other members see your name and workouts only if you share with gym mates." On the terms page (`termsReask.ts:164`) "leaderboard numbers" becomes "daily numbers". "Leave gym" (`leaveSub`) stays.
 
 ## D3.4 Panel, website, price page
 Page "Challenges", its leaderboard, "Copy this list", "Hide from the leaderboard", packs, website and price line stay (N10). Three texts get true words, in English and in Hinglish:
-- `MEMBERS_SEE_LEADERBOARD` (`logic/challenges.ts:568`): "This list is for you and shows all members. In the app, a member sees a ranking only when they share their workouts, and only with others who share. A member you hide here is not in it. Older app versions still show the old list."
+- `MEMBERS_SEE_LEADERBOARD` (`logic/challenges.ts:568`): "This list is for you and shows all members. In the app, only members who share their workouts see a ranking, and it shows only those who share. It leaves out members you hide here. Older app versions still show the old list."
 - `logic/readyChallenges.ts` lines 145, 156, 168: "on the leaderboard in the MettleUp app" becomes "under My gym in the MettleUp app"; "on the leaderboard" in line 168 becomes "in the app".
 They change in the panel deploy of step 5, when members have the new version.
 
@@ -571,7 +571,7 @@ only used if the member says so; 105 days after a plan ends name, photo and line
 what may not be posted (abusive, sexual, false, unlawful, another person's name or photo), and that posts can be removed and members stopped. **Files:** the texts live in `docs/legal/privacy.body.html`, `privacy-hi.body.html`, `data-agreement.body.html` and `data-flows.json`, and in `apps/dashboard/public/` as `privacy.html`, `terms.html`,
 `delete-account.html`, `data-agreement.html`; both places change in the same commit (legalPages and dataFlows tests). New terms version, so the "terms changed" page asks each member once. The sentence that the profile line goes to gym mates becomes true again with the feed.
 Store forms: Play "Data safety" and Apple's privacy answers: photo, name, fitness data shared with other members by choice; Apple age questions: "user-generated content: yes", with filter, report, block and contact. Google's content rating form: "users can interact" and "users share content" become yes. The MAIN chat fills them in; the App Store text is `docs/ios/APP-STORE-LISTING.md`; the answers go into a new `docs/launch/GYM-FEED-STORE-FORMS.md`.
-Help: `helpArticles.js`: new member article "Feed and ranking: see what your gym mates train" (turn it on, what they see, why your own number can be ahead of what gym mates see, equal numbers, hide one workout, report, block, turn it off; "You put an older version of the app on your phone? It has no switch for this. Update the app, then turn it off in Settings."); the article "What your gym can see, the leaderboard, and leaving a gym" gets the new switch and the new place of the ranking; the owner article "Run a challenge and see the leaderboard" gets one sentence on what members see.
+Help: `helpArticles.js`: new member article "Feed and ranking: see what your gym mates train" (turn it on, what they see, why your own number can be ahead of what gym mates see, equal numbers, hide one workout, report, block, turn it off; "Older versions of the app have no switch for sharing. Update the app, then turn off sharing in Settings."); the article "What your gym can see, the leaderboard, and leaving a gym" gets the new switch and the new place of the ranking; the owner article "Run a challenge and see the leaderboard" gets one sentence on what members see.
 
 ## D3.6 Order of the live steps, and the way back
 | # | Live step | Yes needed | Way back |

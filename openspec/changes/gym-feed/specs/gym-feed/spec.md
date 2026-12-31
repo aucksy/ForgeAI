@@ -23,7 +23,7 @@ The server SHALL decide at each call whether the caller is an open member: joine
 
 #### Scenario: on the list with no plan yet
 - **WHEN** the member has no plan, or the first plan of all starts on a later day
-- **THEN** Feed says "You can see your gym mates when your plan starts", with "Ask the front desk"
+- **THEN** Feed says "Feed opens for you when your plan starts", with "Ask the front desk"
 
 #### Scenario: plan running
 - **WHEN** the plan runs, or a pass company pays for the member
@@ -39,7 +39,7 @@ The server SHALL decide at each call whether the caller is an open member: joine
 
 #### Scenario: plan ended long ago
 - **WHEN** the plan ended more than 15 days ago
-- **THEN** Feed says "Your plan ended. Renew it to see your gym mates again" with "Renew my plan"
+- **THEN** Feed says "Your plan ended. Renew it to open Feed again" with "Renew my plan"
 - **AND** gym mates no longer see this member's posts, likes and profile
 
 #### Scenario: renewed after a long break
@@ -63,7 +63,7 @@ The server SHALL decide at each call whether the caller is an open member: joine
 
 #### Scenario: under 18 on the gym's list
 - **WHEN** the birthday on the gym's list says that the member is under 18, and the app says 18 or older
-- **THEN** Feed says "This part is for members of 18 or older" with "Ask the front desk", gym mates see nothing of this member at once, and the feed's data is deleted the same night
+- **THEN** Feed says "Feed is for members aged 18 or older" with "Ask the front desk", gym mates see nothing of this member at once, and the feed's data is deleted the same night
 - **AND WHEN** the desk puts a wrong birthday right **THEN** the feed opens at the next opening
 
 #### Scenario: a fault while the gym's list is saved
