@@ -159,25 +159,50 @@
       "evidence": "openspec/changes/calm-today/design.md; the real pictures wait for the owner's yes"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/calm-today/review.md: a fresh critic (goldfish-critic), 29 Dec 2026; each point answered there"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "The old rule of 7 days was red in the unit test; the fault TF-625 was red on the old page (52857242036); the faults A, B and C were red on the page of 3036a9bb2, phone and computer, and green after the repair, 3 times each (52869360029, 52872124978)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole cloud run 52874849665 on a4673efc6: 1,347 browser tests, 5,078 unit tests of the panel, the database tests, types. Before it 52862353065 on 3036a9bb2"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "Two fresh readers on 31 Dec 2026 (every scenario; the code of the repair) and the pictures: 25 of the calm page on 3036a9bb2, and those of the new tests, phone and computer, dark, light and Hinglish, looked at one by one (verify.md)",
+      "feel_findings": [
+        {
+          "screen": "Today",
+          "what": "A form, or an answer in words, could open in a closed card where nobody sees it",
+          "status": "fixed",
+          "fix": "a4673efc6"
+        },
+        {
+          "screen": "Today",
+          "what": "Nobody is waiting for you could stand while the gym's own records could not be read",
+          "status": "fixed",
+          "fix": "a4673efc6"
+        },
+        {
+          "screen": "Today",
+          "what": "The line Could not look stays for up to 15 seconds after the next good read",
+          "status": "not_a_problem",
+          "why": "It asks for one more look and hides nothing. The next read takes it away by itself"
+        },
+        {
+          "screen": "Today",
+          "what": "The line plan ends today of a member whose payment is not saved says Open their page first, and its button says Message",
+          "status": "not_a_problem",
+          "why": "The message box says the same warning again before anything is sent, and the older list Plans to renew works in the same way. A better button comes with the next batch"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/calm-today/verify.md: 47 scenarios on a4673efc6, whole run 52874849665, green: 46 PASS, each with a test or a picture that somebody looked at; a fresh reader judged them twice, and the last 4 parts are proven in the try-outs 52880139748 and 52881252550. NOT KEPT and open: the cards Plan request and Phone number are in English when the panel is in Hinglish, as before this change (tracker row F669; the main chat decided on 31 Dec 2026: not in this change). Not proven: the live server"
     },
     "G7_delivered": {
       "done": false,

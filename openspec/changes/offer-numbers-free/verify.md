@@ -39,3 +39,25 @@ The live steps and the way back were run on an empty cloud database (run 5267198
 A fresh verifier read all of this on 30 Dec 2026 (code, tests, 8 pictures, the live sheet): no serious find; no way to give days two times, to the wrong member, or more than typed; the function differs from 0025 in one line. Its 3 paper points are repaired here and in the live sheet. For later: the words about a wrong number could stand at the box itself.
 
 Before the landing (31 Dec 2026): two whole runs were red because of the pretend gym server of the browser tests, not because of this change (52810081702 and 52822100047, TF-622). After the repair: the small run 52828636986, 224 of 224 browser tests in 32 files; the quick check 52832571569; the whole big check 52833889389 on commit 49eaf5b4e, all green: all browser tests, unit tests, database tests, watch tests. The same commit then landed. Desk and phone together: 52810678930 (before the repair of the tests), green.
+
+## Checked for the version that goes live (3036a9bb2), 31 Dec 2026
+
+The whole run 52862353065 on exactly this commit is green: 1,333 browser tests (1 skipped, 0 that needed a second try), 5,074 unit tests of the panel, 12,386 unit tests of the app, all database tests (0234: 30 of 30). The builder went through each scenario again and looked for the line of a test that would be red without it. This was not a fresh reader; the fresh reader of 30 Dec stands above.
+
+| Scenario | Proof on 3036a9bb2 | Result |
+| --- | --- | --- |
+| S1, S4, S5, S6, S6b, S6c | offers.spec.mjs, the owner types 20 / 60 / 10 (also 100, 20 / 14 and 60 / 90 / 30, English and Hinglish) | PASS |
+| S2, S3, S7, S8, S9 | the database test 0234: 1 taken, 2 refused, 2 none saved, 2 desk, 3 keeps, 4 at 59, 4 given, 4 plan line | PASS |
+| S3b | offers.spec.mjs, the days given by themselves; 0234: 5 at 19, 5 by itself, 5 plan | PASS |
+| S3c | 0234: 5 location waits, 5 one tap | PASS |
+| S10 | the app's own reader is tested with the biggest and the smallest offer (offer.test.ts). The two files that read and word the offer are the same, byte for byte, in the app versions 0.80.0 to 0.87.0, in 0.89.0 and in this commit. So this green test holds for them too. This is stronger than the reading of 30 Dec | PASS |
+| S11 | offers.spec.mjs, a server without 0234. The refusal is made up by the pretend server | PASS |
+| today 10 extra days are refused | this says how it works before the live step; it ends with 0234 | not a check of the new version |
+| the 11 lines "still works" | offers.spec.mjs (a tap for 3 days, one time only, the history line, the new last day, 10 / 30 / 3 in the boxes, the list of who is ready); the database test 0025 ("6 again", "8 twice"); the receipt test in workoutOffer.test.ts; the dots in offer.test.ts; the join page in the phone run 52768580963 | PASS |
+| S12, S13 | not built. They belong to the member app after 0.89.0 (tasks 4.1 and 4.2). The panel cannot send a number that the app does not know: it stops at 60 / 90 / 30 | OPEN |
+
+Pictures of this run, looked at (8: 7 on a phone, 1 on a computer): the form with 20 / 60 / 10 in dark, light and Hinglish, the form with 60 / 90 / 30, the slip with its words and the button off, "Ready for reward" with "Give 10 days", and the days given by themselves. The numbers agree: 16 Nov + 10 days = 26 Nov 2026. No fault seen.
+
+Not looked at: the iPhone app with these numbers, and the live server.
+
+The version with the repaired Today page (a4673efc6, whole run 52874849665, green: 1,347 browser tests, 5,078 unit tests of the panel, the database tests) changes nothing of this. If that version goes live, this proof holds for it too.
