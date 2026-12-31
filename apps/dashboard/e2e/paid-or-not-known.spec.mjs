@@ -8,7 +8,7 @@
 // Pictures go to e2e/.results/uat/paid-known-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { NOW, TODAY, addPlan, expectFitsPhone, formStep, openApp, openPageAfterSave, requestOpensAt, see, sheet, startOnlineGym, toCheck } from './support.mjs';
+import { NOW, TODAY, addPlan, expectFitsPhone, formStep, openApp, openPageAfterSave, requestOpensAt, see, sheet, startOnlineGym, toCheck, openRequests } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -106,6 +106,7 @@ async function go(page, path, lang = 'en') {
     window.location.hash = p;
   }, [path, lang]);
   await page.reload();
+  if (path === '/') await openRequests(page, 'online-join');
 }
 
 for (const [size, width, height] of SIZES) {
@@ -142,7 +143,7 @@ for (const [size, width, height] of SIZES) {
   });
 
   test(`F631 ${size}: Today: the first reading is slow, then the true line; a payment of one minute ago gives Approve`, async ({ page }) => {
-    const { pay } = await gym(page, width, height, { wait: 3000 });
+    const { pay } = await gym(page, width, height, { wait: 5000 });
     await go(page, '/');
     await see(row(page).getByText('₹1,500 · Checking if they paid online…'), { timeout: 20_000 });
     await shot(page, '4-today-checking', row(page));

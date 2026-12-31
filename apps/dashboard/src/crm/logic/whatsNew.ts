@@ -102,6 +102,44 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1415 (F658, calm-today and stopped-coming-alert), live with 0230 on Aakash's yes to question 88. If it goes out on a
+    // later day, this id becomes that day. Words: member-words.
+    id: '2026-12-31',
+    lines: [
+      {
+        text: 'Today is shorter now. “Needs you” starts with the most usual jobs: people who want to join, people to add, and pause or renewal requests. Each line has one button, and the button starts the job.',
+      },
+      {
+        text: 'Today now has the list “Stopped coming”. It names members who stay away longer than is usual for them, so you can send a message before they leave.',
+      },
+      {
+        text: 'Every part of Today is still there. The other parts, like your numbers, the AI Assistant and your gym code, are closed rows now. Tap a row to open it.',
+      },
+      {
+        text: 'You now get an alert when members stop coming, so you can write to them before they leave. It comes at most once a day, between 10 am and 12 noon, and only when one more member stops coming.',
+        go: { label: 'Open the list', path: '/attendance/risk' },
+      },
+      {
+        text: 'You choose how often this alert comes. In Settings, under “Alerts from your members”, pick “Every day”, “Once a week, on Monday” or “Never”.',
+        go: { label: 'Open Settings', path: '/settings' },
+      },
+      {
+        text: 'Visits, “Stopped coming”: members from the alerts of the last 7 days stand first and say “Just added”. “Message” now opens a ready message, not an empty chat.',
+      },
+      {
+        // R-1422 (F662): only when 0234 is live before this panel.
+        text: 'Workout offer: you now choose the numbers more freely. Ask for 2 to 60 workouts within 2 to 90 days, and give 1 to 30 extra days. An offer that already runs keeps its numbers.',
+        go: { label: 'Open Workout offer', path: '/messages/offer' },
+      },
+      {
+        // R-1424 (F664), R-1208 (F221): only when app 0.89.0 is public on Android and 0235 is live before this panel. No
+        // `feature` dot: "Set up your gym" is not in the menu.
+        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
+        go: { label: 'Set the spot', path: '/setup/location' },
+      },
+    ],
+  },
+  {
     // R-1390 to R-1396, live after 0224 on Aakash's yes of 29 Dec 2026, 20:28 ("Yes, put it live"). If it goes out on a later
     // day, this id becomes that day. Not said here: R-1360 (it waits for the online payments). Words: member-words.
     id: '2026-12-30',
@@ -163,7 +201,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         text: 'If a phone still has a payment that was taken without internet, its sign-in page now says so. When the gym owner signs in there with internet, the payment is sent, or the top of the page says why not.',
       },
       {
-        text: 'If your gym was closed for 3 days or more, “Losing the habit” usually does not count these days. Members who could not come are not on the list because of them.',
+        text: 'If your gym was closed for 3 days or more, “Stopped coming” usually does not count these days. Members who could not come are not on the list because of them.',
       },
       {
         text: 'Challenges can now count visits: each day a member comes to your gym counts once, however they check in. Turn on “Check-in habit” with one tap.',
@@ -1312,18 +1350,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     lines: [
       {
         text: 'Joined online: before you make someone a member, the panel now checks if they already paid online, so nobody pays two times.',
-      },
-    ],
-  },
-  {
-    // R-1208 (F221, openspec/changes/checkin-by-location): moves to ADMIN_NEWS at the first admin panel deploy AFTER database part
-    // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android and iPhone.
-    id: 'pending-checkin-by-location',
-    lines: [
-      {
-        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
-        go: { label: 'Open Settings', path: '/settings' },
-        feature: true,
       },
     ],
   },

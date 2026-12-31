@@ -12,7 +12,7 @@
  * merge (logic/setupState.ts) runs once each time the admin app opens online, and again when the tab comes back to
  * the front (at most once a minute). Only the owner's browser sends; a change made here is sent at once.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useAuth, useCan } from '../auth/AuthProvider';
 import { useDemo } from '../demo/demoMode';
@@ -20,12 +20,13 @@ import { pageLive } from '../gympage/logic';
 import { useWebPage } from '../gympage/pageState';
 import { getStartedSteps, isAlsoPath, nextStepAfter, stepForPath, type OnlineState, type Step, type StepKey } from '../logic/getStarted';
 import { EMPTY_SETUP, mergeSetup, sameSetup, setupFromServer, stampChanges, type SetupState } from '../logic/setupState';
-import { fetchSetupState, saveSetupState } from '../setup/api';
+import { fetchSetupState, saveSetupState, serverKeepsLocation } from '../setup/api';
 import { progressShare, type SetupProgress } from '../logic/navGroups';
 import { t } from '../lang/lang';
 import { useCrm } from '../store';
 import { Card, TOUCH, color, font, radius, space } from './kit';
 import { navigate } from './router';
+import { askSpotStep, openedSetup, shownSpotStep, subscribeSpotStep } from './spotStepStore';
 
 const keyFor = (gymId: string) => `forgeai.getStarted.${gymId}`;
 /** Said on this page when a step is ticked on another screen, so the menu's ring moves at once. */
@@ -78,11 +79,25 @@ function absorb(gymId: string, server: Saved, afterSave = false): Saved {
   return merged;
 }
 
+/** R-1424: the server's mark "I can keep the tick location" may come late: the page then draws "Skip this step". */
+let markWas = false;
+function noteMark() {
+  if (markWas === serverKeepsLocation()) return;
+  markWas = serverKeepsLocation();
+  tellChanged();
+}
+
+/** R-1424: the page of the step asks again when the mark is not known (the first read of this visit failed). */
+export function readSetupAgain() {
+  if (syncCtx && !serverKeepsLocation()) void pull(syncCtx);
+}
+
 function send(gymId: string, v: Saved) {
   const c = syncCtx;
   if (!c || c.gymId !== gymId || !c.owner || serverMissing) return;
   saveSetupState(c.key, v)
     .then((answer) => {
+      noteMark();
       if (answer === null) serverMissing = true;
       else if (stillOn(c)) absorb(gymId, answer, true);
     })
@@ -100,6 +115,7 @@ async function pull(c: SyncCtx) {
   lastPull = Date.now();
   try {
     const server = await fetchSetupState(c.key);
+    noteMark();
     if (server === null) {
       serverMissing = true;
       return;
@@ -127,6 +143,7 @@ export function resetSetupSyncForTests() {
   pulling = false;
   pullAgain = false;
   serverMissing = false;
+  markWas = false;
 }
 
 /** A change made on this browser: kept here, and sent to the gym. */
@@ -141,6 +158,10 @@ function writeLocal(gymId: string, v: Saved) {
   } catch (e) {
     console.warn('[get started] could not save', e);
   }
+  tellChanged();
+}
+
+function tellChanged() {
   try {
     window.dispatchEvent(new Event(CHANGED));
   } catch (e) {
@@ -210,6 +231,8 @@ export interface GetStartedState {
   pending: boolean;
   /** R-561: steps left (the owner's): the menu row shows its ring and "3/7", at the top or moved down. */
   showProgress: boolean;
+  /** R-1424: the gym's server can keep "Skip this step" of check-in by location (0235). */
+  canSkipLocation: boolean;
   update: (next: Saved) => void;
 }
 
@@ -219,9 +242,12 @@ export function useGetStarted(): GetStartedState {
   const owner = useCan()('eraseOrDemo');
   const gymId = snapshot.gym.gymId;
   const [saved, setSaved] = useState(() => readSaved(gymId));
+  const [canSkipLocation, setCanSkip] = useState(serverKeepsLocation);
+  const spot = useSyncExternalStore(subscribeSpotStep, () => shownSpotStep(gymId));
   // Another screen ticked a step (Branding, Staff, the poster), or another tab did: read it again.
   useEffect(() => {
     const again = () => {
+      setCanSkip(serverKeepsLocation());
       const now = readSaved(gymId);
       setSaved((prev) => (JSON.stringify(prev) === JSON.stringify(now) ? prev : now));
     };
@@ -260,7 +286,9 @@ export function useGetStarted(): GetStartedState {
       pulledKey = syncKey;
       void pull(c);
     }
+    if (owner) askSpotStep(gymId, syncKey);
     const back = () => {
+      if (document.visibilityState === 'visible' && owner) askSpotStep(gymId, syncKey, true);
       if (document.visibilityState === 'visible' && Date.now() - lastPull >= PULL_GAP_MS && syncCtx) void pull(syncCtx);
     };
     document.addEventListener('visibilitychange', back);
@@ -276,7 +304,9 @@ export function useGetStarted(): GetStartedState {
           linkShared: saved.linkShared === true,
         }
       : null;
-  const steps = getStartedSteps(snapshot, new Set(saved.ticked), online);
+  // R-1424: check-in by location, only for a gym with one branch whose server has it.
+  const location = online && owner && (spot === 'open' || spot === 'saved') ? { saved: spot === 'saved', skipped: saved.ticked.includes('location') } : null;
+  const steps = getStartedSteps(snapshot, new Set(saved.ticked), online, location);
   const done = steps.filter((x) => x.done).length;
   const allDone = done === steps.length;
   return {
@@ -287,6 +317,7 @@ export function useGetStarted(): GetStartedState {
     progress: { done, total: steps.length },
     pending: owner && !allDone && !saved.hidden,
     showProgress: owner && !allDone,
+    canSkipLocation,
     update,
   };
 }
@@ -329,6 +360,8 @@ export function progressWords(p: SetupProgress): string {
 /** R-526: the steps on the Set up your gym page (owner only; the page is owner-only too, permissions.ts). */
 export function GetStartedList() {
   const { steps, saved, owner, allDone, progress, update } = useGetStarted();
+  const gymId = useCrm().snapshot.gym.gymId;
+  useEffect(() => openedSetup(gymId), [gymId]);
   if (!owner) return null;
   const link = { background: 'none', border: 'none', padding: 0, minHeight: TOUCH, cursor: 'pointer', fontFamily: font.body, fontSize: 14, fontWeight: 600, textAlign: 'left' } as const;
 

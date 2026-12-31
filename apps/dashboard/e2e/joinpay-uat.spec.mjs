@@ -25,6 +25,7 @@ import {
   addPlan,
   expectFitsPhone,
   openApp,
+  openRequests,
   see,
   sheet,
   startOnlineGym,
@@ -448,6 +449,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Neha Singh', { timeout: 15_000 });
     await expect(card).toContainText('₹2,000 paid online', { timeout: 15_000 });
     await expect(card).not.toContainText('test mode');
@@ -516,6 +518,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('₹2,000 paid by UPI, they say · Check your bank before approving', { timeout: 15_000 });
     await expect(card).toContainText('₹2,000 · The online payment did not go through · Not paid');
     await expect(card.getByRole('button', { name: 'Approve Kavya Rao' })).toBeVisible();
@@ -528,11 +531,13 @@ test.describe('the gym side', () => {
     // Hinglish.
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
     await page.reload();
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Approve se pehle apna bank check karo', { timeout: 15_000 });
     await card.scrollIntoViewIfNeeded();
     await shot(page, 'phone-joinpay-panel-3b-hinglish');
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'en'));
     await page.reload();
+    await openRequests(page, 'online-join');
 
     // Payment sweep (R-542, matrix D-02): "I have paid" is only their word. Approve asks first; "Cancel" saves nothing.
     const asked = [];
@@ -585,6 +590,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('₹2,000 paid in test mode · No real money came in · Collect it at the desk', { timeout: 15_000 });
     await expect(card).toContainText('Approve makes them a member with their plan. Nothing is saved as paid.');
     // The payment nobody approved (its request was closed another way): the gym holds ₹1,500 with no receipt.
@@ -640,6 +646,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Imran Ali', { timeout: 15_000 });
 
     // Pooja: Make member closes her open payment first; the company says she has just paid -> Approve, no form.
@@ -744,6 +751,7 @@ test.describe('R-555 held: join payments off', () => {
     await go('/');
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Neha Singh', { timeout: 15_000 });
     await expect(card).toContainText('They filled your "Become a member" page. Make them members when they come in and pay.');
     await expect(card).not.toContainText('paid online');

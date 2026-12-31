@@ -65,6 +65,7 @@ export const useMemberPlan = create<PlanState>()(
         giftAsk: s.giftAsk,
         lifePromise: s.lifePromise,
         lifeFrom: s.lifeFrom,
+        askedAt: s.askedAt,
       }),
       // R-633 (A15): a kept note from before R-633 gets today as its check day, so it is bounded from now on.
       merge: (persisted, current) => ({ ...current, ...cleanPlan(persisted, todayISO()) }),
@@ -242,6 +243,11 @@ export function noteBought(
       }
     : null;
   if (JSON.stringify(bought) !== JSON.stringify(blob().bought)) useMemberPlan.getState().setBlob({ bought });
+}
+
+/** R-870 (iPhone): a purchase waits for a parent since now, or (false) it waits no more. */
+export function noteAsked(waits: boolean): void {
+  if (waits || blob().askedAt !== null) useMemberPlan.getState().setBlob({ askedAt: waits ? Date.now() : null });
 }
 
 /**

@@ -50,7 +50,7 @@ export function newestMarks(server: readonly MessageMark[], own: readonly Messag
  * counts: a notice to the whole gym or an empty chat never stands for a reminder. A newer note about another thing hides
  * the older one (the server gives one note of each member), so that member counts again: the safe side.
  */
-export function wroteAbout(mark: MessageMark | null | undefined, kind: 'ending' | 'birthday', now: number): boolean {
+export function wroteAbout(mark: MessageMark | null | undefined, kind: 'ending' | 'birthday' | 'away', now: number): boolean {
   return Boolean(mark && mark.kind === kind && now - mark.at < MARK_KEEP_MS);
 }
 

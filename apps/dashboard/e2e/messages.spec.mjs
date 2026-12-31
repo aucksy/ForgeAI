@@ -4,7 +4,7 @@
 // app. On a 360px phone, the narrowest a front desk is likely to use.
 import { expect, test } from '@playwright/test';
 
-import { expectFitsPhone, open, openApp, see, sheet, startDemo, startOnlineGym } from './support.mjs';
+import { expectFitsPhone, open, openApp, see, sheet, startDemo, startOnlineGym, openTodayRow } from './support.mjs';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -78,6 +78,7 @@ test('J35 messages & offers: a ready message in English and Hindi, to a group, o
   await startDemo(page);
 
   // ---- Today's nudge opens the ready message with its group picked.
+  await openTodayRow(page, 'renew');
   const nudge = page.getByRole('button', { name: /^Remind them: \d+ plans? ends? in the next 7 days$/ });
   await expect(nudge).toBeVisible();
   const ending = Number(/(\d+)/.exec((await nudge.getAttribute('aria-label')) ?? '')?.[1]);

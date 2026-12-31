@@ -221,6 +221,7 @@ const OWNED_RETRY_TIMER_MS = 61_000;
 const OWNED_RETRIES = 5;
 let ownedAt = 0;
 let ownedRetries = 0;
+let ownedPurchases = 0;
 let ownedTimer: ReturnType<typeof setTimeout> | null = null;
 let lateFollowed = false;
 
@@ -253,15 +254,24 @@ async function followOwned(now: boolean): Promise<void> {
       console.log('[plan] late Google Play answer', state);
       void followOwned(true).catch((e: unknown) => console.warn('[plan] Plus check failed', e));
     });
+    // R-870: every check counts, also one after a purchase, on the Plan page or after "I already paid".
+    pb.onOwnedAnswer((r) => {
+      if (r !== 'unknown') {
+        ownedRetries = 0;
+        clearOwnedTimer();
+        return;
+      }
+      // After a purchase the repeats start anew.
+      if (pb.purchasesSeen() !== ownedPurchases) {
+        ownedPurchases = pb.purchasesSeen();
+        ownedRetries = 0;
+      }
+      // After the last repeat the next ask is after the usual hour (a phone without Google Play, a server that is away).
+      ownedAt = ownedRetries >= OWNED_RETRIES ? Date.now() : Date.now() - OWNED_EVERY_MS + OWNED_RETRY_MS;
+      retryOwnedLater();
+    });
   }
-  const r = await pb.checkOwned(now);
-  if (r === 'unknown') {
-    ownedAt = Date.now() - OWNED_EVERY_MS + OWNED_RETRY_MS;
-    retryOwnedLater();
-    return;
-  }
-  ownedRetries = 0;
-  clearOwnedTimer();
+  await pb.checkOwned(now);
 }
 
 /**

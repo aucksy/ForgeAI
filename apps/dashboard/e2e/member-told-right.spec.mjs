@@ -32,6 +32,7 @@ import {
   startOnlineGym,
   wait,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -574,10 +575,15 @@ test('"Gym closed" as the 3rd message of the day: the page says it still rings; 
 // ---------------------------------------------------------------- 4.2 who opened WhatsApp
 
 const RAVI = 'Ravi Kumar';
-const PHONES = { [ASHA]: '919876543201', [RAVI]: '919876543202' };
+const DEV = 'Dev Mehta';
+const PHONES = { [ASHA]: '919876543201', [RAVI]: '919876543202', [DEV]: '919876543203' };
 const mark = (scope) => scope.getByTestId('messaged-mark');
 /** A person's row on Today or Visits: the box around their "Message" link. */
 const rowOf = (page, name) => main(page).locator(`a[href="https://wa.me/${PHONES[name]}"]`).locator('xpath=..');
+/** F658: a person on Today who stopped coming. Their "Message" opens the ready message, not an empty chat. */
+const stoppedRow = (page, name) => main(page).getByTestId('stopped-row').filter({ hasText: name });
+/** F658: a person on Visits, "Stopped coming": the same ready message. */
+const riskRow = (page, name) => main(page).getByTestId('risk-row').filter({ hasText: name });
 const messageLink = (page, name) => rowOf(page, name).getByRole('link', { name: 'Message', exact: true });
 
 /**
@@ -669,11 +675,12 @@ async function talkGym(page, { known = true } = {}) {
   return { server, marks, asha: asha.id };
 }
 
-/** Today, with the people who stopped coming on it, and the lines read. */
+/** Today, with the people who stopped coming on it, the row "Plans to renew" open, and the lines read. */
 async function today(page, marks, size = 'phone') {
   const n = marks.reads;
   await fresh(page, size, '/');
-  await see(rowOf(page, ASHA), { timeout: 15_000 });
+  await see(stoppedRow(page, ASHA), { timeout: 15_000 });
+  await openTodayRow(page, 'renew');
   await expect.poll(() => marks.reads, { timeout: 15_000 }).toBeGreaterThan(n);
 }
 
@@ -700,16 +707,16 @@ for (const size of SIZES) {
       marks.list[0].at = NOW.getTime(); // the server's own clock
 
       await today(page, marks, size);
-      await see(mark(rowOf(page, ASHA)));
-      await expect(mark(rowOf(page, ASHA))).toHaveText(LINE);
-      await expect(mark(rowOf(page, RAVI))).toHaveCount(0); // only hers
-      await expect(rowOf(page, RAVI).getByTestId('today-message')).toHaveText('Message');
+      await see(mark(stoppedRow(page, ASHA)));
+      await expect(mark(stoppedRow(page, ASHA))).toHaveText(LINE);
+      await expect(mark(stoppedRow(page, RAVI))).toHaveCount(0); // only hers
+      await expect(stoppedRow(page, RAVI).getByTestId('today-ready-message')).toHaveText('Message');
       await shot(page, `${size}-line-today`);
 
       await goTo(page, '/attendance/risk');
-      await see(mark(rowOf(page, ASHA)), { timeout: 15_000 });
-      await expect(mark(rowOf(page, ASHA))).toHaveText(LINE);
-      await expect(mark(rowOf(page, RAVI))).toHaveCount(0);
+      await see(mark(riskRow(page, ASHA)), { timeout: 15_000 });
+      await expect(mark(riskRow(page, ASHA))).toHaveText(LINE);
+      await expect(mark(riskRow(page, RAVI))).toHaveCount(0);
       await shot(page, `${size}-line-visits`);
 
       await goTo(page, `/members/${asha}`);
@@ -725,17 +732,23 @@ for (const size of SIZES) {
 }
 
 test.describe('who opened WhatsApp', () => {
-  test('a plain "Message" tap on Today and on Visits', async ({ page }) => {
-    const { marks, asha } = await talkGym(page);
+  test('"Message": an empty chat for a plan that ends, the ready words on Visits', async ({ page }) => {
+    const { marks } = await talkGym(page);
     await today(page, marks);
-    await opensWhatsApp(page, messageLink(page, ASHA));
+    await opensWhatsApp(page, messageLink(page, DEV));
     const plain = /^Ramesh Sharma opened WhatsApp \(today, 10:\d\d am\)$/; // an empty chat: no message is named
-    await expect(mark(rowOf(page, ASHA))).toHaveText(plain);
+    await expect(mark(rowOf(page, DEV))).toHaveText(plain);
     await goTo(page, '/attendance/risk');
-    await opensWhatsApp(page, messageLink(page, RAVI));
-    await expect(mark(rowOf(page, RAVI))).toHaveText(plain);
-    await expect(mark(rowOf(page, ASHA))).toHaveText(plain);
-    await expect.poll(() => marks.list.map((m) => [m.memberId, m.kind])).toEqual([[asha, 'other'], ['ravi', 'other']]);
+    await see(riskRow(page, RAVI));
+    await riskRow(page, RAVI).getByTestId('risk-ready-message').click();
+    const box = sheet(page, `WhatsApp ${RAVI}`);
+    await expect(box).toContainText('we haven’t seen you in 23 days');
+    expect(await opensWhatsApp(page, box.getByRole('link', { name: 'Send on WhatsApp' }))).toContain(PHONES[RAVI]);
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveCount(0);
+    await expect(mark(riskRow(page, RAVI))).toHaveText(/^Ramesh Sharma opened WhatsApp with “Haven’t seen you” \(today, 10:\d\d am\)$/);
+    await expect(mark(riskRow(page, ASHA))).toHaveCount(0);
+    await expect.poll(() => marks.list.map((m) => [m.memberId, m.kind])).toEqual([['dev', 'other'], ['ravi', 'away']]);
     await shot(page, 'phone-line-plain-message');
   });
 
@@ -776,6 +789,9 @@ test.describe('who opened WhatsApp', () => {
   const PLAN_ENDS = ['919876543203', '919876543204', '919876543205']; // Dev, Kabir, Meera: "Talk to these members"
   const order = (page, phones) =>
     main(page).getByTestId('today-message').evaluateAll((all, mine) => all.map((a) => a.href.split('/').pop()).filter((p) => mine.includes(p)), phones);
+  /** F658: the people who stopped coming have no direct link on Today, so their names give the order. */
+  const quietOrder = (page) =>
+    main(page).getByTestId('stopped-row').evaluateAll((all, names) => all.map((x) => names.find((n) => x.textContent.includes(n))).filter(Boolean), [ASHA, RAVI]);
   const ID = { 919876543203: 'dev', 919876543204: 'kabir', 919876543205: 'meera' };
   const wrote = (marks, memberId, kind, ago) => marks.list.push({ memberId, kind, at: NOW.getTime() - ago, byName: DESK.name, once: `${memberId}-${kind}-${ago}` });
 
@@ -785,17 +801,18 @@ test.describe('who opened WhatsApp', () => {
     await see(main(page).getByText('3 plans end in the next 7 days', { exact: true }));
     const first = await order(page, PLAN_ENDS);
     expect([...first].sort()).toEqual(PLAN_ENDS);
-    const habit = [PHONES[ASHA], PHONES[RAVI]];
-    const [quiet] = await order(page, habit);
+    const habit = await quietOrder(page);
+    expect([...habit].sort()).toEqual([ASHA, RAVI]);
+    const [quiet] = habit;
 
     // Yesterday: a reminder for the first one, a notice to the whole gym for the second, a chat with one who stopped coming.
     wrote(marks, ID[first[0]], 'ending', 24 * 60 * MINUTE);
     wrote(marks, ID[first[1]], 'other', 24 * 60 * MINUTE);
-    wrote(marks, quiet === PHONES[ASHA] ? asha : 'ravi', 'other', 24 * 60 * MINUTE);
+    wrote(marks, quiet === ASHA ? asha : 'ravi', 'other', 24 * 60 * MINUTE);
     await today(page, marks);
     await see(main(page).getByText('2 more members to remind before their plan ends', { exact: true }), { timeout: 15_000 });
     await expect.poll(() => order(page, PLAN_ENDS)).toEqual([first[2], first[0], first[1]]);
-    expect(await order(page, habit)).toEqual(habit[0] === quiet ? [habit[1], habit[0]] : habit);
+    expect(await quietOrder(page)).toEqual([habit[1], habit[0]]);
     await shot(page, 'phone-f592-left');
 
     // A tap moves no row under the finger; the new order comes with a later reading, when nobody touches the page.
@@ -835,7 +852,7 @@ test.describe('who opened WhatsApp', () => {
       return route.fallback();
     });
     await page.reload();
-    await see(rowOf(page, ASHA), { timeout: 15_000 });
+    await see(stoppedRow(page, ASHA), { timeout: 15_000 });
     await page.mouse.move(180, 400);
     // The scroll command ends before the page has it, so wait until the page felt it (small test 6: the answer came first).
     await page.evaluate(() => window.addEventListener('wheel', () => (window.feltWheel = true), { capture: true, once: true }));
@@ -852,7 +869,7 @@ test.describe('who opened WhatsApp', () => {
     page.on('pageerror', (e) => errors.push(String(e)));
     await today(page, marks);
     await settle(page); // the answer "no such function" is on the page
-    expect(await opensWhatsApp(page, messageLink(page, ASHA))).toContain(PHONES[ASHA]);
+    expect(await opensWhatsApp(page, messageLink(page, DEV))).toContain(PHONES[DEV]);
     await settle(page);
     await expect(mark(page)).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
@@ -869,7 +886,11 @@ test.describe('who opened WhatsApp', () => {
     page.on('pageerror', (e) => errors.push(String(e)));
     await startDemo(page);
     await goTo(page, '/attendance/risk');
-    await opensWhatsApp(page, main(page).getByRole('link', { name: 'Message', exact: true }).first());
+    // F658: "Message" on this list opens the ready message first.
+    await main(page).getByTestId('risk-ready-message').first().click();
+    await opensWhatsApp(page, page.getByRole('dialog').getByRole('link', { name: 'Send on WhatsApp' }));
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await settle(page);
     await expect(mark(page)).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
@@ -877,6 +898,7 @@ test.describe('who opened WhatsApp', () => {
 
     // F592: "Messages to send" and the lists on Today are as before: a tap on "Message" changes no number and no order.
     await goTo(page, '/');
+    await openTodayRow(page, 'renew');
     const send = main(page).getByText(/(plans? ends?|birthdays?) (in the next 7 days|today)$/);
     await see(send.first(), { timeout: 15_000 });
     const lines = await send.allTextContents();
@@ -897,13 +919,13 @@ test.describe('who opened WhatsApp', () => {
 
   for (const lost of [false, true]) {
     test(`no answer and then an answer gives one line, ${lost ? 'the server had written it down' : 'the server had nothing'}`, async ({ page }) => {
-      const { marks, asha } = await talkGym(page);
+      const { marks } = await talkGym(page);
       await today(page, marks);
       if (lost) marks.lose = 1;
       else marks.down = true;
-      await opensWhatsApp(page, messageLink(page, ASHA));
+      await opensWhatsApp(page, messageLink(page, DEV));
       const plain = /^Ramesh Sharma opened WhatsApp \(today, (9:5\d|10:\d\d) am\)$/;
-      await expect(mark(rowOf(page, ASHA))).toHaveText(plain); // at once, without an answer
+      await expect(mark(rowOf(page, DEV))).toHaveText(plain); // at once, without an answer
       await expect.poll(() => marks.tries.length).toBe(1);
       expect(marks.list).toHaveLength(lost ? 1 : 0);
 
@@ -912,10 +934,10 @@ test.describe('who opened WhatsApp', () => {
       await expect.poll(() => marks.tries.length, { timeout: 15_000 }).toBe(2);
       expect(marks.tries[1].p_once).toBe(marks.tries[0].p_once);
       expect(Number.isInteger(marks.tries[1].p_ago_s) && marks.tries[1].p_ago_s >= 300).toBe(true);
-      await expect.poll(() => marks.list.map((m) => [m.memberId, m.kind])).toEqual([[asha, 'other']]);
+      await expect.poll(() => marks.list.map((m) => [m.memberId, m.kind])).toEqual([['dev', 'other']]);
       await settle(page);
-      await expect(mark(rowOf(page, ASHA))).toHaveCount(1);
-      await expect(mark(rowOf(page, ASHA))).toHaveText(plain);
+      await expect(mark(rowOf(page, DEV))).toHaveCount(1);
+      await expect(mark(rowOf(page, DEV))).toHaveText(plain);
       // Sent for good: the next reading sends nothing.
       const reads = marks.reads;
       await wait(page, 5 * MINUTE + 1_000);

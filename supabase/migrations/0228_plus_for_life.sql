@@ -11,6 +11,7 @@
 -- drop table public.member_plus_life; drop table public.plus_life_offer;
 -- delete from public.keep_rules where table_name in ('plus_life_offer', 'member_plus_life').
 -- Never run the undo after the offer was started: members would lose their gift. Stop the offer in HQ.
+-- Never run this file or its undo after 0229: 0229 adds one delete to _plus_rows_go_with_copy.
 --
 -- MettleUp Plus free for life for the first 200 members who finish 4 workouts (openspec/changes/plus-for-life/design.md).
 -- The offer starts OFF; HQ starts and stops it (hq_plus_life_set).

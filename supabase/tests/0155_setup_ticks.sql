@@ -27,7 +27,7 @@ begin
 
   -- 1. A new gym: nothing set.
   r := public.owner_setup_state(ka);
-  checks := checks + 1; fails := fails || pg_temp.t155_is('1empty', r::text,
+  checks := checks + 1; fails := fails || pg_temp.t155_is('1empty', (r - 'locationTick')::text,
     '{"hidden": false, "ticked": [], "hiddenAt": 0, "linkShared": false, "pageNotNow": false, "pageNotNowAt": 0}');
 
   -- 2. The owner (an owner session) ticks staff and the poster; an unknown name is dropped.

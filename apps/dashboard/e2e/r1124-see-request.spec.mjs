@@ -140,7 +140,8 @@ test.describe('on a phone', () => {
     expect(enquiryOf(server, 'join-neha').status).toBe('open');
 
     // "Needs you" at the top counts them; nothing covers Today now.
-    await see(page.getByRole('button', { name: '2 online join requests to review' }));
+    await see(page.getByTestId('needs-you-online-join'));
+    await expect(page.getByTestId('needs-you-online-join')).toContainText('2 people want to join');
     await expectFitsPhone(page, 'on Today after See request');
     await expect(page.getByTestId('request-card')).toHaveCount(0);
     await shot(page, '2-phone-needs-you');
@@ -193,7 +194,7 @@ test.describe('on a phone', () => {
     await expect(page).toHaveURL(/#\/$/);
     await shot(page, '4-phone-from-push');
     await page.reload();
-    await expect(page.getByRole('button', { name: '1 online join request to review' })).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Neha Singh wants to join' })).toHaveCount(1, { timeout: 15_000 });
     await expect(form).toBeHidden();
     await expect(card).toHaveCount(0);
 

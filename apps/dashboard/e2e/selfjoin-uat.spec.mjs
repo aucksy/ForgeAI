@@ -23,6 +23,7 @@ import {
   expectFitsPhone,
   fixClock,
   openApp,
+  openRequests,
   see,
   sell,
   sheet,
@@ -998,6 +999,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Joined online', { timeout: 15_000 });
     await expect(card).toContainText('Neha Singh');
     await expect(card).toContainText('Monthly · starts 20 Oct 2026');
@@ -1009,12 +1011,14 @@ test.describe('the gym side', () => {
     // Hinglish.
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
     await page.reload();
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Online join kiya', { timeout: 15_000 });
     await expect(card).toContainText('Desk par ₹2,000 dene hain · Abhi pay nahi kiya');
     await card.scrollIntoViewIfNeeded();
     await shot(page, 'phone-selfjoin-panel-1b-today-card-hinglish');
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'en'));
     await page.reload();
+    await openRequests(page, 'online-join');
 
     await card.getByRole('button', { name: 'Make Neha Singh a member' }).tap({ timeout: 15_000 });
     const add = sheet(page, 'Membership request');
@@ -1082,6 +1086,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Ravi Kumar', { timeout: 15_000 });
     await card.scrollIntoViewIfNeeded();
     await shot(page, 'computer-selfjoin-panel-1-today-card-light');
@@ -1100,6 +1105,7 @@ test.describe('the gym side', () => {
     await page.evaluate(() => {
       window.location.hash = '/';
     });
+    await openRequests(page, 'online-join');
     await card.getByRole('button', { name: 'Make Ravi Kumar a member' }).click({ timeout: 15_000 });
     const add = sheet(page, 'Membership request');
     await expect(add.getByTestId('r978-step-name')).toContainText('Ravi Kumar');

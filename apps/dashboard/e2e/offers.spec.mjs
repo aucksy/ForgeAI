@@ -4,9 +4,12 @@
 // the pretend server, the way member_offer_days leaves it); the list shows "Ready for reward"; one
 // tap gives the days; the member's page shows the new last day and the reward in the plan's history.
 // On a 360px phone.
+import { mkdirSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, open, openApp, openMember, see, sell, startOnlineGym } from './support.mjs';
+import { Refusal, addMember, addPlan, expectFitsPhone, open, openApp, openMember, see, sell, startOnlineGym } from './support.mjs';
+import { calmGym, person, show } from './today-calm.seed.mjs';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -44,8 +47,8 @@ test('J37 workout offer: the owner starts it, a member reaches 10, the desk give
   await expectFitsPhone(page, 'on Start a workout offer');
 
   // A number out of range is said plainly and blocks the start.
-  await page.getByLabel('Workouts', { exact: true }).fill('3');
-  await expect(page.getByText('Workouts: a whole number from 4 to 30.')).toBeVisible();
+  await page.getByLabel('Workouts', { exact: true }).fill('1');
+  await expect(page.getByText('Workouts: a whole number from 2 to 60.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start offer' })).toBeDisabled();
   await page.getByLabel('Workouts', { exact: true }).fill('10');
 
@@ -90,6 +93,145 @@ test('J37 workout offer: the owner starts it, a member reaches 10, the desk give
   await expect(page.getByRole('group', { name: 'Asha Verma: Reward taken back' })).toBeVisible();
   await openMember(page, 'Asha Verma');
   await expect(page.getByRole('main')).toContainText('Reward taken back: 19 Nov 2026 → 16 Nov 2026');
+});
+
+// F662 (30 Dec 2026, R-1422): the owner sets the offer as the gym wants, for example 20 workouts in 60 days for 10 extra
+// days. Pictures: e2e/.results/uat/r1422-*.png.
+const DIR = 'e2e/.results/uat';
+const PHONE = { width: 360, height: 800, theme: 'dark', path: '/messages/offer' };
+const COMPUTER = { width: 1280, height: 900, theme: 'light', path: '/messages/offer' };
+
+async function shot(page, name, at) {
+  mkdirSync(DIR, { recursive: true });
+  await at.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(700);
+  await expectFitsPhone(page, `(${name})`);
+  await page.screenshot({ path: `${DIR}/r1422-${name}.png`, animations: 'disabled' });
+}
+
+test('F662 the owner types the numbers of the gym: a slip is seen, 20 / 60 / 10 starts, and the desk gives 10 days', async ({ page }) => {
+  test.setTimeout(240_000);
+  const server = await calmGym(page, 'busy');
+  server.offerServer = true;
+  person(server, 90, { id: 'rhea', name: 'Rhea Anand', starts: -30, ends: 30 });
+  await show(page, PHONE);
+  const sum = page.getByTestId('offer-sum');
+  const start = page.getByTestId('offer-start');
+  await expect(start).toHaveText('Start offer');
+  const type = async (workouts, within, reward) => {
+    await page.getByLabel('Workouts', { exact: true }).fill(workouts);
+    await page.getByLabel('Within (days of joining)', { exact: true }).fill(within);
+    await page.getByLabel('Reward (extra days)', { exact: true }).fill(reward);
+  };
+  await see(sum, { timeout: 15_000 });
+  await expect(sum).toHaveText('10 workouts within 30 days = 3 extra days');
+
+  // A slip: 100 in place of 10. The number stays as typed, the line goes away, the words say the range, nothing starts.
+  await type('20', '60', '100');
+  await expect(page.getByLabel('Reward (extra days)', { exact: true })).toHaveValue('100');
+  await expect(sum).toHaveText('');
+  await see(page.getByText('Reward: a whole number of days from 1 to 30.'));
+  await expect(start).toBeDisabled();
+  await expect(page.getByRole('main')).not.toContainText('get 100 extra days');
+  await see(page.getByText('The offer shows here when the numbers are right.'));
+  await shot(page, 'slip-phone-dark', start);
+  await type('20', '14', '10');
+  await see(page.getByText('One workout a day counts. Give at least as many days as workouts.'));
+  await expect(start).toBeDisabled();
+
+  // A lost zero: 2 in place of 20. One question, and "Cancel" starts nothing.
+  await type('2', '60', '10');
+  const asked = [];
+  page.once('dialog', (d) => { asked.push(d.message()); void d.dismiss(); });
+  await start.click();
+  await expect.poll(() => asked).toEqual(['Give 10 extra days to each member who does 2 workouts?']);
+  expect(server.offers).toHaveLength(0);
+
+  // The biggest numbers fit on the phone.
+  await type('60', '90', '30');
+  await expect(sum).toHaveText('60 workouts within 90 days = 30 extra days');
+  await expect(start).toBeEnabled();
+  await shot(page, 'biggest-phone-dark', sum);
+
+  for (const [name, look, words] of [
+    ['computer', COMPUTER, '20 workouts within 60 days = 10 extra days'],
+    ['phone-hinglish', { ...PHONE, theme: 'light', lang: 'hinglish' }, '60 din mein 20 workouts = 10 din extra'],
+  ]) {
+    await show(page, look);
+    await see(sum, { timeout: 15_000 });
+    const boxes = page.locator('main input[inputmode="numeric"]');
+    for (const [i, v] of ['20', '60', '10'].entries()) await boxes.nth(i).fill(v);
+    await expect(sum).toHaveText(words);
+    await shot(page, `form-${name}`, sum);
+  }
+
+  await show(page, { ...PHONE, lang: 'en' });
+  await see(sum, { timeout: 15_000 });
+  await type('20', '60', '10');
+  await expect(page.getByRole('main')).toContainText('Train 20 times in 60 days, get 10 extra days');
+  await shot(page, 'form-phone-dark', sum);
+  await start.click();
+  await see(page.getByText('Offer started. Members see it in the MettleUp app now.'));
+  const saved = server.log.filter((c) => c.fn === 'owner_save_offer');
+  expect(saved).toHaveLength(1);
+  expect(saved[0].args.p_offer).toMatchObject({ title: 'Train 20 times in 60 days, get 10 extra days', workouts: 20, windowDays: 60, rewardDays: 10 });
+
+  // A member reaches 20: the desk gives the 10 days with one tap, and the plan's history says so.
+  server.joinOffer('rhea', 20);
+  await show(page, PHONE);
+  const row = page.getByRole('group', { name: 'Rhea Anand: Ready for reward' });
+  await see(row, { timeout: 15_000 });
+  await expect(row).toContainText('20 of 20 workouts');
+  await shot(page, 'ready-phone-dark', row);
+  await row.getByRole('button', { name: 'Give 10 days to Rhea Anand' }).click();
+  await see(page.getByText(/^10 days added for Rhea Anand\. New last day: /));
+  await expect(page.getByRole('group', { name: 'Rhea Anand: Rewarded' })).toContainText('Extended free by 10 days (reward)');
+  await openMember(page, 'Rhea Anand');
+  await expect(page.getByRole('main')).toContainText('Extended free by 10 days (reward)');
+});
+
+test('F662 the days given by themselves: 20 workouts in 60 days, 10 extra days, and nobody taps', async ({ page }) => {
+  test.setTimeout(120_000);
+  const server = await onlineGymWithMember(page);
+  await page.goto('./#/messages/offer');
+  await see(page.getByTestId('offer-sum'), { timeout: 15_000 });
+  await page.getByLabel('Workouts', { exact: true }).fill('20');
+  await page.getByLabel('Within (days of joining)', { exact: true }).fill('60');
+  await page.getByLabel('Reward (extra days)', { exact: true }).fill('10');
+  const byItself = page.getByRole('button', { name: 'MettleUp gives them when a member qualifies' });
+  await byItself.click();
+  await expect(byItself).toHaveAttribute('aria-pressed', 'true');
+  await see(page.getByText(/^When a member reaches the target, the days are added to their plan at once\./));
+  await shot(page, 'by-itself-phone', byItself);
+  await page.getByRole('button', { name: 'Start offer' }).click();
+  await see(page.getByText('Offer started. Members see it in the MettleUp app now.'));
+  expect(server.log.find((c) => c.fn === 'owner_save_offer').args.p_offer).toMatchObject({ workouts: 20, windowDays: 60, rewardDays: 10, autoGive: true });
+
+  // The 20th workout came: the server gave the days (supabase/tests/0234, part 5); the owner reads it, with no button to give.
+  const m = server.joinOffer(rosterIdOf(server, 'Asha Verma'), 20);
+  Object.assign(m, { givenAt: m.earnedAt, givenAuto: true, givenDays: 10, oldEnd: '2026-11-16', newEnd: '2026-11-26' });
+  await page.reload();
+  const row = page.getByRole('group', { name: 'Asha Verma: Rewarded' });
+  await see(row, { timeout: 15_000 });
+  await expect(row).toContainText('Extended free by 10 days (reward) · automatic · new last day 26 Nov 2026');
+  await expect(row.getByRole('button', { name: /^Give/ })).toHaveCount(0);
+  await shot(page, 'by-itself-given-phone', row);
+});
+
+test('F662 a server without 0234 refuses the bigger numbers in plain words, and nothing starts', async ({ page }) => {
+  const server = await onlineGymWithMember(page);
+  const base = server.answer.bind(server);
+  server.answer = (fn, args) => {
+    if (fn === 'owner_save_offer' && !args.p_offer.id && args.p_offer.rewardDays > 7) throw new Refusal('INVALID');
+    return base(fn, args);
+  };
+  await page.goto('./#/messages/offer');
+  await see(page.getByTestId('offer-sum'), { timeout: 15_000 });
+  await page.getByLabel('Reward (extra days)', { exact: true }).fill('10');
+  await page.getByRole('button', { name: 'Start offer' }).click();
+  await see(page.getByText('The server did not accept these numbers. Check them and try again.'));
+  await expect(page.getByRole('button', { name: 'Start offer' })).toBeEnabled();
+  expect(server.offers).toHaveLength(0);
 });
 
 test('J37b on a server with 0025: a group message goes only to the group, at a chosen time', async ({ page }) => {

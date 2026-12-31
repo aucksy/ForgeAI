@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import { DESK, addDeskPerson, addMember, bottomBar, expectFitsPhone, openApp, sheet, signIn, startDemo, startOnlineGym, toast } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const NUMBERS = ['Fees collected', 'Active members', 'New members', 'Renewal rate', 'Members lost', 'Visits per member'];
 
@@ -37,6 +38,7 @@ test('J-G1 owner: Your growth from Today and More; six numbers; Excel file; the 
   await startDemo(page);
 
   // From "Your numbers" on Today.
+  await openTodayRow(page, 'trends');
   const link = page.getByRole('region', { name: 'Your numbers' }).getByRole('link', { name: /^Your growth/ });
   await link.scrollIntoViewIfNeeded();
   await link.tap();
@@ -135,6 +137,7 @@ test('J-G3 front desk: no Your growth on Today or More, and its address is close
   await sheet(page, 'Sign out of this device?').getByRole('button', { name: 'Sign out' }).tap();
   await signIn(page, DESK.phone);
 
+  await openTodayRow(page, 'trends');
   await page.getByRole('region', { name: 'Your numbers' }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('link', { name: /^Your growth/ })).toHaveCount(0);
   await bottomBar(page).getByRole('link', { name: /^More/ }).tap();

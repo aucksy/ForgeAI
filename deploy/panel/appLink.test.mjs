@@ -216,6 +216,11 @@ test('R-1408 the card about MettleUp Plus follows the switch in HQ; no answer, a
   const JAN = Date.UTC(2027, 0, 10);
   assert.deepEqual(await plusCards(hq(json({ open: true })), JAN), { android: true, iphone: false, newYear: true });
   assert.equal((await plusCards(hq(json({ open: true })), Date.UTC(2027, 1, 1))).newYear, false, 'the label "New Year offer" ends');
+  // R-1409: the iPhone has its own places.
+  assert.deepEqual(await plusCards(hq(json({ open: false, iphone: true })), JAN), { android: false, iphone: true, newYear: true });
+  assert.deepEqual(await plusCards(hq(json({ open: true, iphone: true })), JAN), { android: true, iphone: true, newYear: true });
+  assert.equal((await plusCards(hq(json({ open: true, iphone: 'true' })), JAN)).iphone, false);
+  assert.equal((await plusCards(hq(json(null)), JAN)).android, false);
   const slow = (init) => new Promise((_, no) => init.signal.addEventListener('abort', () => no(new Error('slow'))));
   const alive = setInterval(() => {}, 100); // AbortSignal.timeout alone does not keep node running
   for (const env of [{}, hq(json({ open: false })), hq(json({ open: 'true' })), hq(json({ open: true }, 500)), hq(async () => new Response('<html>')), hq(async () => new Response(null, { status: 302 })), hq(slow)]) {

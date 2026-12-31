@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { useCan } from '../auth/AuthProvider';
-import { riskReason, riskReasonShort, hourLabel, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
+import { FEW_CHECKED_IN_BODY, fewAreCheckedIn, riskReason, riskReasonShort, hourLabel, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
 import { AGING_LABEL } from '../logic/collections';
 import { csvDocument, csvFilename, type CsvValue } from '../logic/csv';
 import { addDays, diffDays, formatDay, formatDayShort, isValidDateISO, relativeDay } from '../logic/dates';
@@ -343,11 +343,11 @@ function NumberTile({
 
 // ---------------------------------------------------------------- the Today section
 
-/** "Your numbers" on Today: the range picker and the tiles. */
-export function NumbersSection() {
+/** "Your numbers" on Today: the range picker and the tiles. `narrow` (F658): it stands in a narrow column of a wide screen. */
+export function NumbersSection({ narrow = false }: { narrow?: boolean } = {}) {
   const { snapshot, today } = useCrm();
   const seeTotals = useCan()('seeTotals');
-  const compact = useIsCompact();
+  const compact = useIsCompact() || narrow;
   const [range, setRangeState] = useState<NumbersRange>(savedRange);
   const setRange = (r: NumbersRange) => {
     setRangeState(r);
@@ -441,7 +441,7 @@ export function NumbersSection() {
   };
 
   return (
-    <section aria-labelledby="your-numbers" style={{ marginTop: space.xl }}>
+    <section aria-labelledby="your-numbers">
       <div
         style={{
           display: 'flex',
@@ -766,6 +766,7 @@ function pageSubtitle(id: NumberId): string {
 function ListEmpty({ id, registerUsed, on }: { id: NumberId; registerUsed: boolean; on: DateISO }) {
   const { snapshot } = useCrm();
   const quiet = useMemo(() => (id === 'stopped' ? justQuiet(snapshot.visits, on) : null), [id, snapshot.visits, on]);
+  const fewSeen = useMemo(() => id === 'stopped' && fewAreCheckedIn(snapshot.members, snapshot.memberships, snapshot.visits, on), [id, snapshot, on]);
   switch (id) {
     case 'renewals':
       return <EmptyState title="No plans end in these days" body="Nobody needs to renew in these days." />;
@@ -774,6 +775,8 @@ function ListEmpty({ id, registerUsed, on }: { id: NumberId; registerUsed: boole
     case 'stopped':
       return registerUsed && quiet ? (
         <EmptyState title={t(JUST_QUIET_TITLE)} body={t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })} />
+      ) : registerUsed && fewSeen ? (
+        <EmptyState title={t(JUST_QUIET_TITLE)} body={t(FEW_CHECKED_IN_BODY)} />
       ) : registerUsed ? (
         <EmptyState title="Nobody has stopped coming" body="Every member with a running plan is coming as usual, or is on a freeze." />
       ) : (

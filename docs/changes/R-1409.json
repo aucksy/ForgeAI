@@ -1,0 +1,26 @@
+{
+  "id": "R-1409",
+  "title": "MettleUp Plus for life: 200 places for Android and 200 for iPhone, and a place is free while the member has a gym plan (F652)",
+  "lane": "full",
+  "family": "who has MettleUp Plus for life, how many gifts there are, and every place that says it",
+  "findings": ["F652", "openspec/changes/plus-gift-two-pools"],
+  "approved_by": "Owner, 29 Dec 2026, 09:45:31 and 09:46:31 IST: \"separate pool for the first 200 users\", \"the spot for the Plus membership as part of the promotion gets free\". The live step needs his own yes.",
+  "status": "active",
+  "waits_for_him": "his yes for the live step (the limit of 400 has his \"A\", 29 Dec 2026, 22:44:18 IST)",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [],
+  "screens": ["HQ, System, card Plus for life", "Get the app (iPhone card)"],
+  "neighbour_screens": ["MettleUp Plus is yours", "Plan page", "Terms", "Privacy notice"],
+  "gates": {
+    "G0_family": {"done": true, "evidence": "openspec/changes/plus-gift-two-pools/design.md, Impact map"},
+    "G1_design": {"done": true, "evidence": "No new design: three text lines on the present HQ card; the page's iPhone card is built and pictured in R-1408"},
+    "G2_goldfish": {"done": true, "evidence": "openspec/changes/plus-gift-two-pools/review.md: fresh critic, 29 Dec 2026, BUILD AFTER REPAIRS; 15 finds, all repaired or named"},
+    "G3_tests_first": {"done": true, "evidence": "Part 1 (database): run 52571055951, 29 Dec 2026: the test ends in 0231 not there without the file and passes 69 checks with it; all database tests and the race test green. Part 2: HQ and page tests are in the same commit as the code."},
+    "G4_build": {"done": true, "evidence": "Branch build/plus-gift-two-pools: 0231 with its test and undo, HQ card with the limit, alerts for each phone type, page, terms, privacy. Quick check 52583586743 green, database tests with the live step, the undo and the step again 52585972578 green (29 Dec 2026)."},
+    "G5_review": {"done": true, "evidence": "openspec/changes/plus-gift-two-pools/review.md: a second reader of the file, the undo, HQ, page and papers (11 finds, all repaired or named); fresh eyes on the HQ card (11 finds, 9 repaired, 2 named with the reason). Pictures of runs 52577629242 and 52583586743 read.", "feel_findings": []},
+    "G6_proven": {"done": true, "evidence": "openspec/changes/plus-gift-two-pools/verify.md: a fresh agent checked all 74 scenarios on 31 Dec 2026 against commit 3036a9bb2: 72 PASS, 2 that only the live server can show (the name that a real iPhone sends; the legal pages with their live date), written there with what to look at. Whole run 52862353065 green: all database tests (0231 with 116 checks) and 1,333 browser tests. The live step while the offer runs, the undo and the step again: run 52801104633. The look file: run 52823643727. A slow count is found: run 52855023545."},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "escapes": []
+}

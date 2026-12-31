@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, expectNothingPastScreen, openApp, pickInTopBar, sell, startOnlineGym, themeByEvents } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, expectNothingPastScreen, openApp, pickInTopBar, sell, startOnlineGym, themeByEvents, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -112,6 +112,7 @@ async function sweep(page, words, widths, shotsAt) {
         const where = `${lang}, ${mode}, ${width}px`;
         // Today: the AI card with the ideas.
         await go(page, '/');
+        await openTodayRow(page, 'ai');
         const card = main.getByRole('region', { name: 'AI Assistant', exact: true });
         await expect(card).toBeVisible({ timeout: 15_000 });
         for (const w of words[lang]) await expect(card).toContainText(w);

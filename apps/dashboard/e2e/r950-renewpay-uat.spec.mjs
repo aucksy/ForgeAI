@@ -22,7 +22,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, Refusal, addMember, addPlan, expectFitsPhone, open, openApp, see, settle, startOnlineGym, wait } from './support.mjs';
+import { NOW, Refusal, addMember, addPlan, expectFitsPhone, open, openApp, see, settle, startOnlineGym, wait, openRequests } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -175,6 +175,7 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
       await page.setViewportSize({ width: size.width, height: size.height });
       await go(page, '/');
       await page.reload();
+      await openRequests(page, 'plan-request');
       const c = card(page);
       await expect(c).toContainText('Meera Iyer', { timeout: 15_000 });
       await expect(c).toContainText('Paid ₹1,500 online', { timeout: 15_000 });
@@ -205,6 +206,7 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
       // He pays the link at home after Approve: the next sweep (the page opening again) makes the receipt by itself.
       Object.assign(pay.renews[1], { status: 'paid', paidP: 150000, method: 'card', paymentId: 'pay_RENEW002', paidAt: '2026-10-17T05:00:00.000Z' });
       await page.reload();
+      await openRequests(page, 'plan-request');
       await expect(card(page)).toContainText('Kabir Shah', { timeout: 15_000 });
       // The top bar's Refresh sweeps again (R-561), once the gym's books are on the page.
       const refresh = page.getByTestId('panel-refresh').getByRole('button').first();
@@ -280,6 +282,7 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
       ]);
       await go(page, '/');
       await page.reload();
+      await openRequests(page, 'plan-request');
       const c = card(page);
       await expect(c).toContainText('Ananya Das', { timeout: 15_000 });
       // Started a UPI payment, not said paid yet: "Not paid"; the usual note.
@@ -294,6 +297,7 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
       await expect(c).toContainText(/Renewed by Ramesh Sharma: .+\. Collect the fee at the desk\./, { timeout: 15_000 });
       pay.renews[0].said = true;
       await page.reload();
+      await openRequests(page, 'plan-request');
       await expect(card(page)).toContainText('Said paid by UPI ₹1,500, check it', { timeout: 15_000 });
       await expect(card(page)).toContainText(/Renewed by Ramesh Sharma: .+\. Check your bank or UPI app\. If the money is there, tap Save payment\./);
       await expect(card(page)).not.toContainText('Collect the fee at the desk');
@@ -322,6 +326,7 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
       await expect(card(page).getByTestId('plan-requests-said-upi')).toHaveCount(0);
       // A reload (a second desk opening Today) offers nothing to save again; still one receipt.
       await page.reload();
+      await openRequests(page, 'plan-request');
       await expect(card(page)).toContainText('Ananya Das', { timeout: 15_000 });
       await expect(card(page).getByTestId('plan-requests-said-upi')).toHaveCount(0);
       expect(ananyaPaid()).toHaveLength(1);
@@ -368,6 +373,7 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
     ]);
     await go(page, '/');
     await page.reload();
+    await openRequests(page, 'plan-request');
     const c = card(page);
     await expect(c).toContainText('Neha Kapoor paid ₹1,500 online to renew Monthly, but the request was taken back or declined.', { timeout: 15_000 });
     // No plan with anything due yet: no Save, only Done (gave it back).
@@ -422,6 +428,7 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
     await expect(page.getByRole('main')).not.toContainText('Arav Gupta paid ₹2,000 online', { timeout: 15_000 });
     // A reload (a second desk opening Today): nothing to save again; still one receipt each.
     await page.reload();
+    await openRequests(page, 'plan-request');
     await expect(card(page)).toContainText('Arav Gupta', { timeout: 15_000 });
     if (await refresh.count()) await refresh.click();
     await page.waitForTimeout(1500);
