@@ -209,6 +209,42 @@ describe('what is no event', { timeout: 60_000 }, () => {
       expect(readFileSync(resolve(__dirname, '../..', p), 'utf8')).not.toMatch(/phoneAfterWorkout|workoutSaved\(/);
     }
   });
+
+  it('an imported workout never goes, also not after an edit, and not after its day was moved; one of the app still goes', async () => {
+    const hevy = await import('@/tracker/services/hevyImport');
+    const d = new Date(Date.now() - 2 * DAY);
+    const day = `${d.getDate()} ${d.toLocaleString('en-US', { month: 'short' })} ${d.getFullYear()}`;
+    const rows = edgeRows().slice(1, 2).map((r) => ({ ...r, start: `${day}, 18:00`, end: `${day}, 19:00` }));
+    await hevy.runImport(hevy.parseHevyBase64(toB64(hevyCsv(rows))), { mode: 'merge' });
+    const [{ id }] = db.all<{ id: string }>('SELECT id FROM workout_sessions', []);
+    expect(db.count('workout_sessions')).toBe(1);
+    const { getSessionDetail } = await import('@/db/repos/workoutRepo');
+    const edit = async (move: boolean) => {
+      await aw.getState().startEditingSession((await getSessionDetail(id))!);
+      const card = aw.getState().exercises[0];
+      aw.getState().updateSet(card.key, card.sets[0].key, { reps: move ? 7 : 6 });
+      if (move) aw.getState().setEditDate(new Date(Date.now() - DAY).toISOString().slice(0, 10));
+      expect(await aw.getState().saveEdits()).toBe(id);
+      await settle(400);
+    };
+    await edit(false);
+    expect(waiting()).toEqual([]);
+    await edit(true);
+    // Also a start that is no whole second any more: the first one counts.
+    await db.runAsync('UPDATE workout_sessions SET started_at = started_at + 1 WHERE id = ?', [id]);
+    const { feedSync } = await import('@/shop/feed/feedSync');
+    await feedSync.workoutSaved(id);
+    expect(waiting()).toEqual([]);
+
+    const own = await finished();
+    await soon(() => expect(waiting()).toEqual([`put ${own}`]));
+    await aw.getState().startEditingSession((await getSessionDetail(own))!);
+    const card = aw.getState().exercises[0];
+    aw.getState().updateSet(card.key, card.sets[0].key, { reps: 9 });
+    feed.setState({ outbox: [] });
+    await aw.getState().saveEdits();
+    await soon(() => expect(waiting()).toEqual([`put ${own}`]));
+  });
 });
 
 describe('never in the way', { timeout: 60_000 }, () => {

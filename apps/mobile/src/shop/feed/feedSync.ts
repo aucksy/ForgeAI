@@ -1,6 +1,7 @@
 /** F153 Gym feed: the real wiring of feedSender.ts: this phone's workouts, the gym link, the terms and the server. */
 import { getDb } from '@/db';
 import { addDays, weekStartISO } from '@/lib/date';
+import { originalStarts } from '@/tracker/db/importKeys';
 
 import { beginGymJob } from '../gymJob';
 import { useGymShop } from '../gymStore';
@@ -10,6 +11,7 @@ import { termsPaused, under18Held } from '../termsReask';
 import { apiFeed, apiFeedLike, apiFeedOff, apiFeedOn, apiFeedSend } from './feedApi';
 import type { OwnHistory, OwnWorkout } from './feedOutbox';
 import { createFeedSender, type FeedOutcome } from './feedSender';
+import { useFeedStore } from './feedStore';
 import type { FeedWorkoutExercise } from './feedTypes';
 
 /** The gym of this phone, once its saved copy was read. */
@@ -29,12 +31,26 @@ export async function feedGym(): Promise<{ key: string; gymId: string } | null> 
   return link ? { key: link.memberKey, gymId: link.gymId } : null;
 }
 
+/**
+ * A workout from another app's file. No column says so: a file's times are whole seconds, and a start of this app never is
+ * (`liveStart`). An edit can move the start, so the first one counts.
+ */
+export async function isImported(id: string): Promise<boolean> {
+  const r = await getDb().getFirstAsync<{ started_at: number; source: string }>('SELECT started_at, source FROM workout_sessions WHERE id = ?', [id]);
+  if (!r) return false;
+  const first = (await originalStarts()).find((o) => o.id === id)?.startedAt ?? r.started_at;
+  return r.source === 'manual' && first % 1000 === 0;
+}
+
 async function saved(id: string): Promise<{ day: string; newest: boolean } | null> {
   const r = await getDb().getFirstAsync<{ date_iso: string; source: string; newest: number }>(
     'SELECT date_iso, source, rowid = (SELECT MAX(rowid) FROM workout_sessions) AS newest FROM workout_sessions WHERE id = ?',
     [id],
   );
-  return r && r.source !== 'seed' ? { day: r.date_iso, newest: r.newest === 1 } : null;
+  if (!r || r.source === 'seed') return null;
+  // An imported one never goes. Should it have a post all the same, that post follows its edits.
+  if (!(id in useFeedStore.getState().posted) && (await isImported(id))) return null;
+  return { day: r.date_iso, newest: r.newest === 1 };
 }
 
 /** One workout as its own card in Profile shows it: the name, the time, the records (exported for its test). */
