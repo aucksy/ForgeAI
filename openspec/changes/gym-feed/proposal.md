@@ -79,6 +79,7 @@ that goes up can tell who is in the gym right now. The plan has an answer for bo
 - Switch on: each finished workout becomes a post by itself, and your name stands in the ranking. The ranking is one row on
   top of Feed ("Ranking: you are 1st of 5"). A tap opens the whole ranking. Gym mates see both at 10:00,
   15:00 or 22:00, never at the moment you train. Your own number goes up at once.
+- Your workouts of the past 30 days count in the ranking from the first day, so the list is not empty when people begin.
 - Each row of the ranking has its own place: 3rd, 4th, 5th. With equal workouts, more kg stands higher.
 - A tap on a name or photo opens that person's page, which looks like your own Profile. Gym mates can like a workout.
 - You can keep one workout to yourself, block a person, report a post, or turn it all off. Off = your posts and your name are gone at once.
@@ -294,7 +295,7 @@ not use the panel; a trainer's mark on a post; Hindi for the member app; the wat
 Lane: Full
 Chat: a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217 (main MettleUp chat, 28 Dec 2026)
 Source: new work
-Critic review: done 28 Dec 2026, 29 points, all answered in review.md; second review of the changed plan: see review.md, part of 31 Dec 2026
+Critic review: done 28 Dec 2026, 29 points, all answered in review.md; second review of the changed plan: done 31 Dec 2026, 16 points, all answered in review.md
 Preview: yes: it changes what a member sees and does in the app
 Yes to the plan: "Yes, all picks" (28 Dec 2026 11:05), to: build it as the one page says; every gym gets it; pay for the database at about 1,000 active members or 400 MB; only the day, new posts at 10:00, 15:00 and 22:00
 Pictures only: "I want to see exactly how it will look in the app" (28 Dec 2026 17:14:54, typed in chat d9120985-f3e5-4682-b7d8-0f0617e270ad): the code stays on a lab/ or try/ branch until his yes to the look; then an owner-yes line stands here with his words

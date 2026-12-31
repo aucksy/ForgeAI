@@ -1,7 +1,7 @@
 # Design: Gym feed (F153, F241, F670, F671)
 
 Changed on 31 Dec 2026 by the box at the top of proposal.md: the ranking stays and lives inside Feed, one switch serves both.
-Part 0 = own places in the present ranking (server only, can go live alone). Part 1 = server, panel, HQ. Part 2 = member app. Part 3 = the old parts end. Parts 1 to 3 = one release.
+Part 0 = own places in the present ranking (server only, can go live alone). Part 0B = the tabs stay in place (app only, can land alone, D2.7). Part 1 = server, panel, HQ. Part 2 = member app. Part 3 = the old parts end. Parts 1 to 3 = one release.
 "Switch" = the one switch "Share my workouts with gym mates". "Ranking pack" = `hasFeature(link, 'challenge')`, the rule of today (`leaderboardSync.ts`).
 Paths starting with `src/` are under apps/mobile. "IST day" = the date in Asia/Kolkata. "Reader" = the member who asks.
 
@@ -537,6 +537,7 @@ on the watch goes through `phoneAfterWorkout`, so the phone makes the post.
 - The row's own space below (`space.lg`) is a part of the page, not of the stuck row.
 - **A tap on another tab** starts that tab at its top: with the head hidden the page stands so that the stuck row is the first thing and the tab's first card is right under it; with the head visible nothing moves. Each tab is a page of its own (`key` = the tab) that starts with this `contentOffset`. A tap on the open tab does nothing, as today.
 - "Renew my plan" (`renewRequest`) and pull to refresh work on the same `ScrollView` as today. The keyboard room (`useTypingRoom`) has its own `onScroll`: one handler calls both. It gets `topCover` = the height of the row, so that a field does not come to rest behind the stuck row.
+**It can land alone (MAIN, 31 Dec 2026).** Everything but the line "Feed" works on the page of today with its tabs of today ("My gym", "Ranking", "Shop"): `useStickyTabs`, `GymTabsRow.tsx`, `ScreenGround` and `ShopScreen.tsx`. It lands alone only if the feed is not ready for the next app version; MAIN says when. Then the feed's branch joins it and adds only its own list.
 Not changed: the exercise page and the two lists of the ranking; their rows of tabs do not get stuck.
 Proof: test `gymTabsStay` (renders both lists with a long page: the row's index is in `stickyHeaderIndices`, the first child is a `View` also without a logo) and pictures of each tab with the page at its end, on Android and on iPhone.
 
