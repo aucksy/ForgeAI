@@ -1,9 +1,10 @@
--- 0226 F153 (28 Dec 2026): the Gym feed. Members of 18 or older who share see each other's workouts.
--- Plan: openspec/changes/gym-feed (design.md, D1.1 to D1.9 and D3.1).
+-- 0239 F153 (31 Dec 2026): the Gym feed with its ranking. Members of 18 or older who share see each other's workouts and numbers.
+-- Plan: openspec/changes/gym-feed (design.md, D1.1 to D1.11).
 -- NOT APPLIED LIVE. The live apply waits for the owner's yes naming this file (a live database change).
 -- SQL Editor -> paste this file -> Run, at a quiet hour (it waits at most 3 seconds for the lock, then stops and nothing is
--- changed). Safe to run twice. Needs 0189, 0191, 0202, 0205, 0207 and 0223: it stops with NEEDS_<number> when one is missing.
--- Test: supabase/tests/0226_gym_feed.sql, and scripts/ci/gym_feed_undo.sh (this file, its undo, this file again).
+-- changed). Safe to run twice. Needs 0189, 0191, 0202, 0205, 0207, 0223, 0225 and 0238: it stops with NEEDS_<number> when one is missing.
+-- NEVER run 0238 again after this file: it would put its own _board_order back. If somebody did: run this file again.
+-- Test: supabase/tests/0239_gym_feed.sql, and scripts/ci/gym_feed_undo.sh (this file, its undo, this file again).
 --
 -- WHAT:
 --   1. Seven tables. No app and no browser reads them; only the functions of this file do.
@@ -14,12 +15,14 @@
 --      neither the id, nor the order, nor the moment tells the hour of a workout.
 --   5. The app's calls: member_feed, member_feed_on, member_feed_off, member_feed_me, member_feed_send, member_feed_person.
 --      A dead key, a member who left and a made-up key get the same BAD_KEY. Also member_feed_like, member_feed_report,
---      member_feed_block, member_feed_unblock, member_challenge and member_challenge_days.
+--      member_feed_block and member_feed_unblock.
 --   6. The panel's calls (owner_feed, owner_feed_post, owner_feed_report, owner_feed_stop, owner_feed_switch) and HQ's
 --      (hq_feed_reports, hq_feed_photo, hq_feed_decide, service_role only).
--- FOUR OLDER FUNCTIONS CHANGE by one exact swap each, on the text in the database; when the old piece is not there exactly
+--   7. The ranking (member_ranking) has only people who share. The numbers of others are counted from the posts that show by
+--      now, so a number never goes up while somebody is in the gym. The old list of old apps counts these people the same way.
+-- FIVE OLDER FUNCTIONS CHANGE by one exact swap each, on the text in the database; when the old piece is not there exactly
 --   once, the file stops and nothing is changed: gym_member_under18_delete (newest text: 0167), member_account_delete (0183),
---   _try_out_used (0202), _alert_visible (0127). Two kind checks get one kind more: gym_alerts 'feed_report', member_push_notes 'feed_like'.
+--   _try_out_used (0202), _alert_visible (0127), _board_order (0238). Two kind checks get one kind more: gym_alerts 'feed_report', member_push_notes 'feed_like'.
 -- SWITCH FOR ALL GYMS, one line:
 --   create or replace function public._feed_live() returns boolean language sql stable set search_path = public as 'select false';
 -- UNDO: the block at the end of this file. It deletes every post.
@@ -39,6 +42,8 @@ begin
   end if;
   if to_regclass('public.crm_records_member_plans') is null then raise exception 'NEEDS_0207'; end if;
   if to_regprocedure('public._challenge_value(public.gym_challenges,uuid)') is null then raise exception 'NEEDS_0223'; end if;
+  if to_regprocedure('public._board_for(public.gym_members,jsonb)') is null then raise exception 'NEEDS_0225'; end if;
+  if to_regprocedure('public._board_order(uuid,text,boolean,uuid)') is null then raise exception 'NEEDS_0238'; end if;
 end $need$;
 
 -- A desk save takes crm_records before gyms, so this file does too (the way of 0196).
@@ -74,14 +79,17 @@ create table if not exists public.gym_feed_people (
   hidden_at     timestamptz,
   on_at         timestamptz not null default now(),
   terms_version text not null check (char_length(terms_version) between 1 and 40),
-  line          text check (char_length(line) between 1 and 160),
+  line          text check (char_length(line) between 1 and 150),
   photo         bytea check (octet_length(photo) <= 12288 and substring(photo from 1 for 3) = '\xffd8ff'::bytea),
   photo_v       int not null default 0,
   likes_push    boolean not null default true,
   likes_seen_at timestamptz not null default now(),
   notice        jsonb check (octet_length(notice::text) <= 1000),
   asked_from    timestamptz,
-  asked_n       int not null default 0
+  asked_n       int not null default 0,
+  base          text check (octet_length(base) between 1 and 600),   -- days with a workout that has no post; never in an answer
+  sum           text check (octet_length(sum) between 1 and 500),    -- the numbers of the Profile that gym mates may know now
+  sum_at        timestamptz
 );
 create index if not exists gym_feed_people_roster on public.gym_feed_people (gym_id, roster_id);
 
@@ -99,6 +107,7 @@ create table if not exists public.gym_feed_posts (
   name         text not null default '' check (char_length(name) <= 60),
   muscles      text not null default '' check (char_length(muscles) <= 120),
   body         text not null default '' check (octet_length(body) <= 6000),
+  sum          text check (octet_length(sum) between 1 and 500),   -- the numbers of the Profile that become true when this post shows
   made_at      timestamptz not null default now(),      -- never in an answer
   show_at      timestamptz not null,                    -- only in an answer to the one who posted
   kept_at      timestamptz,
@@ -107,10 +116,12 @@ create table if not exists public.gym_feed_posts (
   removed_by   text check (removed_by in ('gym', 'hq')),
   removed_name text check (char_length(removed_name) <= 40),
   unique (member_id, workout_id),
-  check (kept_at is null or (name = '' and muscles = '' and body = ''))
+  check (kept_at is null or (name = '' and muscles = '' and body = '' and sum is null))
 );
 create index if not exists gym_feed_posts_page on public.gym_feed_posts (gym_id, day desc, post_id desc)
   where kept_at is null and removed_at is null and hidden_at is null;
+-- For the numbers of a person: also hidden and removed ones.
+create index if not exists gym_feed_posts_days on public.gym_feed_posts (member_id, day) where kept_at is null;
 -- For the panel, the nightly clean-up and the size of a try-out gym: also hidden and removed ones.
 create index if not exists gym_feed_posts_gym on public.gym_feed_posts (gym_id, day desc, post_id desc);
 create index if not exists gym_feed_posts_removed on public.gym_feed_posts (gym_id, removed_at) where removed_at is not null;
@@ -343,6 +354,17 @@ begin
   return f;
 end $$;
 
+-- THE RULE, the person's part: who is in the feed of these gyms now, whoever asks. Nobody when the feed is off for all gyms.
+create or replace function public._feed_open(p_gyms uuid[]) returns setof public.gym_feed_people
+  language sql stable security definer set search_path = public as $$
+  select p.* from public.gym_feed_people p
+   where public._feed_live()
+     and p.gym_id = any (p_gyms)
+     and p.on_list and not p.stopped and not p.minor and p.hidden_at is null
+     and p.starts_on <= public._feed_today() and p.ends_on >= public._feed_today() - 15
+     and not exists (select 1 from public.gym_feed_gyms g where g.gym_id = p.gym_id)
+$$;
+
 -- THE RULE: whom this reader sees. Every read and every call that names a person or a post goes through it. Never the reader.
 create or replace function public._feed_sees(p_me public.gym_feed_people) returns setof public.gym_feed_people
   language sql stable security definer set search_path = public as $$
@@ -353,13 +375,8 @@ create or replace function public._feed_sees(p_me public.gym_feed_people) return
     select b.by_gym, b.by_roster, b.by_phone from public.gym_feed_blocks b
      where (b.of_gym = p_me.gym_id and b.of_roster = p_me.roster_id) or b.of_phone = p_me.phone
   )
-  select p.* from public.gym_feed_people p
-   where public._feed_live()
-     and p.gym_id = any (public._branch_ids(p_me.gym_id))
-     and p.member_id <> p_me.member_id
-     and p.on_list and not p.stopped and not p.minor and p.hidden_at is null
-     and p.starts_on <= public._feed_today() and p.ends_on >= public._feed_today() - 15
-     and not exists (select 1 from public.gym_feed_gyms g where g.gym_id = p.gym_id)
+  select p.* from public._feed_open(public._branch_ids(p_me.gym_id)) p
+   where p.member_id <> p_me.member_id
      and not exists (select 1 from blocked b where (b.g = p.gym_id and b.r = p.roster_id) or b.ph = p.phone)
 $$;
 
@@ -642,8 +659,45 @@ begin
   if jsonb_typeof(p) <> 'string' then raise exception 'LINE'; end if;
   t := btrim(regexp_replace(p #>> '{}', '[[:cntrl:][:space:]]+', ' ', 'g'));
   if t = '' then return null; end if;
-  if char_length(t) > 160 or not public._feed_word_ok(t) then raise exception 'LINE'; end if;
+  if char_length(t) > 150 or not public._feed_word_ok(t) then raise exception 'LINE'; end if;
   return t;
+end $$;
+
+-- The numbers of a Profile, as the phone worked them out (design D1.10). Null = the text breaks its rule.
+create or replace function public._feed_sum(p jsonb) returns text
+  language plpgsql immutable set search_path = public as $$
+declare t text;
+begin
+  if jsonb_typeof(p) is distinct from 'string' then return null; end if;
+  t := p #>> '{}';
+  if octet_length(t) > 500 or t !~ '^[0-9]{1,6},[0-9]{1,4},[0-9]{1,6};[0-9]{4}-[0-9]{2}-[0-9]{2}(;[0-9]{1,3},[0-9]{1,5},[0-9]{1,7},[0-9]{1,6}){1,14}$'
+     or public._iso_day(split_part(t, ';', 2)) is null then return null; end if;
+  return t;
+end $$;
+
+-- The days with workouts that have no post (design D1.11). '' = no such day; null = the text breaks its rule.
+create or replace function public._feed_base(p jsonb) returns text
+  language plpgsql immutable set search_path = public as $$
+declare t text;
+begin
+  if jsonb_typeof(p) is distinct from 'string' then return null; end if;
+  t := p #>> '{}';
+  if t = '' then return t; end if;
+  if octet_length(t) > 600 or t !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2},[1-3],[0-9]{1,5}(;[0-9]{4}-[0-9]{2}-[0-9]{2},[1-3],[0-9]{1,5}){0,29}$'
+     or exists (select 1 from unnest(string_to_array(t, ';')) x where public._iso_day(split_part(x, ',', 1)) is null) then return null; end if;
+  return t;
+end $$;
+
+-- Both on the person. A text that breaks its rule changes nothing: the old good one stays.
+create or replace function public._feed_save_numbers(p_member uuid, p_sum jsonb, p_base jsonb) returns void
+  language plpgsql security definer set search_path = public as $$
+declare s text := public._feed_sum(p_sum); b text := public._feed_base(p_base);
+begin
+  if s is null and b is null then return; end if;
+  update public.gym_feed_people p
+     set sum = coalesce(s, p.sum), sum_at = case when s is null then p.sum_at else now() end,
+         base = case when b is null then p.base else nullif(b, '') end
+   where p.member_id = p_member;
 end $$;
 
 create or replace function public.member_feed_on(p_key text, p_me jsonb) returns jsonb
@@ -676,6 +730,7 @@ begin
       if i = 3 then raise; end if;   -- two equal random ids
     end;
   end loop;
+  perform public._feed_save_numbers(m.member_id, p_me->'sum', p_me->'base');
   select * into f from public.gym_feed_people where member_id = m.member_id;
   if jsonb_typeof(p_me->'post') = 'object' then
     it := public._feed_item(p_me->'post');
@@ -764,18 +819,27 @@ begin
     if octet_length(body_) > 6000 then return empty_; end if;
   end if;
   o.body := body_;
+  o.sum := public._feed_sum(p->'sum');   -- a broken one: the post is saved without it
   o.workout_id := p->>'id';
   return o;
 end $$;
 
--- Writes or changes one post; the answer is [result, post, v]. p_first: the workout of the preview.
+-- A time of the own post in India, as the phone reads it. Only for the one who posted.
+create or replace function public._feed_clock(p timestamptz) returns text
+  language sql stable set search_path = public as $$ select to_char(p at time zone 'Asia/Kolkata', 'YYYY-MM-DD"T"HH24:MI') $$;
+
+-- The clock of the server, in each answer. The phone keeps the difference to its own clock.
+create or replace function public._feed_now() returns text
+  language sql stable set search_path = public as $$ select to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') $$;
+
+-- Writes or changes one post; the answer is [result, post, v, show_at]. p_first: the workout of the preview.
 create or replace function public._feed_put(p_me public.gym_feed_people, p_it public.gym_feed_posts, p_first boolean, p_only_edit boolean default false)
   returns jsonb language plpgsql security definer set search_path = public as $$
 declare r public.gym_feed_posts; today date := public._feed_today();
 begin
   select * into r from public.gym_feed_posts where member_id = p_me.member_id and workout_id = p_it.workout_id for update;
   if r.post_id is not null then
-    if r.kept_at is not null then return jsonb_build_array('kept', r.post_id, r.v); end if;
+    if r.kept_at is not null then return jsonb_build_array('kept', r.post_id, r.v, null); end if;
     -- The day, the time and the likes stay. The same text again changes nothing.
     if (r.name, r.minutes, r.kg, r.records, r.muscles, r.body)
        is distinct from (p_it.name, p_it.minutes, p_it.kg, p_it.records, p_it.muscles, p_it.body) then
@@ -783,29 +847,33 @@ begin
          set v = q.v + 1, name = p_it.name, minutes = p_it.minutes, kg = p_it.kg, records = p_it.records, muscles = p_it.muscles, body = p_it.body
        where q.post_id = r.post_id returning * into r;
     end if;
-    return jsonb_build_array('ok', r.post_id, r.v);
+    -- The numbers of a post that waits. They are not a new version: no gym mate gets them with the post.
+    if p_it.sum is not null and r.show_at > now() and r.sum is distinct from p_it.sum then
+      update public.gym_feed_posts set sum = p_it.sum where post_id = r.post_id;
+    end if;
+    return jsonb_build_array('ok', r.post_id, r.v, public._feed_clock(r.show_at));
   end if;
-  if p_only_edit then return jsonb_build_array('none', null, null); end if;
-  if p_it.day > today then return jsonb_build_array('refused', null, null); end if;
+  if p_only_edit then return jsonb_build_array('none', null, null, null); end if;
+  if p_it.day > today then return jsonb_build_array('refused', null, null, null); end if;
   if p_it.day < today - 7 or (not p_first and p_it.day < (p_me.on_at at time zone 'Asia/Kolkata')::date) then
-    return jsonb_build_array('old', null, null);
+    return jsonb_build_array('old', null, null, null);
   end if;
   if (select count(*) from public.gym_feed_posts q where q.member_id = p_me.member_id and q.day = p_it.day and q.kept_at is null) >= 3
      or (select count(*) from public.gym_feed_posts q where q.member_id = p_me.member_id and q.made_at > now() - interval '24 hours') >= 10 then
-    return jsonb_build_array('many', null, null);
+    return jsonb_build_array('many', null, null, null);
   end if;
   for i in 1 .. 3 loop
     begin
-      insert into public.gym_feed_posts(gym_id, member_id, workout_id, day, minutes, kg, records, name, muscles, body, show_at)
+      insert into public.gym_feed_posts(gym_id, member_id, workout_id, day, minutes, kg, records, name, muscles, body, sum, show_at)
         values (p_me.gym_id, p_me.member_id, p_it.workout_id, p_it.day, p_it.minutes, p_it.kg, p_it.records, p_it.name, p_it.muscles,
-                p_it.body, public._feed_show_at(now()))
+                p_it.body, p_it.sum, public._feed_show_at(now()))
         returning * into r;
       exit;
     exception when unique_violation then
       if i = 3 then raise; end if;   -- two equal random ids
     end;
   end loop;
-  return jsonb_build_array('ok', r.post_id, r.v);
+  return jsonb_build_array('ok', r.post_id, r.v, public._feed_clock(r.show_at));
 end $$;
 
 -- "Hide from the Gym feed": the row stays empty, so no edit and no second phone brings the workout back.
@@ -813,20 +881,20 @@ create or replace function public._feed_keep(p_me public.gym_feed_people, p_work
   language plpgsql security definer set search_path = public as $$
 declare r public.gym_feed_posts;
 begin
-  update public.gym_feed_posts q set kept_at = coalesce(q.kept_at, now()), name = '', muscles = '', body = '', minutes = 0, kg = 0, records = 0,
+  update public.gym_feed_posts q set kept_at = coalesce(q.kept_at, now()), name = '', muscles = '', body = '', sum = null, minutes = 0, kg = 0, records = 0,
          v = q.v + case when q.kept_at is null then 1 else 0 end
    where q.member_id = p_me.member_id and q.workout_id = p_workout returning * into r;
   if r.post_id is not null then
     delete from public.gym_feed_likes where post_id = r.post_id;
-    return jsonb_build_array('ok', r.post_id, r.v);
+    return jsonb_build_array('ok', r.post_id, r.v, null);
   end if;
   if (select count(*) from public.gym_feed_posts q where q.member_id = p_me.member_id and q.made_at > now() - interval '24 hours') >= 40 then
-    return jsonb_build_array('many', null, null);
+    return jsonb_build_array('many', null, null, null);
   end if;
   insert into public.gym_feed_posts(gym_id, member_id, workout_id, day, show_at, kept_at)
     values (p_me.gym_id, p_me.member_id, p_workout, least(coalesce(p_day, public._feed_today()), public._feed_today()), public._feed_show_at(now()), now())
     returning * into r;
-  return jsonb_build_array('ok', r.post_id, r.v);
+  return jsonb_build_array('ok', r.post_id, r.v, null);
 end $$;
 
 -- "Show in the Gym feed": the text comes again, the time starts again, the day stays.
@@ -835,66 +903,95 @@ create or replace function public._feed_show(p_me public.gym_feed_people, p_it p
 declare r public.gym_feed_posts;
 begin
   select * into r from public.gym_feed_posts where member_id = p_me.member_id and workout_id = p_it.workout_id for update;
-  if r.post_id is null then return jsonb_build_array('none', null, null); end if;
-  if r.kept_at is null then return jsonb_build_array('ok', r.post_id, r.v); end if;
+  if r.post_id is null then return jsonb_build_array('none', null, null, null); end if;
+  if r.kept_at is null then return jsonb_build_array('ok', r.post_id, r.v, public._feed_clock(r.show_at)); end if;
   -- A workout that never could be posted (older than the 7 days when it was hidden) does not come in by this way.
-  if r.day < (r.made_at at time zone 'Asia/Kolkata')::date - 7 then return jsonb_build_array('old', null, null); end if;
+  if r.day < (r.made_at at time zone 'Asia/Kolkata')::date - 7 then return jsonb_build_array('old', null, null, null); end if;
   if (select count(*) from public.gym_feed_posts q where q.member_id = p_me.member_id and q.day = r.day and q.kept_at is null) >= 3 then
-    return jsonb_build_array('many', null, null);
+    return jsonb_build_array('many', null, null, null);
   end if;
   update public.gym_feed_posts q
      set kept_at = null, v = q.v + 1, show_at = public._feed_show_at(now()), name = p_it.name, minutes = p_it.minutes, kg = p_it.kg,
-         records = p_it.records, muscles = p_it.muscles, body = p_it.body
+         records = p_it.records, muscles = p_it.muscles, body = p_it.body, sum = p_it.sum
    where q.post_id = r.post_id returning * into r;
-  return jsonb_build_array('ok', r.post_id, r.v);
+  return jsonb_build_array('ok', r.post_id, r.v, public._feed_clock(r.show_at));
 end $$;
 
--- {done: [[id, result, post, v]]}. When the feed is closed, drop and keep are done all the same. The others get CLOSED; when
--- they stand in one call with a drop or keep, they have no line in "done", so the phone keeps them.
-create or replace function public.member_feed_send(p_key text, p_items jsonb) returns jsonb
+-- Whose numbers count now (design D1.10): the newest text whose time has come. The person's text from its save, a post's text
+-- from the moment the post shows, also when the gym removed the post. Equal times: a post before the person's text.
+-- post_id null = the person's text.
+create or replace function public._feed_sum_now(p_member uuid) returns table(post_id bigint, sum text)
+  language sql stable security definer set search_path = public as $$
+  select x.post_id, x.sum
+    from (select null::bigint as post_id, p.sum, p.sum_at as at, 0 as of_post, null::timestamptz as made_at
+            from public.gym_feed_people p where p.member_id = p_member and p.sum is not null
+          union all
+          select q.post_id, q.sum, q.show_at, 1, q.made_at
+            from public.gym_feed_posts q where q.member_id = p_member and q.kept_at is null and q.sum is not null and q.show_at <= now()) x
+   order by x.at desc, x.of_post desc, x.made_at desc nulls last, x.post_id desc nulls last
+   limit 1
+$$;
+
+-- {items: [0 to 10], sum, base} gives {done: [[id, result, post, v, show_at]], now}. When the feed is closed, drop and keep are
+-- done all the same. The others get CLOSED; when they stand in one call with a drop or keep, they have no line in "done", so
+-- the phone keeps them. sum and base are saved for everybody who has a people row.
+create or replace function public.member_feed_send(p_key text, p_send jsonb) returns jsonb
   language plpgsql security definer set search_path = public as $$
-declare m public.gym_members; f public.gym_feed_people; st text; e jsonb; op text; wid text; it public.gym_feed_posts; res jsonb; done jsonb := '[]'; n int;
+declare m public.gym_members; f public.gym_feed_people; st text; items jsonb; e jsonb; op text; wid text; it public.gym_feed_posts; res jsonb; done jsonb := '[]'; n int; best bigint;
 begin
   m := public._feed_member(p_key);
-  if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'INVALID'; end if;
-  if jsonb_array_length(p_items) not between 1 and 10
-     or exists (select 1 from jsonb_array_elements(p_items) x
+  if jsonb_typeof(p_send) is distinct from 'object' then raise exception 'INVALID'; end if;
+  items := coalesce(nullif(p_send->'items', 'null'), '[]');
+  if jsonb_typeof(items) <> 'array' then raise exception 'INVALID'; end if;
+  if jsonb_array_length(items) > 10
+     or exists (select 1 from jsonb_array_elements(items) x
                  where jsonb_typeof(x) <> 'object' or coalesce(x->>'op', '') not in ('put', 'edit', 'drop', 'keep', 'show')) then
     raise exception 'INVALID';
   end if;
   st := public._feed_state(m);
-  if st <> 'on' and not exists (select 1 from jsonb_array_elements(p_items) x where x->>'op' in ('drop', 'keep')) then
+  if st <> 'on' and items <> '[]' and not exists (select 1 from jsonb_array_elements(items) x where x->>'op' in ('drop', 'keep')) then
     raise exception 'CLOSED';
   end if;
   -- One phone after the other; gym_members first, as the join-up of two installs does.
   perform 1 from public.gym_members where member_id = m.member_id for key share;
   select * into f from public.gym_feed_people where member_id = m.member_id for update;
-  for e in select value from jsonb_array_elements(p_items) loop
+  if f.member_id is null and items = '[]' then raise exception 'CLOSED'; end if;   -- nobody whose numbers these could be
+  for e in select value from jsonb_array_elements(items) loop
     op := e->>'op'; wid := e->>'id';
     continue when st <> 'on' and op not in ('drop', 'keep');
     if coalesce(wid, '') !~ '^[A-Za-z0-9_-]{1,64}$' then
-      res := jsonb_build_array('refused', null, null);
+      res := jsonb_build_array('refused', null, null, null);
     elsif op = 'drop' then
       delete from public.gym_feed_posts where member_id = m.member_id and workout_id = wid;
       get diagnostics n = row_count;
-      res := jsonb_build_array(case when n > 0 then 'ok' else 'none' end, null, null);
+      res := jsonb_build_array(case when n > 0 then 'ok' else 'none' end, null, null, null);
     elsif op = 'keep' then
       -- Who does not share has nothing to keep away.
-      res := case when f.member_id is null then jsonb_build_array('none', null, null)
+      res := case when f.member_id is null then jsonb_build_array('none', null, null, null)
                   else public._feed_keep(f, wid, public._iso_day(e->>'day')) end;
     else
       it := public._feed_item(e);
-      res := case when it.workout_id is null then jsonb_build_array('refused', null, null)
+      res := case when it.workout_id is null then jsonb_build_array('refused', null, null, null)
                   when op = 'show' then public._feed_show(f, it)
                   else public._feed_put(f, it, false, op = 'edit') end;
     end if;
     done := done || jsonb_build_array(jsonb_build_array(left(wid, 64)) || res);
   end loop;
-  return jsonb_build_object('done', done);
+  if f.member_id is not null then
+    perform public._feed_save_numbers(m.member_id, p_send->'sum', p_send->'base');
+    if st = 'on' then
+      -- Texts of shown posts that are not the answer any more can never be it again.
+      select x.post_id into best from public._feed_sum_now(m.member_id) x;
+      update public.gym_feed_posts q set sum = null
+       where q.member_id = m.member_id and q.kept_at is null and q.sum is not null and q.show_at <= now() and q.post_id is distinct from best;
+    end if;
+  end if;
+  return jsonb_build_object('done', done, 'now', public._feed_now());
 end $$;
 
 -- ================================================================== [1.6] reading
--- What the phone says it holds: {before: [day, id], posts: [[id, v]] up to 40, faces: [[person, v]] up to 200}.
+-- What the phone says it holds: {before: [day, id], posts: [[id, v]] up to 40, faces: [[person, v]] up to 200}, and what it
+-- asks: own: {w, kg}, the own numbers of the past 30 days (used for this answer only, never saved), mine: true.
 create or replace function public._feed_ask_ok(p_ask jsonb) returns void
   language plpgsql immutable set search_path = public as $$
 declare k text; x jsonb;
@@ -915,7 +1012,75 @@ begin
      and (jsonb_typeof(x) <> 'array' or public._iso_day(x->>0) is null or coalesce(x->>1, '') !~ '^[0-9]{1,16}$') then
     raise exception 'INVALID';
   end if;
+  if coalesce(jsonb_typeof(p_ask->'mine'), 'null') not in ('null', 'boolean') then raise exception 'INVALID'; end if;
+  x := p_ask->'own';
+  if x is not null and jsonb_typeof(x) <> 'null' then
+    if jsonb_typeof(x) <> 'object' or coalesce(jsonb_typeof(x->'w'), '') <> 'number' or coalesce(jsonb_typeof(x->'kg'), '') <> 'number' then
+      raise exception 'INVALID';
+    end if;
+    if (x->>'w')::numeric not between 0 and 93 or (x->>'w')::numeric <> trunc((x->>'w')::numeric) or (x->>'kg')::numeric not between 0 and 1860000 then
+      raise exception 'INVALID';
+    end if;
+  end if;
 end $$;
+
+-- ------------------------------------------------------------------ [1.11] the numbers of the past 30 days, the ranking
+-- What others see (design D1.11): each post that shows by now, also one that the gym removed, and the days of "base" before
+-- today. Per day as the phone's boardDays: at most 3 workouts, kg rounded, a day over 60,000 kg left out.
+create or replace function public._feed_numbers(p_members uuid[]) returns table(member_id uuid, w int, kg int)
+  language sql stable security definer set search_path = public as $$
+  with part as (
+    select q.member_id, q.day, 1 as w, q.kg from public.gym_feed_posts q
+     where q.member_id = any (p_members) and q.kept_at is null and q.show_at <= now()
+       and q.day between public._feed_today() - 29 and public._feed_today()
+    union all
+    select b.member_id, b.day, b.w, b.kg
+      from (select p.member_id, split_part(x, ',', 1)::date as day, split_part(x, ',', 2)::int as w, split_part(x, ',', 3)::numeric as kg
+              from public.gym_feed_people p, unnest(string_to_array(p.base, ';')) x where p.member_id = any (p_members)) b
+     where b.day between public._feed_today() - 29 and public._feed_today() - 1
+  ), days as (
+    select a.member_id, least(sum(a.w), 3) as w, round(sum(a.kg)) as kg from part a group by a.member_id, a.day having sum(a.kg) <= 60000
+  )
+  select d.member_id, sum(d.w)::int, sum(d.kg)::int from days d group by d.member_id
+$$;
+
+-- One list, one place for each row: whom this reader sees, without those whom the owner hid from the leaderboard, and the reader
+-- with the own numbers of the phone. Equal: the other number, then who joined the gym first.
+create or replace function public._feed_ranking(p_me public.gym_feed_people, p_own jsonb, p_measure text)
+  returns table(member_id uuid, person_id bigint, value int, place bigint)
+  language sql stable security definer set search_path = public as $$
+  with s as materialized (
+    select x.member_id, x.person_id from public._feed_sees(p_me) x
+     where not exists (select 1 from public.gym_member_board b where b.member_id = x.member_id and b.gym_id = x.gym_id and b.hidden)
+  ), n as (
+    select s.member_id, s.person_id, c.w, c.kg from public._feed_numbers(array(select member_id from s)) c join s on s.member_id = c.member_id
+    union all
+    select p_me.member_id, p_me.person_id, (p_own->>'w')::numeric::int, round((p_own->>'kg')::numeric)::int where jsonb_typeof(p_own) = 'object'
+  ), v as (
+    select n.member_id, n.person_id, case when p_measure = 'kg' then n.kg else n.w end as value, case when p_measure = 'kg' then n.w else n.kg end as other from n
+  )
+  select v.member_id, v.person_id, v.value, row_number() over (order by v.value desc, v.other desc, m.joined_at, v.member_id)
+    from v join public.gym_members m on m.member_id = v.member_id
+   where v.value > 0
+$$;
+
+-- The people of the OLD list (0037's _board_rows, for old apps). Who shares counts there as in the new ranking, for everybody who
+-- asks: else the same number in both lists would give the name away and tell who trains right now. The owner's list (p_all) keeps
+-- the day totals of the save.
+create or replace function public._feed_board_rows(p_gym uuid, p_measure text, p_all boolean)
+  returns table(m_id uuid, m_name text, m_phone text, joined_at timestamptz, show_name boolean, hidden boolean, total numeric)
+  language sql stable security definer set search_path = public as $$
+  with s as materialized (select x.member_id from public._feed_open(array[p_gym]) x where not p_all)
+  select r.m_id, r.m_name, r.m_phone, r.joined_at, r.show_name, r.hidden, r.total from public._board_rows(p_gym, p_measure) r
+   where r.m_id not in (select member_id from s)
+  union all
+  select m.member_id, m.name, m.phone, m.joined_at, coalesce(b.show_name, false), coalesce(b.hidden, false),
+         (case when p_measure = 'kg' then n.kg else n.w end)::numeric
+    from public._feed_numbers(array(select member_id from s)) n
+    join public.gym_members m on m.member_id = n.member_id
+    left join public.gym_member_board b on b.gym_id = m.gym_id and b.member_id = m.member_id
+   where m.left_at is null and case when p_measure = 'kg' then n.kg else n.w end > 0
+$$;
 
 -- The posts that this reader may see now, as {list, posts, people, photos, morePhotos, more}. Text and photos only when the
 -- phone does not hold them. Only columns named here leave the server. p_only: the posts of one person.
@@ -927,9 +1092,9 @@ create or replace function public._feed_list(p_me public.gym_feed_people, p_ask 
   ), top as materialized (
     select * from page where rn <= 40
   ), sees as materialized (
-    select s.member_id, s.person_id, s.gym_id, s.name, s.on_at, s.photo, s.photo_v from public._feed_sees(p_me) s
+    select s.member_id, s.person_id, s.gym_id, s.name, s.photo, s.photo_v from public._feed_sees(p_me) s
     union all
-    select p_me.member_id, p_me.person_id, p_me.gym_id, p_me.name, p_me.on_at, p_me.photo, p_me.photo_v
+    select p_me.member_id, p_me.person_id, p_me.gym_id, p_me.name, p_me.photo, p_me.photo_v
   ), liked as materialized (
     -- Only likes of people whom the reader sees; the reader's own like stands first.
     select l.post_id, s.member_id, s.person_id,
@@ -957,14 +1122,13 @@ create or replace function public._feed_list(p_me public.gym_feed_people, p_ask 
     'posts', coalesce((select jsonb_agg(jsonb_build_object('id', t.post_id, 'p', s.person_id, 'v', t.v, 'day', to_char(t.day, 'YYYY-MM-DD'),
                                 'n', t.name, 'm', t.minutes, 'k', t.kg, 'r', t.records, 'u', t.muscles, 'b', t.body)
                                 || case when t.member_id = p_me.member_id and t.show_at > now()
-                                     then jsonb_build_object('w', to_char(t.show_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD"T"HH24:MI'))
+                                     then jsonb_build_object('w', public._feed_clock(t.show_at))
                                      else '{}' end order by t.rn)
                          from top t join sees s on s.member_id = t.member_id
                         where not exists (select 1 from jsonb_array_elements(coalesce(nullif(p_ask->'posts', 'null'), '[]')) h
                                            where (h->>0)::bigint = t.post_id and (h->>1)::int = t.v)), '[]'),
     'people', coalesce((select jsonb_agg(jsonb_build_array(s.person_id, s.name, public._feed_branch(s.gym_id),
-                                 case when s.photo is not null then s.photo_v end,
-                                 to_char(s.on_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD')) order by w.rk, s.person_id)
+                                 case when s.photo is not null then s.photo_v end) order by w.rk, s.person_id)
                           from shown w join sees s on s.member_id = w.member_id), '[]'),
     'photos', coalesce((select jsonb_agg(jsonb_build_array(f.person_id, f.photo_v, translate(encode(f.photo, 'base64'), chr(10), '')) order by f.n)
                           from faces f where f.n <= 20), '[]'),
@@ -972,22 +1136,26 @@ create or replace function public._feed_list(p_me public.gym_feed_people, p_ask 
     'more', exists (select 1 from page where rn > 40))
 $$;
 
+-- The answer of each state but 'on', the same for the feed and for the ranking: no name of another person, no number, no place.
+create or replace function public._feed_shut(m public.gym_members, p_state text) returns jsonb
+  language plpgsql stable security definer set search_path = public as $$
+declare f public.gym_feed_people; r jsonb := jsonb_build_object('state', p_state, 'gym', (select g.name from public.gyms g where g.gym_id = m.gym_id));
+begin
+  if p_state <> 'off' then return r; end if;
+  f := public._feed_person_now(m);
+  return r || jsonb_build_object('count', (select count(*) from public._feed_sees(f)), 'name', f.name, 'branch', public._feed_branch(m.gym_id));
+end $$;
+
 create or replace function public.member_feed(p_key text, p_ask jsonb default '{}') returns jsonb
   language plpgsql security definer set search_path = public as $$
-declare m public.gym_members; f public.gym_feed_people; st text; gname text; note jsonb; ask jsonb := coalesce(p_ask, '{}');
+declare m public.gym_members; f public.gym_feed_people; st text; note jsonb; ask jsonb := coalesce(p_ask, '{}'); r jsonb;
 begin
   m := public._feed_member(p_key);
   perform public._feed_ask_ok(ask);
   select * into f from public.gym_feed_people where member_id = m.member_id;
   if f.member_id is not null then perform public._feed_read_limit(f); end if;
   st := public._feed_state(m);
-  select g.name into gname from public.gyms g where g.gym_id = m.gym_id;
-  if st not in ('on', 'off') then return jsonb_build_object('state', st, 'gym', gname); end if;
-  if st = 'off' then
-    f := public._feed_person_now(m);
-    return jsonb_build_object('state', st, 'gym', gname, 'count', (select count(*) from public._feed_sees(f)),
-                              'name', f.name, 'branch', public._feed_branch(m.gym_id));
-  end if;
+  if st <> 'on' then return public._feed_shut(m, st); end if;
   select * into f from public.gym_feed_people where member_id = m.member_id for update;
   if f.member_id is null then raise exception 'CLOSED'; end if;   -- switched off on another phone at this moment
   note := f.notice;
@@ -997,11 +1165,26 @@ begin
     update public.gym_feed_people set likes_seen_at = now() where member_id = m.member_id;
     delete from public.member_push_notes where member_id = m.member_id and kind = 'feed_like' and done_at is null;
   end if;
-  return jsonb_build_object('state', st, 'gym', gname, 'me', public._feed_me(f),
+  r := jsonb_build_object('state', st, 'now', public._feed_now(), 'gym', (select g.name from public.gyms g where g.gym_id = m.gym_id), 'me', public._feed_me(f),
       'branches', cardinality(public._branch_ids(m.gym_id)),
       'count', 1 + (select count(*) from public._feed_sees(f)),
       'notice', coalesce(note, '[]'))
     || public._feed_list(f, ask, null);
+  if coalesce(jsonb_typeof(ask->'before'), 'null') = 'null' then
+    r := r || jsonb_build_object('rank', case when (ask->'own'->>'w')::numeric > 0 then
+      (select jsonb_build_array(x.place, x.n) from (select k.member_id, k.place, count(*) over () as n from public._feed_ranking(f, ask->'own', 'workouts') k) x
+        where x.member_id = f.member_id) end);
+  end if;
+  if ask->'mine' = 'true' then
+    -- The own workouts with a post in the past 30 days, and those that the member keeps private: a new phone asks once.
+    r := r || jsonb_build_object('mine', jsonb_build_object(
+      'posts', (select coalesce(jsonb_agg(q.workout_id order by q.day desc, q.workout_id), '[]') from public.gym_feed_posts q
+                 where q.member_id = f.member_id and q.kept_at is null and q.day > public._feed_today() - 30),
+      'kept', (select coalesce(jsonb_agg(x.workout_id order by x.kept_at desc, x.workout_id), '[]')
+                 from (select q.workout_id, q.kept_at from public.gym_feed_posts q where q.member_id = f.member_id and q.kept_at is not null
+                        order by q.kept_at desc, q.workout_id limit 300) x)));
+  end if;
+  return r;
 end $$;
 
 -- The profile of one gym mate, or of the caller. A person whom the caller does not see and an id that does not exist get the
@@ -1019,17 +1202,63 @@ begin
   select * into f from public.gym_feed_people where member_id = m.member_id;
   if f.person_id = p_person then o := f; else select * into o from public._feed_sees(f) s where s.person_id = p_person; end if;
   if o.member_id is null then return jsonb_build_object('state', 'closed'); end if;
-  r := jsonb_build_object('state', 'on',
+  r := jsonb_build_object('state', 'on', 'now', public._feed_now(),
       'person', jsonb_build_object('person', o.person_id, 'name', o.name, 'branch', public._feed_branch(o.gym_id),
-        'photoV', case when o.photo is not null then o.photo_v end, 'since', to_char(o.on_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD'),
-        'line', o.line))
+        'photoV', case when o.photo is not null then o.photo_v end, 'line', o.line))
     || public._feed_list(f, ask, o.member_id);
   if coalesce(jsonb_typeof(ask->'before'), 'null') = 'null' then
-    r := r || jsonb_build_object('weeks', coalesce((
-      select jsonb_agg(jsonb_build_array(to_char(q.day, 'YYYY-MM-DD'), q.minutes) order by q.day desc, q.post_id desc)
-        from public._feed_page(f, null, null, o.member_id, null) q where q.day > public._feed_today() - 84), '[]'));
+    -- The numbers of the Profile, and how many visible posts each month has, also those that are not in this answer.
+    r := r || jsonb_build_object('sum', (select x.sum from public._feed_sum_now(o.member_id) x), 'months', coalesce((
+      select jsonb_agg(jsonb_build_array(x.mon, x.n) order by x.mon desc)
+        from (select to_char(q.day, 'YYYY-MM') as mon, count(*) as n from public._feed_page(f, null, null, o.member_id, null) q group by 1) x), '[]'));
   end if;
   return r;
+end $$;
+
+-- One list of the ranking: the first 10, the own place, how many people are in it.
+create or replace function public._feed_rank_list(p_me public.gym_feed_people, p_own jsonb, p_measure text) returns jsonb
+  language sql stable security definer set search_path = public as $$
+  with r as materialized (select * from public._feed_ranking(p_me, p_own, p_measure))
+  select jsonb_build_object(
+    'top', coalesce((select jsonb_agg(jsonb_build_array(r.place, r.person_id, r.value) order by r.place) from r where r.place <= 10), '[]'),
+    'me', (select jsonb_build_array(r.place, r.value) from r where r.member_id = p_me.member_id),
+    'of', (select count(*) from r))
+$$;
+
+-- The page behind the ranking row: {own: {w, kg}, faces: [[person, v]]}. Only for a member who shares; it counts for the same
+-- 60 reads in 10 minutes. No answer has a day or a number of one day.
+create or replace function public.member_ranking(p_key text, p_ask jsonb default '{}') returns jsonb
+  language plpgsql security definer set search_path = public as $$
+declare m public.gym_members; f public.gym_feed_people; st text; ask jsonb := coalesce(p_ask, '{}'); ws jsonb; ks jsonb; who bigint[];
+begin
+  m := public._feed_member(p_key);
+  perform public._feed_ask_ok(ask);
+  select * into f from public.gym_feed_people where member_id = m.member_id;
+  if f.member_id is not null then perform public._feed_read_limit(f); end if;
+  st := public._feed_state(m);
+  if st <> 'on' then return public._feed_shut(m, st); end if;
+  select * into f from public.gym_feed_people where member_id = m.member_id;
+  if f.member_id is null then raise exception 'CLOSED'; end if;   -- switched off on another phone at this moment
+  ws := public._feed_rank_list(f, ask->'own', 'workouts');
+  ks := public._feed_rank_list(f, ask->'own', 'kg');
+  select array_agg(distinct (e->>1)::bigint) into who from jsonb_array_elements((ws->'top') || (ks->'top')) e;
+  return jsonb_build_object('state', st, 'now', public._feed_now(), 'gym', (select g.name from public.gyms g where g.gym_id = m.gym_id),
+      'count', 1 + (select count(*) from public._feed_sees(f)), 'person', f.person_id, 'workouts', ws, 'kg', ks)
+    || (with p as materialized (
+          select s.person_id, s.gym_id, s.name, s.photo, s.photo_v from public._feed_sees(f) s where s.person_id = any (who)
+          union all select f.person_id, f.gym_id, f.name, f.photo, f.photo_v where f.person_id = any (who)
+        ), c as materialized (
+          select p.person_id, p.photo, p.photo_v, row_number() over (order by p.person_id) as n from p
+           where p.photo is not null
+             and not exists (select 1 from jsonb_array_elements(coalesce(nullif(ask->'faces', 'null'), '[]')) h
+                              where (h->>0)::bigint = p.person_id and (h->>1)::int = p.photo_v)
+        )
+        select jsonb_build_object(
+          'people', coalesce((select jsonb_agg(jsonb_build_array(p.person_id, p.name, public._feed_branch(p.gym_id), case when p.photo is not null then p.photo_v end)
+                                order by p.person_id) from p), '[]'),
+          'photos', coalesce((select jsonb_agg(jsonb_build_array(c.person_id, c.photo_v, translate(encode(c.photo, 'base64'), chr(10), '')) order by c.n)
+                                from c where c.n <= 20), '[]'),
+          'morePhotos', exists (select 1 from c where c.n > 20)));
 end $$;
 
 -- ================================================================== [1.7] likes, and the pop-up about them
@@ -1041,7 +1270,7 @@ begin
                                  ('public.member_push_notes', 'plan_request', 'feed_like')) v(tbl, old_kind, new_kind) loop
     select count(*), max(x.conname::text), max(pg_get_constraintdef(x.oid)) into n, nm, def from pg_constraint x
      where x.conrelid = c.tbl::regclass and x.contype = 'c' and position(quote_literal(c.old_kind) in pg_get_constraintdef(x.oid)) > 0;
-    if n <> 1 then raise exception '0226: the kind check of % was found % times. Nothing was changed.', c.tbl, n; end if;
+    if n <> 1 then raise exception '0239: the kind check of % was found % times. Nothing was changed.', c.tbl, n; end if;
     continue when position(quote_literal(c.new_kind) in def) > 0;
     select array_agg(m[1]) into kinds from regexp_matches(def, '''([a-z_]+)''', 'g') m;
     execute format('alter table %s drop constraint %I', c.tbl, nm);
@@ -1629,72 +1858,44 @@ begin
   end loop;
 end $$;
 
--- FOUR OLDER FUNCTIONS CHANGE, each by one exact swap on its text in the database (the way of 0223): the newest texts are those of
--- 0167 (gym_member_under18_delete), 0183 (member_account_delete), 0202 (_try_out_used) and 0127 (_alert_visible).
+-- FIVE OLDER FUNCTIONS CHANGE, each by one exact swap on its text in the database (the way of 0223): the newest texts are those of
+-- 0167 (gym_member_under18_delete), 0183 (member_account_delete), 0202 (_try_out_used), 0127 (_alert_visible) and 0238 (_board_order).
 do $mig$
 declare r record; d text; n int;
 begin
   for r in select * from (values
     ('public.gym_member_under18_delete(text)', '_feed_under18',
 $a$  return jsonb_build_object('deleted', true);$a$,
-$b$  perform public._feed_under18(m);  -- 0226
+$b$  perform public._feed_under18(m);  -- 0239
   return jsonb_build_object('deleted', true);$b$),
     ('public.member_account_delete()', '_feed_account_gone',
 $a$  delete from public.member_items where member_id = uid;$a$,
 $b$  delete from public.member_items where member_id = uid;
-  perform public._feed_account_gone(uid);  -- 0226$b$),
+  perform public._feed_account_gone(uid);  -- 0239$b$),
     ('public._try_out_used(uuid, text)', 'gym_feed_posts',
 $a$         + coalesce((select sum(pg_column_size(w.exercises) + 200) from public.gym_mate_workouts w where w.gym_id = any(ids)), 0)$a$,
 $b$         + coalesce((select sum(pg_column_size(w.exercises) + 200) from public.gym_mate_workouts w where w.gym_id = any(ids)), 0)
-         + coalesce((select sum(pg_column_size(q.body) + 300) from public.gym_feed_posts q where q.gym_id = any(ids)), 0)  -- 0226
-         + coalesce((select sum(coalesce(octet_length(f.photo), 0) + 300) from public.gym_feed_people f where f.gym_id = any(ids)), 0)  -- 0226$b$),
+         + coalesce((select sum(pg_column_size(q.body) + coalesce(pg_column_size(q.sum), 0) + 300) from public.gym_feed_posts q where q.gym_id = any(ids)), 0)  -- 0239
+         + coalesce((select sum(coalesce(octet_length(f.photo), 0) + coalesce(pg_column_size(f.base), 0) + coalesce(pg_column_size(f.sum), 0) + 300) from public.gym_feed_people f where f.gym_id = any(ids)), 0)  -- 0239$b$),
     ('public._alert_visible(jsonb, public.gym_alerts)', 'feed_report',
 $a$  if a.audience = 'all' then return true; end if;$a$,
-$b$  if a.kind = 'feed_report' and not coalesce((v->>'owner')::boolean, false) and coalesce((v->>'trainer')::boolean, false) then return false; end if;  -- 0226
-  if a.audience = 'all' then return true; end if;$b$)
+$b$  if a.kind = 'feed_report' and not coalesce((v->>'owner')::boolean, false) and coalesce((v->>'trainer')::boolean, false) then return false; end if;  -- 0239
+  if a.audience = 'all' then return true; end if;$b$),
+    ('public._board_order(uuid, text, boolean, uuid)', '_feed_board_rows',
+$a$    from public._board_rows(p_gym, p_measure) x
+    left join public._board_rows(p_gym, case when p_measure = 'kg' then 'workouts' else 'kg' end) o on o.m_id = x.m_id$a$,
+$b$    from public._feed_board_rows(p_gym, p_measure, p_all) x  -- 0239
+    left join public._feed_board_rows(p_gym, case when p_measure = 'kg' then 'workouts' else 'kg' end, p_all) o on o.m_id = x.m_id$b$)
   ) v(fn, mark, had, put) loop
     -- Compared without the CR of a text that was pasted with Windows line ends.
     d := replace(pg_get_functiondef(r.fn::regprocedure), chr(13), '');
     r.had := replace(r.had, chr(13), ''); r.put := replace(r.put, chr(13), '');
     continue when position(r.mark in d) > 0;
     n := (length(d) - length(replace(d, r.had, ''))) / length(r.had);
-    if n <> 1 then raise exception '0226: % has the old piece % times, 1 is expected. Nothing was changed.', r.fn, n; end if;
+    if n <> 1 then raise exception '0239: % has the old piece % times, 1 is expected. Nothing was changed.', r.fn, n; end if;
     execute replace(d, r.had, r.put);
   end loop;
 end $mig$;
-
--- ================================================================== [1.11] the monthly challenge without the leaderboard
--- The same answer as the leaderboard gives, called and not copied.
-create or replace function public.member_challenge(p_key text) returns jsonb
-  language plpgsql security definer set search_path = public as $$
-begin
-  perform public._feed_member(p_key);
-  return jsonb_build_object('challenge', public.member_board(p_key)->'challenge');
-end $$;
-
--- Which days a challenge still needs from this phone. When none needs any, the member's day totals go. A challenge that waits
--- for its result longer than the phone can help (31 days) asks for nothing and keeps what is there. Writes no result.
-create or replace function public.member_challenge_days(p_key text) returns jsonb
-  language plpgsql security definer set search_path = public as $$
-declare m public.gym_members; today date := public._feed_today(); send jsonb; waits boolean;
-begin
-  m := public._feed_member(p_key);
-  if exists (select 1 from public.gyms g where g.gym_id = m.gym_id and g.status = 'suspended') then
-    return jsonb_build_object('send', '[]'::jsonb, 'cleared', false);
-  end if;
-  select coalesce(jsonb_agg(jsonb_build_array(to_char(c.starts_on, 'YYYY-MM-DD'), to_char(c.ends_on, 'YYYY-MM-DD')) order by c.starts_on, c.id)
-                    filter (where c.starts_on <= today + 7 and (c.ends_on >= today - 7 or (c.ends_on >= today - 31 and c.results_at is null))), '[]'),
-         coalesce(bool_or(c.ends_on < today and c.results_at is null), false)
-    into send, waits
-    from public.gym_challenges c
-   where c.gym_id = m.gym_id and c.cancelled_at is null and c.measure in ('workouts', 'kg') and c.ends_on >= today - 365;
-  if send = '[]' and not waits then
-    delete from public.gym_member_days where member_id = m.member_id;
-    delete from public.gym_member_board where member_id = m.member_id;
-    return jsonb_build_object('send', send, 'cleared', true);
-  end if;
-  return jsonb_build_object('send', send, 'cleared', false);
-end $$;
 
 -- ================================================================== rights: nobody calls a feed function but the app's own calls
 do $rights$
@@ -1702,7 +1903,7 @@ declare
   f text;
   -- Each checks the key itself: the member's, or the one of the gym's team (the same list stands in supabase/tests/security.sql).
   app constant text[] := array['member_feed', 'member_feed_on', 'member_feed_off', 'member_feed_me', 'member_feed_send', 'member_feed_person', 'member_feed_like', 'member_feed_report',
-                               'member_feed_block', 'member_feed_unblock', 'member_challenge', 'member_challenge_days',
+                               'member_feed_block', 'member_feed_unblock', 'member_ranking',
                                'owner_feed', 'owner_feed_post', 'owner_feed_report', 'owner_feed_stop', 'owner_feed_switch'];
   hq constant text[] := array['hq_feed_reports', 'hq_feed_photo', 'hq_feed_decide'];
 begin
@@ -1729,35 +1930,40 @@ notify pgrst, 'reload schema';
 -- begin;
 -- set local lock_timeout = '3s';
 -- lock table public.crm_records in share row exclusive mode;
--- -- The four older functions get their old piece back (the swap of [1.10], backwards), then the two kind checks.
+-- -- The five older functions get their old piece back (the swap of [1.10], backwards), then the two kind checks.
 -- do $mig$
 -- declare r record; d text; n int;
 -- begin
 --   for r in select * from (values
 --     ('public.gym_member_under18_delete(text)', '_feed_under18',
 -- $a$  return jsonb_build_object('deleted', true);$a$,
--- $b$  perform public._feed_under18(m);  -- 0226
+-- $b$  perform public._feed_under18(m);  -- 0239
 --   return jsonb_build_object('deleted', true);$b$),
 --     ('public.member_account_delete()', '_feed_account_gone',
 -- $a$  delete from public.member_items where member_id = uid;$a$,
 -- $b$  delete from public.member_items where member_id = uid;
---   perform public._feed_account_gone(uid);  -- 0226$b$),
+--   perform public._feed_account_gone(uid);  -- 0239$b$),
 --     ('public._try_out_used(uuid, text)', 'gym_feed_posts',
 -- $a$         + coalesce((select sum(pg_column_size(w.exercises) + 200) from public.gym_mate_workouts w where w.gym_id = any(ids)), 0)$a$,
 -- $b$         + coalesce((select sum(pg_column_size(w.exercises) + 200) from public.gym_mate_workouts w where w.gym_id = any(ids)), 0)
---          + coalesce((select sum(pg_column_size(q.body) + 300) from public.gym_feed_posts q where q.gym_id = any(ids)), 0)  -- 0226
---          + coalesce((select sum(coalesce(octet_length(f.photo), 0) + 300) from public.gym_feed_people f where f.gym_id = any(ids)), 0)  -- 0226$b$),
+--          + coalesce((select sum(pg_column_size(q.body) + coalesce(pg_column_size(q.sum), 0) + 300) from public.gym_feed_posts q where q.gym_id = any(ids)), 0)  -- 0239
+--          + coalesce((select sum(coalesce(octet_length(f.photo), 0) + coalesce(pg_column_size(f.base), 0) + coalesce(pg_column_size(f.sum), 0) + 300) from public.gym_feed_people f where f.gym_id = any(ids)), 0)  -- 0239$b$),
 --     ('public._alert_visible(jsonb, public.gym_alerts)', 'feed_report',
 -- $a$  if a.audience = 'all' then return true; end if;$a$,
--- $b$  if a.kind = 'feed_report' and not coalesce((v->>'owner')::boolean, false) and coalesce((v->>'trainer')::boolean, false) then return false; end if;  -- 0226
---   if a.audience = 'all' then return true; end if;$b$)
+-- $b$  if a.kind = 'feed_report' and not coalesce((v->>'owner')::boolean, false) and coalesce((v->>'trainer')::boolean, false) then return false; end if;  -- 0239
+--   if a.audience = 'all' then return true; end if;$b$),
+--     ('public._board_order(uuid, text, boolean, uuid)', '_feed_board_rows',
+-- $a$    from public._board_rows(p_gym, p_measure) x
+--     left join public._board_rows(p_gym, case when p_measure = 'kg' then 'workouts' else 'kg' end) o on o.m_id = x.m_id$a$,
+-- $b$    from public._feed_board_rows(p_gym, p_measure, p_all) x  -- 0239
+--     left join public._feed_board_rows(p_gym, case when p_measure = 'kg' then 'workouts' else 'kg' end, p_all) o on o.m_id = x.m_id$b$)
 --   ) v(fn, mark, put, had) loop
 --     -- Compared without the CR of a text that was pasted with Windows line ends.
 --     d := replace(pg_get_functiondef(r.fn::regprocedure), chr(13), '');
 --     r.had := replace(r.had, chr(13), ''); r.put := replace(r.put, chr(13), '');
 --     continue when position(r.mark in d) = 0;
 --     n := (length(d) - length(replace(d, r.had, ''))) / length(r.had);
---     if n <> 1 then raise exception '0226: % has the new piece % times, 1 is expected. Nothing was changed.', r.fn, n; end if;
+--     if n <> 1 then raise exception '0239: % has the new piece % times, 1 is expected. Nothing was changed.', r.fn, n; end if;
 --     execute replace(d, r.had, r.put);
 --   end loop;
 -- end $mig$;
@@ -1785,7 +1991,7 @@ notify pgrst, 'reload schema';
 -- begin
 --   for f in select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname <> '_feed_id'
 --       and (p.proname ~ '^_feed_' or p.proname in ('member_feed', 'member_feed_on', 'member_feed_off', 'member_feed_me', 'member_feed_send', 'member_feed_person', 'member_feed_like', 'member_feed_report',
---         'member_feed_block', 'member_feed_unblock', 'member_challenge', 'member_challenge_days',
+--         'member_feed_block', 'member_feed_unblock', 'member_ranking',
 --         'owner_feed', 'owner_feed_post', 'owner_feed_report', 'owner_feed_stop', 'owner_feed_switch',
 --         'hq_feed_reports', 'hq_feed_photo', 'hq_feed_decide')) loop
 --     execute 'drop function ' || f;

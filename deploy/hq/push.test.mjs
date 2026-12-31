@@ -394,7 +394,7 @@ test('a member note pops up on the same channel and a tap opens its own page', (
   assert.equal(JSON.parse(fcmNoteMessage({ ...NOTE, route: 'https://evil.test' }, 't').message.data.body).route, '/shop');
 });
 
-// F153 (migration 0226): the pop-up about likes opens the Gym feed.
+// F153 (migration 0239): the pop-up about likes opens the Gym feed.
 test('the pop-up about likes in the Gym feed keeps its page', () => {
   const m = fcmNoteMessage({ ...NOTE, kind: 'feed_like', line: 'Asha R. and 2 others liked your workout', route: '/shop/feed' }, 'tok-1').message;
   assert.equal(m.data.title, 'Iron Den');

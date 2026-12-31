@@ -4,6 +4,8 @@ Only the database part so far. Nothing is live. The scenario rows come with task
 
 ## Speed (task 1.12)
 
+These numbers are of the FIRST plan (the file had the number 0226 then). The new file 0239 has more work in each read (`rank`, `member_ranking`); its numbers come from the next cloud run.
+
 Run 52248961131 of the database try-out, 28 Dec 2026, on commit 4f07371bd: `supabase/tests/0226_gym_feed.sql` RESULT PASS, 362 checks.
 
 | What | Measured | Limit |

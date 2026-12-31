@@ -51,3 +51,31 @@ Found while repairing:
 - The Hinglish file is `src/crm/lang/hinglish.ts`, the price tests are `pricesOneSource` and `plans`, the HQ mail test is `deploy/hq/needsMail.test.mjs`, the papers' texts live in `docs/legal`: all corrected.
 - "Not in the old lists" was not right while a challenge counts workouts: a member with the new version can stand there as "A member". The scenario says so now.
 - The app has one call of `finish`. The way from the watch to it was not followed through the watch's own code: task 2.8 begins with that.
+
+# Review of the changed plan (31 Dec 2026)
+
+Critic: a fresh goldfish-critic on the plan of commit b937ba5d8 (ranking inside Feed, one switch, tabs that stay in place), with the code and the database files. 16 points, 5 of them serious. All 16 hold. The repairs stand in the plan; nothing of it is built, only pictures are prepared.
+
+| # | Point, in short | Repair | Where |
+|---|---|---|---|
+| 1 | Serious. The old list goes up at the save. The same number stands beside a name in the new ranking, so two friends with two phones find out who trains right now | In the lists for members a person who shares counts with the numbers of the new ranking. The owner's list stays as it is | D1.11; task 1.11; "a person who shares in the old list" |
+| 2 | Serious. The reader's own place in the old list moves when a sharer saves | The same repair; a test asks for it | D1.11; task 1.11 |
+| 3 | Serious. Two waiting posts, equal times and a wrong phone clock give wrong numbers | The server counts the ranking from the posts that show already. The Profile numbers stand on the person (true now) and on a waiting post (true when it shows). The clock of the server decides | D1.4, D1.10, D1.11; tasks 1.5, 1.6, 2.7; "two workouts wait at the same time" |
+| 4 | Serious. A hidden workout counts again after off and on, or on a new phone | The list of hidden workouts stays on the phone at a switch-off; a new phone gets its own list from the server. Left: off, on and then a new phone | D1.4, D2.2; tasks 1.6, 2.6, 2.7 |
+| 5 | Serious. The switch-off empties the note that the switch-off must still be sent | `offWaiting`, `visited` and `kept` stay | D2.2; task 2.6 |
+| 6 | A person with 0 kg stands on top of the equal ones | A missing number is 0; a test | D1.12; task 0.1 |
+| 7 | Hiding the only post takes the person out of the ranking and empties the page | The server counts exactly one less; the page keeps its numbers | D1.10, D1.11; "a workout that is kept private", "a workout was hidden" |
+| 8 | Row in Feed and ranking page show two places after a save | Feed asks again when the own numbers changed | D2.3; task 2.9b |
+| 9 | "You are the first" is false when others share but have no number | Workouts from before the switch count from the first day, so this is rare; then other words | D1.11, D2.4, D2.5; "others share but have no number" |
+| 10 | Two friends see 13 and 12 for the same person | One line on the ranking page says when new workouts show | D2.4; "two friends compare their phones" |
+| 11 | The owner is not told that the ranking goes too | The question names it | D1.8; task 1.14 |
+| 12 | The tabs that stay: keyboard, two scroll handlers, the shop's wide chips | Written out | D2.7; task 2.4b |
+| 13 | An old link to the ranking opens the page again and again | A request is answered once and cleared | D2.4; task 2.4b |
+| 14 | Traps for the builder: 0225 is not in the server folder, a stand-in lives in a file that goes, wrong table names in step 6 and no task for it | Repaired; new task 4.7 | D3.3, D3.6; tasks 1.1, 4.7 |
+| 15 | Two sentences disagree on a post that the gym removed | The numbers stay | D1.10; "the gym removed the only post" |
+| 16 | An older app put back on the phone cannot switch off | A line in the help article | D3.5; task 3.10 |
+
+Accepted, with the reason: the number of people who reached the gym's goal goes up at the save (no name, on no screen); a workout entered days late moves the number at that moment (it tells that the member uses the phone, not where the member is).
+Found right by the critic: kg without body weight, the limits of a day, names and profiles by row in old apps, members whom the owner hid, the place of the tabs in the list, the challenge card.
+
+**Words, 31 Dec:** a fresh reader got only the words, no plan and no code (Gemini has no credit). 20 of 35 lines were clear. 14 of the other 15 and 2 of the clear ones have better words now (D2.5, D2.4, D3.2 to D3.5; tasks 3.6, 3.11). Two of them promised too much: "Other members see nothing about you" (older apps still show numbers without a name) and "Your posts are deleted" (likes and the photo go too). Kept, with the reason: "You will not see each other in Feed and in the ranking", because the name stands in the title over it.

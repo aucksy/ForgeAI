@@ -13,31 +13,34 @@ A tap on a name or photo in the feed SHALL open the profile of that person.
 
 #### Scenario: tap on the own name
 - **WHEN** a member taps the own name
-- **THEN** the page "How gym mates see you" opens with the same blocks, and with "Change my photo", "Change my line" and "Turn the Gym feed off"
+- **THEN** the member's own Profile opens
 
 ### Requirement: What a profile shows
-A profile SHALL show only: photo or initials, name, branch if the gym has more than one, the line about the person,
-"Workouts in 12 weeks", the hours of each of the 12 weeks, and the posts of the past 90 days.
+A gym mate's profile SHALL look like the app's own Profile page and SHALL show only: photo or initials, name, bio, "Workouts", "Streak"
+and "Records", the line graph of the last 3 months, and the posts of the past 90 days under their months. The numbers and the graph SHALL never tell of a workout before its post shows.
 
 #### Scenario: full profile
-- **WHEN** the gym mate has shared for 12 weeks or more
-- **THEN** the number of workouts equals the posts of these 12 weeks, and each bar equals the sum of "Time" of the posts in its week, also for a person with 60 posts in 12 weeks
-
-#### Scenario: shares since a short time
-- **WHEN** the gym mate began 2 weeks ago
-- **THEN** the page says "Shares since 14 Dec", and the weeks before are drawn as not shared, not as zero hours
+- **WHEN** a member opens the page of a gym mate who has a visible post
+- **THEN** "Workouts", "Streak" and "Records", the line graph and the workout cards stand in the order and look of the own Profile, and a week without a workout is a point on zero
+- **AND** the range is the plain words "Last 3 months", and each month's heading has the number of all visible posts of that month, also for a person with 60 posts
+- **AND** a workout that gym mates do not see yet is in no number and in no point of the graph, also when two or more posts wait at the same time
 
 #### Scenario: a workout was hidden
 - **WHEN** the gym mate hid a workout
-- **THEN** it is in no number and no bar, and nothing says that something is hidden
+- **THEN** it is in no number and in no point of the graph, and nothing says that something is hidden
+- **AND** the other numbers stay, also when it was the only post
 
 #### Scenario: no workouts yet
-- **WHEN** the gym mate shares and has no post
-- **THEN** the page says "No workouts yet" under the name
+- **WHEN** the gym mate shares and no post shows yet
+- **THEN** the numbers and the graph stand there as always, and in place of the cards one line says "New workouts will show here."
+
+#### Scenario: the gym removed the only post
+- **WHEN** the gym or MettleUp removed the only post of a gym mate
+- **THEN** the numbers and the graph stay, and the card is gone
 
 #### Scenario: what never shows
 - **WHEN** any profile or post is read from the server
-- **THEN** the answer has no phone number, age, body weight, body photo, note, hour of a workout, or number of workouts before the switch
+- **THEN** the answer has no phone number, age, body weight, body photo, note, or hour of a workout; the numbers and the graph hold only totals, never a single workout from before the switch
 
 #### Scenario: no followers and no Compare
 - **WHEN** a profile is open
@@ -55,9 +58,8 @@ A member's photo SHALL show in the feed only when the member chose it, and initi
 - **THEN** the initials show, with no empty circle and no error text
 
 #### Scenario: photo changed
-- **WHEN** a member changes the photo in Profile while "Show my photo" is on
-- **THEN** gym mates keep seeing the old one, and "How gym mates see you" offers "Use my profile photo"
-- **AND WHEN** the member taps it **THEN** gym mates get the new one with their next refresh
+- **WHEN** a member changes the photo or the bio in Profile while the feed is on
+- **THEN** gym mates get it with their next refresh, the photo only while "Show my photo" is on, and "Edit profile" says "Gym mates see your photo and bio."
 
 #### Scenario: photo switched off
 - **WHEN** a member switches "Show my photo" off
@@ -75,8 +77,8 @@ The feed SHALL show the first name and the first letter of the family name from 
 - **THEN** the feed shows "Asha R.", also when the member typed another name in the app
 
 #### Scenario: wrong name
-- **WHEN** the name on the first page is wrong
-- **THEN** a line says "Wrong name? The desk can change it", and the new name shows at the next refresh after the desk changed it
+- **WHEN** the name in "What gym mates see about you" is wrong
+- **THEN** a line there says "Wrong name? The front desk can change it.", and the new name shows at the next refresh after the desk changed it
 
 #### Scenario: two people with the same short name
 - **WHEN** two gym mates are both "Asha R."
