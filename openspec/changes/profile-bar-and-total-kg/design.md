@@ -43,8 +43,8 @@
 ## D4 Papers
 - `deploy/panel/helpArticles.js` (plain straight quotes inside the texts, as the file has today; the whole file stays under its own limit of 47,500 letters): the words are right for the app of today and for the new one, because the panel can go live first:
   - `progress-and-records`: "Below the chart, \"Your progress\" has Charts, Exercises, Records, Body and Reports. If they do not show, tap it. " At the end: "Total kg lifted is weight × reps of all sets." Its other sentences are a little shorter, so that the article stays under 120 words and the file under 47,500 letters.
-  - `exercises-and-your-own`: "1. Open the Profile tab, open \"Your progress\" and tap \"Exercises\". "
-  - `body-weight-and-photos`: "1. Open the Profile tab, open \"Your progress\" and tap \"Body\". "
+  - `exercises-and-your-own`: "1. On the Profile tab, open \"Your progress\" and tap \"Exercises\". "
+  - `body-weight-and-photos`: "1. On the Profile tab, open \"Your progress\" and tap \"Body\". "
 - What's new, for the release: "Each workout now says \"Total kg lifted\". Open a workout to see how it adds up." and "Your Profile is shorter: tap \"Your progress\" to open Charts, Exercises, Records, Body and Reports." with the button "Open Profile" (`/profile`) They wait in `PROGRESS.md` (waiting list of the next version).
 - The hint "Progress is now on your Profile, below the chart." stays true.
 
