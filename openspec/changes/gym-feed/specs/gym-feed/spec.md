@@ -9,7 +9,7 @@ The server SHALL decide at each call whether the caller is an open member: joine
 
 #### Scenario: joined but not verified
 - **WHEN** a member has joined with a code, link or poster and has not verified the membership
-- **THEN** Feed shows "Verify your gym membership to open the feed" and the button "Verify with WhatsApp"
+- **THEN** Feed shows "Verify your gym membership to see your gym mates" and the button "Verify with WhatsApp"
 - **AND** the server gives no count, no name and no post, and accepts no post
 
 #### Scenario: verified but not on the gym's list
@@ -23,7 +23,7 @@ The server SHALL decide at each call whether the caller is an open member: joine
 
 #### Scenario: on the list with no plan yet
 - **WHEN** the member has no plan, or the first plan of all starts on a later day
-- **THEN** Feed says "The feed opens when your plan starts", with "Ask the desk"
+- **THEN** Feed says "You can see your gym mates when your plan starts", with "Ask the front desk"
 
 #### Scenario: plan running
 - **WHEN** the plan runs, or a pass company pays for the member
@@ -39,13 +39,13 @@ The server SHALL decide at each call whether the caller is an open member: joine
 
 #### Scenario: plan ended long ago
 - **WHEN** the plan ended more than 15 days ago
-- **THEN** Feed says "Your plan ended. Renew to see your gym's feed again" with "Renew my plan"
+- **THEN** Feed says "Your plan ended. Renew it to see your gym mates again" with "Renew my plan"
 - **AND** gym mates no longer see this member's posts, likes and profile
 
 #### Scenario: renewed after a long break
 - **WHEN** that member renews within 90 days after the 15 days
 - **THEN** the feed is on again without a new question, and the posts that are not older than 90 days show again
-- **AND WHEN** the member renews later **THEN** name, photo, line and switch are deleted already, and the first page asks again
+- **AND WHEN** the member renews later **THEN** name, photo, line and switch are deleted already, and the switch stands in Feed again
 
 #### Scenario: taken off the list by the desk
 - **WHEN** the desk archives or deletes the person on the gym's list
@@ -55,7 +55,7 @@ The server SHALL decide at each call whether the caller is an open member: joine
 #### Scenario: left and came back
 - **WHEN** a member leaves the gym in the app
 - **THEN** all posts, likes, the photo and the switch are deleted at once
-- **AND WHEN** the member joins again **THEN** the first page asks again, and no old post comes back
+- **AND WHEN** the member joins again **THEN** the switch is off, and no old post comes back
 
 #### Scenario: stopped by the gym
 - **WHEN** the gym's owner has stopped this member
@@ -63,7 +63,7 @@ The server SHALL decide at each call whether the caller is an open member: joine
 
 #### Scenario: under 18 on the gym's list
 - **WHEN** the birthday on the gym's list says that the member is under 18, and the app says 18 or older
-- **THEN** Feed says "The Gym feed is for members of 18 or older" with "Ask the front desk", gym mates see nothing of this member at once, and the feed's data is deleted the same night
+- **THEN** Feed says "This part is for members of 18 or older" with "Ask the front desk", gym mates see nothing of this member at once, and the feed's data is deleted the same night
 - **AND WHEN** the desk puts a wrong birthday right **THEN** the feed opens at the next opening
 
 #### Scenario: a fault while the gym's list is saved
@@ -76,7 +76,7 @@ The server SHALL decide at each call whether the caller is an open member: joine
 
 #### Scenario: gym on hold at MettleUp
 - **WHEN** MettleUp has suspended the gym
-- **THEN** Feed says "Your gym's feed is resting right now", takes no new post, and turning off still works
+- **THEN** Feed says "Sharing at your gym is paused right now", takes no new post, and turning off still works
 
 #### Scenario: a stranger with a code or an old key
 - **WHEN** a call comes with no key, a wrong key, or the key of a member who left
@@ -95,46 +95,54 @@ The feed SHALL show the posts of open members of all branches of one business, a
 
 #### Scenario: member changes the branch
 - **WHEN** a member leaves branch A in the app and joins branch B of the same gym
-- **THEN** the posts from A are gone, and B asks on the first page again
+- **THEN** the posts from A are gone, and in B the switch is off
 
 #### Scenario: a branch leaves the business
 - **WHEN** a branch no longer belongs to the business
 - **THEN** from the next call its members and the others do not see each other
 
 ### Requirement: See and share are one switch, off until the member turns it on
-The Gym feed SHALL be one switch for seeing and sharing. It is off until the member turns it on, and turning it off deletes what was shared.
+One switch SHALL serve seeing and sharing, in Feed and in the ranking. It is off for everybody until the member turns it on, also for a member who had an old switch on. Turning it off deletes what was shared.
 
 #### Scenario: first opening of Feed
-- **WHEN** an open member opens Feed for the first time
-- **THEN** one page shows, from the top: "See what your gym mates train", how many people of the gym share, the button "Enable workout feed", and the line "They also see your name, photo and workouts."
+- **WHEN** an open member opens Feed and the switch is off
+- **THEN** the first thing is the switch "Share my workouts with gym mates" with "They see your name, profile and workouts. You see theirs.", and under it how many people of the gym share
 - **AND** all other reading matter is behind the closed row "What gym mates see about you": a short preview of the member's own post, the photo switch, what gym mates see and never see,
-  that the gym's team can see and remove posts, and "You see their workouts only while you share yours"
-- **AND** no name and no post of another member is on the page or in the server's answer
+  that the gym's team can see and remove posts, and, where the gym has a ranking, that the name and the numbers stand in it
+- **AND** no name, no place and no post of another member is on the page or in the server's answer
 
 #### Scenario: turning it on
-- **WHEN** the member taps "Enable workout feed"
-- **THEN** the button shows that it works, the server saves the yes with its time and the version of the text, and Feed opens
+- **WHEN** the member turns the switch on
+- **THEN** the switch shows that it works, the server saves the yes with its time and the version of the text, and Feed opens with the ranking row, where the gym has a ranking
 - **AND** the workout of the preview becomes the first post, only if it was done in the 7 days before
+
+#### Scenario: turning it on fails
+- **WHEN** the server does not answer or refuses
+- **THEN** the switch goes back to off with "We couldn't turn it on. Please try again.", nothing is shared, and a second try asks the server afresh
 
 #### Scenario: no workout for the preview
 - **WHEN** the member has no workout of the 7 days before
 - **THEN** the preview in "What gym mates see about you" shows name and photo with "Your next workout will be your first post", and nothing is posted
 
 #### Scenario: not now
-- **WHEN** the member leaves the first page without a tap on "Enable workout feed"
-- **THEN** nothing is sent, the dot on Feed goes, and Feed shows the same page at the next visit
+- **WHEN** the member leaves Feed without turning the switch on
+- **THEN** nothing is sent, the dot on Feed goes, and Feed shows the same switch at the next visit
+
+#### Scenario: the switch in Settings
+- **WHEN** the member opens "Gym feed settings" or "What my gym can see"
+- **THEN** the same switch stands there with the same state, and a change in one place shows in all
 
 #### Scenario: only watching is not possible
 - **WHEN** a member who does not share asks the server for posts, a profile or the names behind likes
 - **THEN** the server refuses
 
-#### Scenario: photo choice on the first page
+#### Scenario: photo choice in the fold
 - **WHEN** the member opens "What gym mates see about you" and switches "Show my photo" off
-- **THEN** the preview changes at once to initials, the line under the button says "They also see your name and workouts.", and the photo is never sent
+- **THEN** the preview changes at once to initials, and the photo is never sent
 
 #### Scenario: turned off again
-- **WHEN** a member turns the Gym feed off and confirms "Your posts, likes and photo will be deleted"
-- **THEN** the server deletes them at once, the posts kept on this phone are deleted, and Feed shows the first page
+- **WHEN** a member turns the switch off and confirms "Your posts, likes and photo will be deleted"
+- **THEN** the server deletes them at once, the posts kept on this phone are deleted, the person's row in the ranking is gone for all, and Feed shows the switch
 
 #### Scenario: turned off without internet
 - **WHEN** the phone has no internet at that moment
@@ -223,7 +231,7 @@ Feed SHALL show posts newest first and SHALL ask the server only when the member
 
 #### Scenario: feed with posts
 - **WHEN** a member who shares opens Feed
-- **THEN** the cards start right under the tabs, newest first, with no count, no own page and no day heading above them; each card has its date under the name, never "Last"
+- **THEN** the cards start right under the ranking row (or under the tabs, where the gym has no ranking), newest first, with no count, no own page and no day heading above them; each card has its date under the name, never "Last"
 - **AND** the numbers are labelled "Time", "Kg lifted" and "Records"
 
 #### Scenario: empty feed
@@ -314,4 +322,4 @@ The server SHALL delete a person's feed data when the person is under 18 or dele
 
 #### Scenario: old app version
 - **WHEN** a gym mate still uses a version without the feed
-- **THEN** that member is not counted as sharing, is not in the feed, and the old version works as before
+- **THEN** that member is not counted as sharing, is not in Feed and not in the new ranking, and the old version works as before
