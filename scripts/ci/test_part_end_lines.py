@@ -105,6 +105,59 @@ class OldPartInBash(unittest.TestCase):
         self.assertEqual(got, ["[qa] PART UATC FAILED", "status outside: 0 reds: uatc"])
 
 
+class UnlockInBash(unittest.TestCase):
+    """TF-657: the PIN that part U731 sets goes away for sure. adb is a pretend phone: "$1" says how it answers."""
+
+    PHONE = """
+sleep() { :; }
+adb() {
+  shift
+  echo "$*" >> calls.txt
+  case "$*" in
+    "dumpsys window") [ -e locked ] && echo "  isKeyguardShowing=true" || echo "  isKeyguardShowing=false" ;;
+    "locksettings clear --old 1111") [ "$PHONE" = good ] && rm -f pin; [ -e pin ] && echo "not cleared" || echo "Lock credential cleared" ;;
+    "wm dismiss-keyguard") [ -e pin ] || rm -f locked ;;
+    "input text 1111") touch typed ;;
+    "input keyevent KEYCODE_ENTER") [ "$PHONE" = types ] && [ -e typed ] && rm -f locked pin ;;
+  esac
+  return 0
+}
+touch locked pin
+"""
+
+    def run_unlock(self, phone):
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("no bash on this machine (CI has it)")
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        i = RUNNER.index("r731_locked() {")
+        fn = RUNNER[i:RUNNER.index("\n}\n", RUNNER.index("r731_unlock() {")) + 3]
+        script = "\n".join(["set -uo pipefail", "OUT=.", 'log() { echo "[qa] $*"; }', f"PHONE={phone}", self.PHONE, fn,
+                            'r731_unlock; echo "rc $?"', ""])
+        with open(os.path.join(t, "run.sh"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(script)
+        r = subprocess.run([bash, "run.sh"], cwd=t, capture_output=True, text=True, timeout=60)
+        return (r.stdout + r.stderr).splitlines()
+
+    def test_the_clear_works(self):
+        self.assertEqual(self.run_unlock("good"), ["[qa] UAT R731: the phone is unlocked (try 1)", "rc 0"])
+
+    def test_the_clear_does_nothing_then_the_pin_opens_it(self):
+        self.assertEqual(self.run_unlock("types"), ["[qa] UAT R731: the phone is unlocked (try 2)", "rc 0"])
+
+    def test_a_phone_that_stays_locked_is_said_and_is_red(self):
+        self.assertEqual(self.run_unlock("stuck"),
+                         ["[qa] UAT R731: the phone is still locked after 6 tries (u731-unlock.txt)", "rc 1"])
+
+    def test_the_part_unlocks_before_the_app_opens_again_and_at_its_end(self):
+        body = RUNNER[RUNNER.index("\npart_u731() {"):]
+        body = body[:body.index("\n}\n")]
+        self.assertEqual(body.count("r731_unlock"), 2)
+        self.assertLess(body.index("r731_unlock"), body.index("uat_flow uatr731 "))
+        self.assertGreater(body.rindex("r731_unlock"), body.index("uat_flow uatr731 "))
+
+
 PKG = "com.mettleup.app"
 HEAD = "12-22 10:00:0%d.000  100  200 "
 CAUGHT = HEAD % 1 + "W ReactNativeJS: '[ForgeErr] db/open Error: database is locked'"

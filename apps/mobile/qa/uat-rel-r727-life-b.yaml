@@ -12,7 +12,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.·.+)?$'
+      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.[0-9]{4})?(.·.+)?$'
 - takeScreenshot: rel-r727-l2-after-turn-screen-off-killed
 
 # ---------------------------------------------------------------- clean up, then regression: Any workout
@@ -45,7 +45,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.·.+)?$'
+      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.[0-9]{4})?(.·.+)?$'
 - takeScreenshot: rel-r727-04-any-workout-same
 - runFlow: sub-uat-r576-discard.yaml
 - openLink: "mettleup://qa-plan?reset=1"

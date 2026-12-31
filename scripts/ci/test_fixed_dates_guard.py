@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -134,6 +135,44 @@ class CodeUnderTestClock(unittest.TestCase):
         self.assertEqual(G.local_imports("deploy/panel/payBudget.test.mjs",
                                          "import a from './pay.js';\nimport { b } from '../shared/x';\nimport c from 'node:test';\n"),
                          ["deploy/panel/pay.js", "deploy/shared/x"])
+
+
+class DaysInPhoneFlows(unittest.TestCase):
+    """TF-659 (1 Jan 2027): U727 waited for "Previous: 26 Dec" and the app rightly wrote "Previous: 26 Dec 2026", as it
+    does for every day of an earlier year. A phone flow that waits for a day and a short month takes a year too."""
+
+    # A day the app writes without a year on purpose: file -> why.
+    NO_YEAR = {
+        "uat-rel-f198-dots.yaml": "the date of a version in What's new has no year (whatsNew.ts versionLine)",
+        "uat-rel-f239-c-words.yaml": "the end of a gym plan is written with tinyDate (gymAddedYou.ts)",
+        "v0260-g.yaml": "the end of an easy week is always a day to come (shortDate)",
+    }
+    DAY = re.compile(r"(?:\\d|\[0-9\])(?:\{1,2\}|\+)?.{1,8}?\[A-Z\]\[a-z\]\{2\}(?P<rest>.{0,16})")
+    YEAR = re.compile(r"^\(?(?:\[ \\u00A0\]|[ .])(?:\\\\?d|\[0-9\])\{4\}")
+
+    def missing(self, line):
+        return [m.group(0) for m in self.DAY.finditer(line) if not self.YEAR.match(m.group("rest"))]
+
+    def test_the_line_of_tf659_is_caught_and_its_repair_passes(self):
+        self.assertTrue(self.missing("FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.·.+)?$'"))
+        self.assertTrue(self.missing(r"FIND: '.* (kg|lb) since \d{1,2} [A-Z][a-z]{2}'"))
+        self.assertEqual(self.missing("FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.[0-9]{4})?(.·.+)?$'"), [])
+        self.assertEqual(self.missing(r"FIND: '^Previous: \d{1,2}[ \u00A0][A-Z][a-z]{2}([ \u00A0]\d{4})?([ \u00A0]· .+)?$'"), [])
+        self.assertEqual(self.missing(r"visible: '[A-Z][a-z]+day, \d{1,2} [A-Z][a-z]{2} \d{4} · \d\d:\d\d.*'"), [])
+
+    def test_every_phone_flow_takes_a_year(self):
+        root = Path(__file__).resolve().parents[2]
+        bad, used = [], set()
+        for p in sorted([*(root / "apps/mobile/qa").glob("*.yaml"), *(root / ".maestro").rglob("*.yaml")]):
+            for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                if line.lstrip().startswith("#") or not self.missing(line):
+                    continue
+                if p.name in self.NO_YEAR:
+                    used.add(p.name)
+                else:
+                    bad.append(f"{p.name}:{i}: {line.strip()[:120]}")
+        self.assertEqual(bad, [], "write the year as an optional part: ( \\d{4})?")
+        self.assertEqual(sorted(used), sorted(self.NO_YEAR), "a name in NO_YEAR is not needed any more")
 
 
 class EndToEnd(unittest.TestCase):

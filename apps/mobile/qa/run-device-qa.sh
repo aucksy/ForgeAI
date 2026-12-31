@@ -6229,6 +6229,28 @@ r731_clock() { grep -oE 'text="[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?"' "$1" 2>/dev/nul
 # R-919: the paused card's time in words ("stopped after 2 min") as the shade shows it, and where its title sits.
 r919_words() { grep -oE 'workout timer stopped after [0-9]+( h)?( [0-9]+ min| min)?' "$1" 2>/dev/null | head -1; }
 r919_title_at() { grep -oE 'text="Workout paused"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' "$1" 2>/dev/null | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+# TF-657 (1 Jan 2027): one "clear" of the PIN did nothing, the PIN page stayed on top, and U731 and the six parts after
+# it were red on a green app. The lock goes away for sure: clear it, then type the PIN, then sleep and wake, and look.
+r731_locked() { [ -n "$(adb shell dumpsys window 2>/dev/null | grep -m1 -o 'isKeyguardShowing=true')" ]; }
+r731_unlock() {
+  local i
+  for i in 1 2 3 4 5 6; do
+    echo "try $i: $(adb shell locksettings clear --old 1111 2>&1 | tr -d '\r' | head -1)" >> "$OUT/u731-unlock.txt"
+    adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+    sleep 2
+    r731_locked || { log "UAT R731: the phone is unlocked (try $i)"; return 0; }
+    adb shell input text 1111 >/dev/null 2>&1 || true
+    adb shell input keyevent KEYCODE_ENTER >/dev/null 2>&1 || true
+    sleep 3
+    r731_locked || continue  # the PIN opened it: the next round takes the PIN itself away
+    adb shell input keyevent KEYCODE_SLEEP >/dev/null 2>&1 || true
+    sleep 1
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+    sleep 2
+  done
+  log "UAT R731: the phone is still locked after 6 tries (u731-unlock.txt)"
+  return 1
+}
 part_u731() {
   local rc=0 auto t0 h0 off i c1 c2 f QA_ONE_TRY_PART=u731  # machine-wait: maestro() reads it (one-try rule, R-1069)
   mkdir -p "$OUT/feel" "$OUT/uat-release"
@@ -6287,9 +6309,7 @@ part_u731() {
     feel_shot r731-lock-paused
     log "UAT R731: lock screen showing for the picture: $(adb shell dumpsys window 2>/dev/null | tr -d '
 ' | grep -m1 -oE 'mShowingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+|mDreamingLockscreen=[a-z]+')"
-    adb shell locksettings clear --old 1111 >/dev/null 2>&1 || true
-    adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
-    sleep 2
+    r731_unlock || true
     adb shell cmd statusbar expand-notifications
     sleep 3
     feel_shot r731-shade-paused-1
@@ -6327,9 +6347,8 @@ part_u731() {
   fi
   adb shell dumpsys deviceidle unforce >/dev/null 2>&1 || true
   adb shell dumpsys battery reset >/dev/null 2>&1 || true
-  adb shell locksettings clear --old 1111 >/dev/null 2>&1 || true
   adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
-  adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+  r731_unlock || { uat_fail U731 "the test's own PIN is still on the phone (u731-unlock.txt)"; rc=1; }
   uat_clock_set $(( $(date +%s) + off )) || uat_fail U731 "the phone's clock could not be put back (uat-clock-set.txt)"
   [ -n "$auto" ] && [ "$auto" != "null" ] && adb shell settings put global auto_time "$auto" >/dev/null 2>&1
   { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r731-*.png" -o -name "ua-0*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r731-*.png" -o -name "ua-0*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
