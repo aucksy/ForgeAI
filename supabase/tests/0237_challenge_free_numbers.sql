@@ -102,7 +102,8 @@ begin
   update public.gym_challenges set ends_on = td + 14 where id = later;
   checks := checks + 1; fails := fails || pg_temp.t237_is('2changed', pg_temp.t237_swap(own, oldc, pg_temp.t237_ch(-21, 9), seen), 'CHANGED');
   update public.gym_challenges set ends_on = td + 15 where id = later;
-  -- The replace.
+  -- The replace. Asha and Chand get pop-ups on their phones, Bina does not.
+  perform public.member_save_push_token('t237-asha', 't237-token-aaaaaaaaaaaaaaaaaaaa'); perform public.member_save_push_token('t237-chand', 't237-token-cccccccccccccccccccc');
   r := public.owner_replace_challenge(own, oldc, pg_temp.t237_ch(-21, 9), seen);
   newc := (r->>'id')::uuid;
   checks := checks + 1; fails := fails || pg_temp.t237_is('2list', pg_temp.t237_list(g), 'New one -21 9, Later one 17 30');
@@ -110,6 +111,9 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t237_is('2again', pg_temp.t237_swap(own, oldc, pg_temp.t237_ch(-21, 9), seen) || '/' || pg_temp.t237_list(g), 'GONE/New one -21 9, Later one 17 30');
   -- The members: the workouts since the first day count, also the one of that day.
   checks := checks + 1; fails := fails || pg_temp.t237_is('2counts', (public.member_board('t237-asha')->'challenge'->>'title') || '/' || (public.member_board('t237-asha')->'challenge'->>'myValue') || '/' || (public.member_board('t237-bina')->'challenge'->>'myValue'), 'New one/11/4');
+  -- One message for each phone about the new challenge, none about the one that moved.
+  checks := checks + 1; fails := fails || pg_temp.t237_is('2popups', (select string_agg(m.name || ' ' || (x.ref_id = newc), ', ' order by m.name) from public.member_push_notes x join public.gym_members m on m.member_id = x.member_id
+    where x.gym_id = g and x.ref_id in (newc, later, oldc)), 'Asha Verma true, Chand Rao true');
   -- Only who had reached the old goal reads that it was ended.
   checks := checks + 1; fails := fails || pg_temp.t237_is('2told', (select string_agg(m.recipients || '/' || m.apart || '/' || m.title || '/' || m.body, ' # ') from public.gym_messages m where m.gym_id = g),
     '2/prize/The gym challenge has changed/Your gym ended the challenge "Old one" and started "New one" in its place. Your workouts since ' || public._note_day(td - 21) || ' count in the new one. You can see your progress on the Gym tab.');

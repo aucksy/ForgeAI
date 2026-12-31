@@ -68,6 +68,16 @@ test('J37 workout offer: the owner starts it, a member reaches 10, the desk give
   await expect(page.getByRole('main')).toContainText('Joined 1 · Ready 1 · Rewarded 0');
   await expectFitsPhone(page, 'with a reward to give');
 
+  // ---- Today says it too, and its button opens this page.
+  await page.goto('./#/');
+  const job = page.getByTestId('needs-you-rewards');
+  const more = page.getByTestId('needs-show-more');
+  await see(job.or(more).first(), { timeout: 15_000 });
+  if (!(await job.isVisible())) await more.click();
+  await expect(job).toContainText('1 reward to give', { timeout: 15_000 });
+  await job.getByRole('button', { name: 'Give' }).click();
+  await see(row, { timeout: 15_000 });
+
   // ---- One tap gives the days.
   await row.getByRole('button', { name: 'Give 3 days to Asha Verma' }).tap();
   await expect(page.getByText('3 days added for Asha Verma. New last day: 19 Nov 2026.')).toBeVisible();

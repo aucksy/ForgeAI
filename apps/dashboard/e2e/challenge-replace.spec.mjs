@@ -220,16 +220,24 @@ test('the numbers: 45 is asked in words and "Cancel" saves nothing; 366 days and
 test('a workout offer runs too: one question at the challenge, and one at the offer', async ({ page }) => {
   const server = await calmGym(page, 'busy');
   const st = challengeServer(server, { list: [], offerRuns: true, offerPrize: 'October challenge' });
-  const asked = answers(page, false, false);
+  const asked = answers(page, false, false, false);
   await show(page, PHONE);
   await see(button(main(page), 'Turn on: Workout habit'), { timeout: 15_000 });
   await button(main(page), 'Turn on: Workout habit').click();
   await expect.poll(() => asked).toEqual(['Your workout offer gives free days too. One member could win both and get free days two times. Start the challenge too?']);
   expect(st.saved).toEqual([]);
+  // The same question in the form.
+  await button(main(page), 'New challenge').click();
+  const form = page.getByRole('dialog', { name: 'New challenge' });
+  await form.getByLabel('Name').fill('Diwali');
+  await button(form, 'Start challenge').click();
+  await expect.poll(() => asked.length).toBe(2);
+  expect(asked[1]).toBe(asked[0]);
+  expect(st.saved).toEqual([]);
   await show(page, { ...PHONE, path: '/messages/offer' });
   await see(button(main(page), 'Start offer'), { timeout: 15_000 });
   await button(main(page), 'Start offer').click();
-  await expect.poll(() => asked[1]).toBe('The challenge “October challenge” gives free days too. One member could win both and get free days two times. Start the offer too?');
+  await expect.poll(() => asked[2]).toBe('The challenge “October challenge” gives free days too. One member could win both and get free days two times. Start the offer too?');
   expect(server.offers).toHaveLength(0);
 });
 

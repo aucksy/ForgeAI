@@ -142,6 +142,11 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t236_is('2days', (r->>'value') || '/' || (r->>'days') || '/' || (r->>'rosterId'), '4/2/p-asha');
   delete from public.gym_member_days where member_id = asha;
   checks := checks + 1; fails := fails || pg_temp.t236_is('2daysKept', (select active_days::text from public.gym_challenge_hits where challenge_id = c1 and member_id = asha), '2');
+  -- 99 days later the workouts are gone from the server; the line still says what it said.
+  update public.gym_challenges set starts_on = starts_on - 99, ends_on = ends_on - 99 where id = c1;
+  checks := checks + 1; fails := fails || pg_temp.t236_is('2monthsLater', (select (h->>'value') || '/' || (h->>'days') from jsonb_array_elements(public.owner_challenges(own)->'challenges') c, jsonb_array_elements(c->'hitters') h
+    where c->>'id' = c1::text and h->>'memberId' = asha::text), '4/2');
+  update public.gym_challenges set starts_on = starts_on + 99, ends_on = ends_on + 99 where id = c1;
   -- Give, one by one: the alert closes with the last one.
   perform public.owner_confirm_challenge_reward(own, c1, asha, true);
   perform public.owner_confirm_challenge_reward(own, c1, asha, true);
@@ -295,6 +300,10 @@ begin
   -- The same phone is the truth (R-133): a workout deleted on a later day leaves at once, and a wrong weight goes down.
   perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[3,1,10],[1,1,10],[0,1,10]]');
   checks := checks + 1; fails := fails || pg_temp.t236_is('5deleted', pg_temp.t236_days(k) || '/' || (select trim_scale(kg)::text from public.gym_member_days where member_id = k and day = td - 7), '9:1 7:1 3:1 1:1 0:1/50');
+  -- Its own backup brings the old workouts back: the days are back too.
+  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[5,1,10],[3,1,10],[1,1,10],[0,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5fromBackup', pg_temp.t236_days(k), '9:1 7:1 5:1 3:1 1:1 0:1');
+  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[3,1,10],[1,1,10],[0,1,10]]');
   -- A new phone with nothing but one workout of this day: nothing goes down, also not when that workout fills the number of an old one.
   perform public._member_fresh_install(k);
   checks := checks + 1; fails := fails || pg_temp.t236_is('5kept', (select string_agg(kept_workouts || '/' || trim_scale(kept_kg), ' ' order by day) from public.gym_member_days where member_id = k), '1/10 1/50 1/10 1/10 1/10');
@@ -402,6 +411,8 @@ begin
   -- Lata has 4 workouts and no verified number. Each of the two phones of Tina has 4 workouts, on other days.
   insert into public.gym_member_days(gym_id, member_id, day, workouts, kg)
     select g2, late, td - x, 1, 1 from generate_series(2, 5) x union all select g2, p1, td - x, 1, 1 from generate_series(2, 5) x union all select g2, p2, td - x, 1, 1 from generate_series(6, 9) x;
+  -- Tina asked for a pause before the winners are known.
+  insert into public.gym_plan_requests(gym_id, app_member, roster_id, kind, freeze_from, freeze_to, status) values (g2, p1, 'p-tw', 'freeze', td + 2, td + 6, 'pending');
   perform public.challenge_winners_run();
   r := public.owner_challenges('t236-owner5')->'challenges'->0;
   checks := checks + 1; fails := fails || pg_temp.t236_is('9twoPhones', (r->>'entrants') || '/' || (select string_agg((h->>'name') || ' ' || (h->>'value') || ' ' || (h->>'days'), ', ' order by h->>'name') from jsonb_array_elements(r->'hitters') h), '2/Lata Vyas 4 4, Tina Wadia 8 8');
@@ -411,6 +422,8 @@ begin
     begin perform public.owner_confirm_challenge_reward('t236-owner5', c4, k, true); exception when others then null; end;
   end loop;
   checks := checks + 1; fails := fails || pg_temp.t236_is('9twoPhonesOnce', pg_temp.t236_ends(g2, 'ms-tw'), to_char(td + 17, 'YYYY-MM-DD'));
+  -- The free days are not the pause: her request still waits for an answer.
+  checks := checks + 1; fails := fails || pg_temp.t236_is('9pauseWaits', (select string_agg(status, ',') from public.gym_plan_requests where gym_id = g2), 'pending');
   -- The number is verified only after the first Give: the second Give adds the 7 days, a third one nothing.
   perform public.owner_confirm_challenge_reward('t236-owner5', c4, late, true);
   checks := checks + 1; fails := fails || pg_temp.t236_is('9notVerified', pg_temp.t236_line('t236-owner5', c4, late) || ' ' || pg_temp.t236_ends(g2, 'ms-lv'), 'by_hand/no_match/no_match/false ' || to_char(td + 10, 'YYYY-MM-DD'));
