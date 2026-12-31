@@ -32,7 +32,7 @@ vi.mock('@/shop/gymApi', () => ({
 }));
 
 import { eraseDeviceData, eraseGymNote } from '@/onboarding/eraseDevice';
-import { leaveGym, refreshGymNow } from '@/shop/gymActions';
+import { gymLetGo, leaveGym, refreshGymNow } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
 import { LEAVE_PENDING_STORAGE_KEY } from '@/shop/pendingLeave';
 
@@ -75,6 +75,19 @@ describe('C6-2: a leave the gym never heard is sent again', () => {
     expect(leaves).toEqual(['secret-key-1']);
     expect(mem.has(LEAVE_PENDING_STORAGE_KEY)).toBe(false);
     expect(useGymShop.getState().notice).toBeNull();
+  });
+
+  it.each<[string, () => unknown]>([
+    ['she leaves, also offline', () => leaveGym()],
+    ['the gym removed her', () => gymLetGo('secret-key-1')],
+  ])('F153: the feed of the gym leaves the phone: %s', async (_, end) => {
+    // Loaded here: at the top it would read its saved copy before `mem` is there.
+    const { feedStoreReady, useFeedStore } = await import('@/shop/feed/feedStore');
+    expect(await feedStoreReady()).toBe(true);
+    useGymShop.getState().setLink(LINK);
+    useFeedStore.setState({ gymId: 'g', on: true, state: 'on', kept: ['w1'], posted: { w2: { showAt: null, at: 1 } } });
+    await end();
+    await vi.waitFor(() => expect(useFeedStore.getState()).toMatchObject({ gymId: null, on: null, state: null, list: null, kept: [], posted: {} }));
   });
 
   it('Erase offline: everything goes except the one key, which is sent on the next start', async () => {

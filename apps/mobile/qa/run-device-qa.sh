@@ -380,7 +380,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u1300 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1330 u1131g u1131c u1140 u580 u1136a u1136b u1145w u_boardkg u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u775 u763 u482 u484 u1300 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1330 u1131g u1131c u1140 u580 u1136a u1136b u1145w u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real u1414 u1410look u1422real"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real u1414 u1410look u1422real ulabfeed ufeedreal"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -2394,7 +2394,7 @@ part_uat_gym() {  # $1 = the phone's today (YYYY-MM-DD)
     else
       rc=1
     fi
-    # R-910 G6 (7 Dec 2026): the three What my gym can see switches no flow switched (leaderboard name, gym mates,
+    # R-910 G6 (7 Dec 2026): the What my gym can see switches (F153: the two of the old leaderboard are gone;
     # Busy machines). The gym's Busy machines go on first (the machines switch shows only then), the app is stopped
     # so the page asks the gym afresh (it keeps the answer 30 minutes in memory); off again after, app restarted.
     if python3 "$QA_DIR/uat_gym.py" machines U on 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt" | grep -q 'MACHINES OK'; then
@@ -2483,7 +2483,6 @@ part_uat() {
   part_u1132
   part_u1330
   part_u1131g
-  part_u_boardkg
   part_u1131c
   part_u1140
   part_u580
@@ -2532,7 +2531,6 @@ part_uat() {
   part_u795
   part_u858
   part_u862
-  part_u862m
   part_u878
   part_u891
   part_u917
@@ -3295,24 +3293,6 @@ part_u1131g() {
   fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1131g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1131g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R1131G: $(find "$OUT/uat-release" -name 'rel-r1131g*.png' | wc -l | tr -d ' ') pictures"
-  [ "$rc" = 0 ] || status=1
-  return $rc
-}
-
-# R-1157 (leaderboard-kg-you-lift, task 5.1): the leaderboard shows the kg you lift. A new phone joins the run's shop gym from
-# the Gym tab, logs Weighted Dip 3 x 8 with 10 kg added, and "Ranking" shows 240 kg under "Kg lifted" and 1 workout under
-# "Workouts". The number is made up and no server is asked about it. Runs alone with only=u_boardkg. Pictures
-# rel-boardkg-*.png.
-part_u_boardkg() {
-  local rc=0 QA_ONE_TRY_PART=u_boardkg  # one try (NO_RETRY): maestro() reads it (R-1069)
-  mkdir -p "$OUT/uat-release"
-  if qa_gym shop; then
-    uat_flow uatboardkg uat-leaderboard-kg.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
-  else
-    log "u_boardkg: no shop gym, flow skipped"; rc=1
-  fi
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-boardkg*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-boardkg*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
-  log "UAT BOARDKG: $(find "$OUT/uat-release" -name 'rel-boardkg*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -4379,6 +4359,47 @@ part_u1208d() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# F153, F241, F671 (openspec gym-feed, task 2.5): pictures of Feed, the ranking and the tabs for the owner's yes, dark,
+# 360 x 800 dp, text size 1.0, and Feed with the ranking once at his own text size (1.3): labgf-01 .. 19b (copied into
+# uat-release), one flow run for each stage (lab-gym-feed.yaml), so a red one does not stop the others. The demo workouts come
+# first (they clear the app), so that the member's own Profile (09) and workout (11) stand beside a gym mate's (10, 12) in the colours of
+# the same gym. The gym is a real test gym; the people, the posts and the gym's logo are stand-ins of the QA build
+# (shop/feed/feedQaSample.ts). Runs alone with only=ulabfeed (one try).
+ULABFEED_PICS="01-switch-off 02-switch-off-open 02b-switch-off-open-end 03-feed 04-ranking 04b-ranking-kg 04c-ranking-under-ten 05-my-gym-challenge 06-my-gym-at-its-end 06b-feed-far-down 07-feed-own-card 08-feed-liked-by-me 09-own-profile 09b-own-profile-lower 10-mate-profile 10b-mate-profile-lower 11-own-workout 11b-own-workout-lower 12-mate-workout 12b-mate-workout-lower 13-feed-settings 14-what-my-gym-sees 15-finished 16-empty 17-not-on-list 18-old-link-switch-off 19-feed-his-text-size 19b-ranking-his-text-size 20-feed-no-shop 20b-my-gym-no-shop"
+part_ulabfeed() {
+  local rc=0 was dpi font tz s missing="" QA_ONE_TRY_PART=ulabfeed  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  tz=$(adb shell getprop persist.sys.timezone 2>/dev/null | tr -d '\r')
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  adb shell cmd alarm set-timezone Asia/Kolkata >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Asia/Kolkata >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  if gate_flow ulabfeed_seed gate-demo.yaml && qa_gym shop && uat_flow ulabfeed_join sub-join-gym.yaml -e "CODE=$TCODE" -e "NAME=QA Member" -e "GYM=$TGYM"; then
+    for s in first feed ranking tabs noshop mate own workout settings empty not_on_list oldlink finish; do
+      uat_flow "ulabfeed_$s" lab-gym-feed.yaml -e STAGE="$s" || rc=1
+    done
+    adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true
+    sleep 3
+    uat_flow ulabfeed_his lab-gym-feed.yaml -e STAGE=his || rc=1
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "labgf-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "labgf-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  for s in $ULABFEED_PICS; do
+    [ -s "$OUT/uat-release/labgf-$s.png" ] || missing="$missing $s"
+  done
+  if [ -n "$missing" ]; then log "ULABFEED MISSING PICTURES:$missing"; rc=1; else log "ULABFEED: all $(echo "$ULABFEED_PICS" | wc -w | tr -d ' ') pictures"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ -n "$tz" ] && adb shell cmd alarm set-timezone "$tz" >/dev/null 2>&1
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-1405 (plus-for-life, task 1.10): the pictures of "MettleUp Plus free for life" for the owner's yes: dark, 360 x 800 dp, once at
 # text 1.0 and once at text 1.3 (his phone), one flow for each group of pictures (u1405-look.yaml), so a red one does not stop
 # the others; the last line names every picture that is missing. The server's answers are made up (qa-plan?life=). Runs alone
@@ -4535,6 +4556,60 @@ part_u1405real() {
     && uat_flow u1405real_off4 uat-rel-r1405-life.yaml -e STAGE=roff -e LINE=none \
     && life_server gift "$two" none 1; } || rc=1
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1405-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1405-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1402 (openspec gym-feed, task 4.1): the Gym feed with the REAL server functions, ONLY on the phone's own small server
+# (own_server=true; feed_server.py refuses every other one). A real photo from the gallery, the switch, one workout, the own post,
+# the ranking with exact numbers of workouts and kg, like, profile, report, block, unblock, hide, share again, stop. Between the
+# steps the server is read: the yes with the version of the papers, the photo, what a gym mate gets before and after the next time.
+# In the fence (only=ufeedreal) until 2 clean runs in a row. Pictures ufeed-*.png.
+FEED_KG=""
+feed_server() {
+  local out rc=0
+  out=$(python3 "$QA_DIR/feed_server.py" "$@" 2>&1) || rc=1
+  echo "$out" | sed 's/^/[ufeedreal server] /' | tee -a "$OUT/timeline.txt"
+  case "$out" in *KG=*) FEED_KG=$(echo "$out" | sed -n 's/^KG=//p' | tail -1) ;; esac
+  [ "$rc" = 0 ] || log "UFEEDREAL: the server step failed: $1"
+  return $rc
+}
+feed_a() { uat_flow "ufeedreal_$1" uat-gym-feed-a.yaml -e STAGE="$1" -e KG="${FEED_KG:-none}"; }
+feed_b() { uat_flow "ufeedreal_$1" uat-gym-feed-b.yaml -e STAGE="$1"; }
+feed_picture() {  # the picture for the profile photo: whole on the phone, and in the phone's list with a size above 0 (TF-652)
+  local n=0 i
+  push_fixture "$QA_DIR/fixtures/sample-progress-1.png" /sdcard/Pictures/ufeed-photo.png
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  for i in $(seq 1 20); do
+    n=$(adb shell content query --uri content://media/external/images/media --projection _display_name:_size 2>/dev/null | grep "ufeed-photo" | grep -cE "_size=[1-9]")
+    [ "$n" -ge 1 ] && break
+    sleep 1
+  done
+  log "media store: $n picture for the profile photo of part ufeedreal"
+  [ "$n" -ge 1 ]
+}
+part_ufeedreal() {
+  local rc=0 tz QA_ONE_TRY_PART=ufeedreal  # one try (NO_RETRY): maestro() reads it (R-1069)
+  mkdir -p "$OUT/uat-release"
+  tz=$(adb shell getprop persist.sys.timezone 2>/dev/null | tr -d '\r')
+  adb shell cmd alarm set-timezone Asia/Kolkata >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Asia/Kolkata >/dev/null 2>&1 || true
+  { feed_server ready && qa_gym shop \
+    && uat_flow ufeedreal_join u1422-offer.yaml -e STAGE=join -e GYM="$TGYM" -e CODE="$TCODE" \
+    && feed_server people "Priya Sharma" 9876500102 && feed_server mine off \
+    && feed_picture && feed_a photo && feed_a off && feed_a on \
+    && feed_server mine "on photo" && feed_server mate "Priya S." nobody \
+    && feed_a workout && feed_server post waits && feed_server mate "Priya S." nobody \
+    && feed_a ranking \
+    && feed_b like && feed_server likes 1 \
+    && feed_b end && feed_b person \
+    && feed_b report && feed_server reports 1 \
+    && feed_b block && feed_server blocks 1 \
+    && feed_b unblock && feed_server blocks 0 \
+    && feed_a hide && feed_server post kept \
+    && feed_a share && feed_server post waits \
+    && feed_server time && feed_server mate "Priya S." "photo, 1 posts" && feed_server numbers 1 \
+    && feed_a stop && feed_server mine off && feed_server post none && feed_server mate "Priya S." nobody; } || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "ufeed-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "ufeed-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ -n "$tz" ] && adb shell cmd alarm set-timezone "$tz" >/dev/null 2>&1
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -6031,28 +6106,6 @@ part_u862() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-862 G5 mate_no_bio (3 Dec 2026, Apple rule 1.2): the real gym mate page, pictured. No test gym has a second
-# member who shares, so the QA build's 'mateSample' stand-in (src/shop/mateQaSample.ts) answers ONE made-up mate id
-# with a bio, photos, body weight, workout notes and a phone number in the data, read by the live parser. The phone
-# joins the run's own shop gym (the page opens only with a gym joined), then at the run's own font (R-1050: no longer
-# the largest text) flow uat-rel-r862-mate opens the page, checks it is the made-up mate, scrolls to the very bottom
-# and FAILS if any of those private fields shows. Runs alone with only=u862m (profile owner: the small phone).
-# Pictures rel-r862-m*.png.
-part_u862m() {
-  local rc=0
-  gate_flow u862m_seed gate-demo.yaml || { status=1; return 1; }
-  mkdir -p "$OUT/uat-release"
-  if qa_gym shop && uat_flow uatr862m0 sub-join-gym.yaml -e "CODE=$TCODE" -e "NAME=QA Member" -e "GYM=$TGYM"; then
-    log "UAT R862 mate: font scale $(adb shell settings get system font_scale | tr -d '\r'), density $(adb shell wm density | tr -d '\r' | tail -1)"
-    uat_flow uatr862m uat-rel-r862-mate.yaml || rc=1
-  else
-    rc=1
-  fi
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r862-m*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r862-m*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
-  log "UAT R862 mate: $(find "$OUT/uat-release" -name 'rel-r862-m*.png' | wc -l | tr -d ' ') pictures"
-  [ "$rc" = 0 ] || status=1
-  return $rc
-}
 # R-775 (D-66, tracker T125, 1 Dec 2026): a plank countdown rings "Time's up" at zero with MettleUp in the background,
 # and the set is saved with its full time on return. Flow a starts a 20 s countdown and goes Home; here the phone
 # waits past zero, Android's own notification list must hold "Time's up" (only the system alert can ring with the app
@@ -6785,7 +6838,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look uf649look u1410look u1300 u1422real"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps; R-1422: u1422real moves the clock and its gym keeps the person
+NO_RETRY="u775 u731 u1136b ulab1b ulab1bt ulabtab u1208d u1405look uf649look u1410look u1300 u1422real ulabfeed ufeedreal"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: logs a workout that its gym keeps; R-1422: u1422real moves the clock and its gym keeps the person
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6914,7 +6967,6 @@ qa_runs u1131 && ! qa_runs uat && { upart u1131 part_u1131; }
 qa_runs u1132 && ! qa_runs uat && { upart u1132 part_u1132; }
 qa_runs u1330 && ! qa_runs uat && { upart u1330 part_u1330; }
 qa_runs u1131g && ! qa_runs uat && { upart u1131g part_u1131g; }
-qa_runs u_boardkg && ! qa_runs uat && { upart u_boardkg part_u_boardkg; }
 qa_runs u1131c && ! qa_runs uat && { upart u1131c part_u1131c; }
 qa_runs u1140 && ! qa_runs uat && { upart u1140 part_u1140; }
 qa_runs u580 && ! qa_runs uat && { upart u580 part_u580; }
@@ -6930,12 +6982,14 @@ qa_runs uf649 && ! qa_runs uat && { upart uf649 part_uf649; }
 qa_runs uf649look && ! qa_runs uat && { upart uf649look part_uf649look; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
+qa_runs ulabfeed && ! qa_runs uat && { upart ulabfeed part_ulabfeed; }
 qa_runs u1405look && ! qa_runs uat && { upart u1405look part_u1405look; }
 qa_runs u1410look && ! qa_runs uat && { upart u1410look part_u1410look; }
 qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
 qa_runs u1405logo && ! qa_runs uat && { upart u1405logo part_u1405logo; }
 qa_runs u1405real && ! qa_runs uat && { upart u1405real part_u1405real; }
 qa_runs u1422real && ! qa_runs uat && { upart u1422real part_u1422real; }
+qa_runs ufeedreal && ! qa_runs uat && { upart ufeedreal part_ufeedreal; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }
@@ -6971,7 +7025,6 @@ qa_runs u795 && ! qa_runs uat && { upart u795 part_u795; }
 qa_runs u878 && ! qa_runs uat && { upart u878 part_u878; }
 qa_runs u788 && ! qa_runs uat && { upart u788 part_u788; }
 qa_runs u862 && ! qa_runs uat && { upart u862 part_u862; }
-qa_runs u862m && ! qa_runs uat && { upart u862m part_u862m; }
 qa_runs u775 && ! qa_runs uat && { upart u775 part_u775; }
 qa_runs u763 && ! qa_runs uat && { upart u763 part_u763; }
 qa_runs u482 && ! qa_runs uat && { upart u482 part_u482; }

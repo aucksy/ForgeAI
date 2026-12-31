@@ -71,6 +71,17 @@ class IosFlowSteps(unittest.TestCase):
                     if '"^Open$"' in l and not any("repeat:" in x for x in lines[max(0, i - 10):i])]
         self.assertEqual(bad, [], "a link's question is looked for one time only: use ios-sub-open-prompt.yaml")
 
+    def test_a_flow_that_joins_a_test_gym_names_its_code(self):
+        # TF-662: a try-out on the iPhone makes the online test gym only when the flow itself holds ${CODE} (ios.yml, step
+        # tryout_run). A flow that calls the shared join without it opened forgeai://j/undefined: "We couldn't find this gym".
+        bad = []
+        for p in ios_flows():
+            with open(p, encoding="utf-8") as f:
+                steps = [l for l in f.read().split("\n") if not l.lstrip().startswith("#")]
+            if any("ios-sub-join-gym.yaml" in l for l in steps) and not any("${CODE}" in l for l in steps):
+                bad.append(os.path.basename(p))
+        self.assertEqual(bad, [], 'give the join its gym: env: CODE: "${CODE}" under file: ios-sub-join-gym.yaml')
+
     def test_a_typed_phone_number_is_read_back(self):
         # TF-453: a slow Mac can lose the number; every iPhone flow that types one reads the box and types ONE more time.
         types = re.compile(r'(?:find-gym-phone|join-quiet-phone|welcome-phone-number|Your mobile number)"\n(?:    index: 1\n)?'

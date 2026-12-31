@@ -304,6 +304,10 @@ function deviceSteps(): EraseStep[] {
           useGymInbox.getState().clear();
           const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
           await AsyncStorage.removeItem(GYM_SHOP_STORAGE_KEY);
+          // F153: the Gym feed on this phone (posts and photos of gym mates, what waits to be sent). It never throws.
+          const { FEED_STORAGE_KEY, forgetFeed } = await import('@/shop/feed/feedStore');
+          await forgetFeed();
+          await AsyncStorage.removeItem(FEED_STORAGE_KEY);
           await AsyncStorage.removeItem(GYM_INBOX_STORAGE_KEY);
           // A gym link waiting for setup to finish (C6-7) goes too.
           const { PENDING_LINK_STORAGE_KEY } = await import('@/shop/pendingInvite');

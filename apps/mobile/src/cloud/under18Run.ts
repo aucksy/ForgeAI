@@ -37,6 +37,10 @@ export async function runUnder18Job(link: GymLink | null): Promise<ReturnType<ty
   const signedIn = (await getStoredAccount()) != null && (await hasLiveSignIn());
   const next = await stepJob(job, {
     gymDelete: async () => {
+      // F153: nothing of the Gym feed stays on the phone, also when the gym cannot be told yet. The job does not wait for it.
+      void import('@/shop/feed/feedStore')
+        .then((m) => m.forgetFeed())
+        .catch((e: unknown) => console.warn('[account] the feed could not be forgotten', e));
       // G5 code review: "no gym" counts only once the gym store has loaded; before that it may just be "not read yet",
       // so try again at the next open. A gym the store does know is used.
       const { useGymShop } = await import('@/shop/gymStore');
