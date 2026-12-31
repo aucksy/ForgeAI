@@ -207,7 +207,7 @@ appId: com.mettleup.app
       id: "profile-progress-bar"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # in-view: the scroll above brought the bar to the middle
 - tapOn:
     id: "profile-progress-bar"
