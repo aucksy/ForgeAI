@@ -29,6 +29,15 @@ import type { Exercise } from '@/types/models';
 
 import { bootRealApp, type RealDb } from '../helpers/realDb';
 
+// The days in this file are October 2026. A day of an earlier year shows its year too, so these tests need a fixed
+// "today": without it they went red for everyone on 1 January 2027 (TF-654).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 15, 12) });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 vi.mock('@/store/chatStore', () => ({ useChat: { getState: () => ({ load: async () => undefined }) } }));
 vi.mock('@/cloud/sync', () => ({ maybeSync: async () => undefined }));
 
@@ -361,6 +370,11 @@ describe('periodText — a month or a year', () => {
     expect(text).toContain('Records this month:\n- Barbell Bench Press: heaviest weight 85 kg (9 Oct)');
     expect(text).not.toContain('1100');
     expect(text).not.toContain('1,100');
+  });
+
+  it('a record of an earlier year says its year (TF-654)', () => {
+    vi.setSystemTime(new Date(2027, 0, 1, 0, 6));
+    expect(periodText(month())).toContain('Barbell Bench Press: heaviest weight 85 kg (9 Oct 2026)');
   });
 
   it('a month so far, a month with no records, an empty month, a year', () => {
