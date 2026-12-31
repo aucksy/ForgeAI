@@ -84,6 +84,11 @@ export function valueText(measure: BoardMeasure, value: number, u: UnitSystem): 
   return `${groupInt(n)} ${n === 1 ? 'workout' : 'workouts'}`;
 }
 
+/** "12" or "9,400": the number alone, in a list whose tab names what it counts. PURE. */
+export function valueNumber(measure: BoardMeasure, value: number, u: UnitSystem): string {
+  return valueText(measure, value, u).replace(/\s\S+$/, '');
+}
+
 /** "You: 7th · 12 workouts". */
 export function youLine(rank: number, value: number, measure: BoardMeasure, u: UnitSystem): string {
   return `${BOARD_WORDS.you}: ${rankText(rank)} · ${valueText(measure, value, u)}`;

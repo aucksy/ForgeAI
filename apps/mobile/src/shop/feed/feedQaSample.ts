@@ -251,6 +251,7 @@ export function feedSample(name: string, today: string, now: number, mineNow: Sa
     return { ranking: r, rank: r?.workouts.me ? [r.workouts.me.place, r.workouts.of] : null };
   };
   if (name === 'five') return on && { ...base, view: on, ...placed([mineNow.w, mineNow.kg], 12) };
+  if (name === 'noshop') return on && { ...base, view: on, noShop: true, ...placed([mineNow.w, mineNow.kg], 12) };
   if (name === 'rank14') return on && { ...base, view: on, ...placed([4, 15_640], 16) };
   if (name === 'first') return { ...base, visited: false, view: off(preview) };
   if (name === 'first-none') return { ...base, visited: false, view: off(null) };

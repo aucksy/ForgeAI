@@ -294,13 +294,17 @@ describe('the ranking inside Feed (F241)', () => {
     const p = page(onPage('five'));
     const t = all(p);
     expect(p.has('ranking-row')).toBe(true);
-    expect(t).toMatch(/Vikram T\..*27 workouts.*Meera J\..*25 workouts.*You.*23 workouts.*Priya N\..*23 workouts.*Karan B\..*23 workouts.*Asha R\./);
+    expect(t).toMatch(/Vikram T\..*27.*Meera J\..*25.*You.*23.*Priya N\..*23.*Karan B\..*23.*Asha R\./);
+    // The tab says "Workouts", so the row has the number alone and a name is not cut at large text; a screen reader hears both.
+    expect(t).not.toMatch(/\d workouts/);
+    expect(p.byId('ranking-row').accessibilityLabel).toBe('1st, Vikram T., 27 workouts');
     expect(t).not.toContain('Divya L.');
     expect(t).toContain('12 people at Iron House share their workouts.');
     expect(t).toContain('Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm.');
     await p.tap('Kg lifted');
     // 250,260 or 2,50,260: the phone's own way to write a number.
-    expect(all(p)).toMatch(/2,?50,260 kg/);
+    expect(all(p)).toMatch(/2,?50,260(?! kg)/);
+    expect(p.byId('ranking-row').accessibilityLabel).toMatch(/^1st, Vikram T\., [\d,]+ kg$/);
     // The line over the list never ends with a "0." alone.
     expect(all(p)).toContain('dips count\u00a00.');
   });

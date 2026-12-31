@@ -212,7 +212,8 @@ function GymShop({ link }: { link: GymLink }) {
   const hasList = useGymShop((s) => s.productsAt != null);
   // R-77: the shop shows once the gym lists something (its owner turned it on in the admin app).
   // T66: the shop is Pro (always allowed while PLAN_GATE_ON is off).
-  const shopOn = gymShopOn(true, products.length) && hasFeature(link, 'shop');
+  const noShop = useFeedNow((s) => s.noShop);
+  const shopOn = gymShopOn(true, products.length) && hasFeature(link, 'shop') && !noShop;
   const plansOn = hasFeature(link, 'trainerPlans');
   const productsAt = useGymShop((s) => s.productsAt);
   const bag = useGymShop((s) => s.bag);

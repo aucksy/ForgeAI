@@ -4368,7 +4368,7 @@ part_u1208d() {
 # first (they clear the app), so that the member's own Profile (09) and workout (11) stand beside a gym mate's (10, 12) in the colours of
 # the same gym. The gym is a real test gym; the people, the posts and the gym's logo are stand-ins of the QA build
 # (shop/feed/feedQaSample.ts). Runs alone with only=ulabfeed (one try).
-ULABFEED_PICS="01-switch-off 02-switch-off-open 02b-switch-off-open-end 03-feed 04-ranking 04b-ranking-kg 04c-ranking-under-ten 05-my-gym-challenge 06-my-gym-at-its-end 06b-feed-far-down 07-feed-own-card 08-feed-liked-by-me 09-own-profile 09b-own-profile-lower 10-mate-profile 10b-mate-profile-lower 11-own-workout 11b-own-workout-lower 12-mate-workout 12b-mate-workout-lower 13-feed-settings 14-what-my-gym-sees 15-finished 16-empty 17-not-on-list 18-old-link-switch-off 19-feed-his-text-size 19b-ranking-his-text-size"
+ULABFEED_PICS="01-switch-off 02-switch-off-open 02b-switch-off-open-end 03-feed 04-ranking 04b-ranking-kg 04c-ranking-under-ten 05-my-gym-challenge 06-my-gym-at-its-end 06b-feed-far-down 07-feed-own-card 08-feed-liked-by-me 09-own-profile 09b-own-profile-lower 10-mate-profile 10b-mate-profile-lower 11-own-workout 11b-own-workout-lower 12-mate-workout 12b-mate-workout-lower 13-feed-settings 14-what-my-gym-sees 15-finished 16-empty 17-not-on-list 18-old-link-switch-off 19-feed-his-text-size 19b-ranking-his-text-size 20-feed-no-shop 20b-my-gym-no-shop"
 part_ulabfeed() {
   local rc=0 was dpi font tz s missing="" QA_ONE_TRY_PART=ulabfeed  # one try (NO_RETRY): maestro() reads it (R-1069)
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
@@ -4382,7 +4382,7 @@ part_ulabfeed() {
   sleep 3
   mkdir -p "$OUT/uat-release"
   if gate_flow ulabfeed_seed gate-demo.yaml && qa_gym shop && uat_flow ulabfeed_join sub-join-gym.yaml -e "CODE=$TCODE" -e "NAME=QA Member" -e "GYM=$TGYM"; then
-    for s in first feed ranking tabs mate own workout settings empty not_on_list oldlink finish; do
+    for s in first feed ranking tabs noshop mate own workout settings empty not_on_list oldlink finish; do
       uat_flow "ulabfeed_$s" lab-gym-feed.yaml -e STAGE="$s" || rc=1
     done
     adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true

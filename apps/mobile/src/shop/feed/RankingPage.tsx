@@ -10,7 +10,7 @@ import type { UnitSystem } from '@/lib/units';
 import { color, radius, space, type } from '@/theme/tokens';
 import { SegmentedTabs } from '@/tracker/components/SegmentedTabs';
 
-import { BOARD_WORDS, kgTabLabel, rankText, valueText, youLine } from '../boardWords';
+import { BOARD_WORDS, kgTabLabel, rankText, valueNumber, valueText, youLine } from '../boardWords';
 import type { BoardMeasure } from '../leaderboard';
 import { FeedNote } from './FeedClosed';
 import { FeedFace } from './FeedFace';
@@ -78,7 +78,7 @@ export function RankingPage({ view, units, faceOf, onPerson, onTell, onTryAgain,
       {list.top.length === 0 && !list.me ? <Text style={quiet()}>{tab === 'kg' ? BOARD_WORDS.kgEmpty : BOARD_WORDS.empty}</Text> : null}
       <View style={{ gap: space.xs }}>
         {list.top.map((x) => (
-          <Row key={x.person} row={x} me={x.person === r.person} name={r.people[String(x.person)]?.name ?? ''} branch={r.people[String(x.person)]?.branch ?? null} uri={faceOf(x.person)} value={valueText(tab, x.value, units)} onPress={() => onPerson(x.person)} testID="ranking-row" />
+          <Row key={x.person} row={x} me={x.person === r.person} name={r.people[String(x.person)]?.name ?? ''} branch={r.people[String(x.person)]?.branch ?? null} uri={faceOf(x.person)} value={valueText(tab, x.value, units)} number={valueNumber(tab, x.value, units)} onPress={() => onPerson(x.person)} testID="ranking-row" />
         ))}
       </View>
       {under ? <Text style={{ ...quiet(), fontFamily: type.bodySemi, color: color.ink, marginTop: space.md, paddingHorizontal: space.sm }}>{youLine(under.place, under.value, tab, units)}</Text> : null}
@@ -101,7 +101,7 @@ export function RankingPage({ view, units, faceOf, onPerson, onTell, onTryAgain,
   );
 }
 
-function Row({ row, me, name, branch, uri, value, onPress, testID }: { row: RankingRow; me: boolean; name: string; branch: string | null; uri: string | null; value: string; onPress: () => void; testID: string }) {
+function Row({ row, me, name, branch, uri, value, number, onPress, testID }: { row: RankingRow; me: boolean; name: string; branch: string | null; uri: string | null; /** For a screen reader: "27 workouts". */ value: string; /** On the screen: "27". The tab over the list says what it counts, so a name has room at large text. */ number: string; onPress: () => void; testID: string }) {
   const shown = me ? BOARD_WORDS.you : name;
   // "10th" stays on one line at every text size, and all names begin at the same place.
   const placeWidth = Math.ceil(42 * Math.max(1, useWindowDimensions().fontScale));
@@ -125,7 +125,7 @@ function Row({ row, me, name, branch, uri, value, onPress, testID }: { row: Rank
           </Text>
         ) : null}
       </View>
-      <Text style={{ fontFamily: type.monoBold, fontSize: type.size.sub, color: me ? color.accentBright : color.inkSecondary }}>{value}</Text>
+      <Text style={{ fontFamily: type.monoBold, fontSize: type.size.sub, color: me ? color.accentBright : color.inkSecondary }}>{number}</Text>
     </Pressable>
   );
 }

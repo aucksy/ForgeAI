@@ -27,9 +27,11 @@ export interface FeedNow {
   ranking: Ranking | null;
   /** The time that the screens take as now; null = the phone's clock. */
   now: number | null;
+  /** Test builds only: the pictures of a gym without a shop (two tabs). Never set in a member's app. */
+  noShop: boolean;
 }
 
-export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, faces: {}, visited: false, challenge: null, rank: undefined, ranking: null, now: null };
+export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, faces: {}, visited: false, challenge: null, rank: undefined, ranking: null, now: null, noShop: false };
 
 export const useFeedNow = create<FeedNow>(() => NO_FEED);
 

@@ -185,6 +185,35 @@ appId: com.mettleup.app
       - takeScreenshot: labgf-06-my-gym-at-its-end
 - runFlow:
     when:
+      true: ${STAGE == 'noshop'}
+    commands:
+      # A gym without a shop: two tabs, "Feed" and "My gym".
+      - openLink: "mettleup://shop/feed?look=1&sample=noshop"
+      # in-view: the list fills the page that just opened, and the picture shows it from the top
+      - extendedWaitUntil:
+          visible:
+            id: "feed-list"
+          timeout: 40000
+      # in-view: the tabs stand near the top of the page
+      - extendedWaitUntil:
+          visible: "^My gym$"
+          timeout: 15000
+      - assertNotVisible: "^Shop$"
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-20-feed-no-shop
+      # in-view: the tabs stand near the top of the page
+      - tapOn: "^My gym$"
+      # in-view: the head of the made-up gym stays over "My membership"
+      - extendedWaitUntil:
+          notVisible:
+            id: "feed-list"
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-20b-my-gym-no-shop
+- runFlow:
+    when:
       true: ${STAGE == 'own'}
     commands:
       # A gym mate's page has the title "Profile" too, and sub-back-to-tabs.yaml takes that word for the tab bar. Leave it first.
