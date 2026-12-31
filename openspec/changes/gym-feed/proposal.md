@@ -51,11 +51,11 @@
 > **Worked out by the Mobile chat, 31 Dec (how N1 to N11 become true; details in design.md D1.11, D2.4, D2.7, D3):**
 > - N1: the row stands only while the switch is on. The number in it comes with the answer of Feed, so there is no second call.
 > - N2, words: "Share my workouts with gym mates" in place of "with my gym", because the switch for the trainer stands on the same Settings page and "my gym" also means the staff. The own numbers without the switch stand on the ranking page, which only an old link opens then.
-> - N6: the numbers of others come from a text that the phone sends with each post and that shows only with that post. Private workouts are never in it.
+> - N6: the server counts the numbers of others from the posts that show already. Workouts without a post (from before the switch) count from the first day, so that the ranking is not empty then. Private workouts never count.
 > - N7: one order function for `_board_top`, its "me" and `_mate_top`. The new ranking sends the person's id in each row, so the new app pairs nothing by row.
 > - N9: only the place of the challenge card changes. The day totals and their code stay as they are.
 > - N11: a member with the new version stands in the old lists as "A member". 60 days after the release the old list shows the own row only.
-> - One more hole closed (N6): the old list goes up at the moment of the save. A person who shares and opens an old app on a second phone gets only the own row there, or the two rankings together would tell who trains right now.
+> - One more hole closed (N6, found by the critic): the old list goes up at the moment of the save. The same number stands beside the name in the new ranking, so two friends with two phones could find out who trains right now. A person who shares now counts in the old list as in the new ranking. The owner's list in the panel stays as it is.
 > - F671 (tab names not visible, 31 Dec 08:17): proven, the page was moved to its end and the tabs moved with it. The tabs now stay in place (D2.7).
 >
 > **Owed before any build:** the critic's points (review.md, part of 31 Dec); then real cloud pictures of Feed off, Feed on, the
@@ -120,7 +120,7 @@ One switch serves both. "Ranking" = one row on top of Feed and the page behind i
 | Member whom the owner hid from the leaderboard | As any member | Their row is not in the lists of others. They see their own place | - |
 | Under 18 in the app | No tab, and nothing is ever sent for it | Nothing of it | - |
 | Under 18 by the birthday on the gym's list | Closed page: "This part is for members of 18 or older" | No row in Feed. Others do not see their row | Ask the front desk when the birthday is wrong |
-| Member with an app from before this version | No Feed | The old tab "Ranking" with the old list as today, for 60 days after the release. A person whose new switch is on sees only the own row there | Update |
+| Member with an app from before this version | No Feed | The old tab "Ranking" with the old list as today, for 60 days after the release. A person who shares stands there as "A member" with the numbers that gym mates see | Update |
 | Gym owner (panel) | Count, posts with full names, reports, removed posts, stopped members | "Leaderboard, last 30 days" with all members and full names, as today | Remove, put back, stop or allow a member, sharing on or off; hide from the leaderboard |
 | Desk (panel) | The same page for the own gym; all branches only for a person who sees the members of all branches today | As today | Remove a post. Not: stop a member, sharing on or off |
 | Trainer (panel) | No page | As today | - |

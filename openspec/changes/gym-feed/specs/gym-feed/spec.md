@@ -238,6 +238,10 @@ Feed SHALL show posts newest first and SHALL ask the server only when the member
 - **WHEN** nobody else shares yet
 - **THEN** Feed says "You are the first at <gym>", shows the member's own post, and offers "Tell a gym mate"
 
+#### Scenario: others share but no post shows yet
+- **WHEN** other people share and none of their posts shows yet
+- **THEN** Feed says that new workouts show at 10:00 am, 3:00 pm and 10:00 pm, and does not say that the member is the first
+
 #### Scenario: one post only
 - **WHEN** there is only one post
 - **THEN** it shows in full, with no line of words around it

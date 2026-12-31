@@ -76,7 +76,7 @@ The ranking SHALL be one row on top of Feed and a page behind it, only while the
 
 #### Scenario: both lists
 - **WHEN** the member opens the ranking page
-- **THEN** it shows "Workouts" and "Kg lifted" of the past 30 days, 10 people each, with place, photo or initials, name and number; the own row says "You"; under the list stands how many people of the gym share
+- **THEN** it shows "Workouts" and "Kg lifted" of the past 30 days, 10 people each, with place, photo or initials, name and number; the own row says "You"; under the list stands how many people of the gym share, and that new workouts show at 10:00 am, 3:00 pm and 10:00 pm
 
 #### Scenario: own place under the ten
 - **WHEN** the member is at place 14
@@ -88,7 +88,12 @@ The ranking SHALL be one row on top of Feed and a page behind it, only while the
 
 #### Scenario: nobody else shares yet
 - **WHEN** the member is the only one with a number
-- **THEN** the row says "Ranking: only you so far", and the page says "You are the first at <gym>" with "Tell a gym mate"
+- **THEN** the row says "Ranking: only you so far"
+- **AND** when nobody else shares, the page says "You are the first at <gym>" with "Tell a gym mate"
+
+#### Scenario: others share but have no number
+- **WHEN** other people share and none of them has a workout that counts in the 30 days
+- **THEN** the page does not say that the member is the first; it says "Gym mates show here after their next workout."
 
 #### Scenario: no workout in the 30 days
 - **WHEN** the member has none
@@ -155,6 +160,7 @@ Two rows SHALL never have the same place, in the new ranking and in the old list
 #### Scenario: the own place agrees with the list
 - **WHEN** a member compares the row in Feed, the own row in the list and "You: 14th"
 - **THEN** the place is the same
+- **AND** when the own number changed after the row was read, Feed asks again at its next opening
 
 ### Requirement: The ranking never tells who is in the gym now
 For others, a workout SHALL count in the ranking only from the moment its post shows; the own number SHALL go up at once.
@@ -169,15 +175,29 @@ For others, a workout SHALL count in the ranking only from the moment its post s
 
 #### Scenario: a workout that is kept private
 - **WHEN** a member hides a workout
-- **THEN** it does not count for others, in workouts and in kg; it counts in the member's own number
+- **THEN** the number for others goes down by exactly this workout, in workouts and in kg; it counts in the member's own number
+- **AND** it stays so after the switch was turned off and on again, and on a new phone
+
+#### Scenario: two workouts wait at the same time
+- **WHEN** a member saves one workout at 13:50 and one at 14:10
+- **THEN** gym mates see one workout more from 15:00 and one more from 22:00
+
+#### Scenario: the first day with the switch on
+- **WHEN** a member with 9 workouts in the past 30 days turns the switch on, the newest one from this week
+- **THEN** gym mates see 8 at once and 9 when the first post shows
+
+#### Scenario: two friends compare their phones
+- **WHEN** a member reads 13 workouts on the own phone and a gym mate reads 12 for that member
+- **THEN** a line on the ranking page says when gym mates see new workouts
 
 #### Scenario: a post that the gym removed
 - **WHEN** the gym's team removes a post
 - **THEN** the post is gone, and the workout still counts in the ranking
 
-#### Scenario: sharer with an old app on a second phone
-- **WHEN** a member with the switch on opens the old tab "Ranking" on a phone with an old version
-- **THEN** it shows only the own row and the challenge, so that nobody can compare the two rankings and see who trains right now
+#### Scenario: a person who shares in the old list
+- **WHEN** a member with an old version opens the old tab "Ranking" and a person who shares has just saved a workout
+- **THEN** that person's number there, and the reader's own place, change only when the post shows; so nobody can compare the two rankings and see who trains right now
+- **AND** the owner's list in the panel goes up at once, as before
 
 ### Requirement: The old ranking ends without a fault
 Old app versions SHALL keep working, and the new version SHALL start with the new switch off.

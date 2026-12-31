@@ -23,15 +23,20 @@ and "Records", the line graph of the last 3 months, and the posts of the past 90
 - **WHEN** a member opens the page of a gym mate who has a visible post
 - **THEN** "Workouts", "Streak" and "Records", the line graph and the workout cards stand in the order and look of the own Profile, and a week without a workout is a point on zero
 - **AND** the range is the plain words "Last 3 months", and each month's heading has the number of all visible posts of that month, also for a person with 60 posts
-- **AND** the numbers and the graph are those of the newest visible post, so a workout that gym mates do not see yet is in none of them
+- **AND** a workout that gym mates do not see yet is in no number and in no point of the graph, also when two or more posts wait at the same time
 
 #### Scenario: a workout was hidden
 - **WHEN** the gym mate hid a workout
 - **THEN** it is in no number and in no point of the graph, and nothing says that something is hidden
+- **AND** the other numbers stay, also when it was the only post
 
 #### Scenario: no workouts yet
-- **WHEN** the gym mate shares and has no visible post
-- **THEN** the page says "No workouts yet." under the name, with no numbers and no graph
+- **WHEN** the gym mate shares and no post shows yet
+- **THEN** the numbers and the graph stand there as always, and in place of the cards one line says "New workouts will show here."
+
+#### Scenario: the gym removed the only post
+- **WHEN** the gym or MettleUp removed the only post of a gym mate
+- **THEN** the numbers and the graph stay, and the card is gone
 
 #### Scenario: what never shows
 - **WHEN** any profile or post is read from the server
