@@ -32,3 +32,22 @@ Cloud run 52680515430 (30 Dec 2026, an empty database): the look, file 0235, the
 Third cloud run 52812937783 (30 Dec 2026, commit f9118ba41, joined with main and the free offer numbers): unit tests of the panel 4,998 of 4,998; browser 49 of 49; all database tests green, with 0230 340 checks, 0234 30 of 30 and 0235 11 of 11. The speed test of 0230 (TF-610) is green now. New pictures read after the three repairs: phone 2-page, 3-page-below and 5-saved, computer 2-page. The app line stands once, "Not at your gym now?" stands in the card, "Skip this step" stands on the left line.
 
 Seen and left: on a phone, in the saved state with "How it works" open, the round corner button can stand over a word in the middle of the page. The page scrolls, so the word can be read (known result of R-1410).
+
+## Checked for the version that goes live (3036a9bb2), 31 Dec 2026
+
+The whole run 52862353065 on exactly this commit is green: 1,333 browser tests (1 skipped, 0 that needed a second try), 5,074 unit tests of the panel, all database tests (0235: 11 of 11). The builder went through each scenario again and looked for the line of a test that would be red without it. This was not a fresh reader.
+
+| Scenario | Proof on 3036a9bb2 | Result |
+| --- | --- | --- |
+| S1, S2, S7, S12, S13 | setup-location-uat.spec.mjs, the step stands before the poster (phone and computer); getStarted.test.ts, spotStep.test.ts | PASS |
+| S3, S4 | getStarted.test.ts | PASS |
+| S5, S6, S6b, S6c, S6d, S14 | setup-location-uat.spec.mjs, the two tests of other states; getStarted.test.ts, spotStep.test.ts | PASS |
+| S8, S9, S10 | setup-location-uat.spec.mjs, "Skip this step" (phone and computer) and a server that cannot keep the skip; setupState.test.ts; the database test 0235 | PASS |
+| S11 | the database test 0235: OWNER_ONLY for the desk and for another gym | PASS |
+| the 6 lines "still works" | getstarted.spec.mjs, r1000-setup-ticks-uat, r526-uat (the ring), checkin-spot.spec.mjs (Settings; "Desk and QR poster" when the gym has no location), r561-uat | PASS |
+
+Pictures of this run, looked at (19: 11 on a phone, 8 on a computer): the list, the page before the tap, "How it works", saved, ticked, skipped, Hinglish, a gym with branches, and "We could not load this" with "Try again". The count goes from 0 of 10 to 1 of 10. The round corner button can stand over a word on a phone; the page scrolls (known result of R-1410). No new fault seen.
+
+Not proven here: a real owner's phone that gives its location, and the live server.
+
+The version with the repaired Today page (a4673efc6, whole run 52874849665, green: 1,347 browser tests, 5,078 unit tests of the panel, the database tests) changes nothing of this. If that version goes live, this proof holds for it too.

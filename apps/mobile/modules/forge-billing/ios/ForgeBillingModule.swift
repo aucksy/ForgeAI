@@ -24,9 +24,10 @@ import UIKit
  *  Calls take the same arguments as the Android twin (playBilling.ts NativeBilling; R-899 G5: the shapes must match).
  *  - prices(sub, monthlyId, yearlyId, lifetimeId) -> JSON {"monthly"|"yearly"|"lifetime": "<Apple's own price words>"}
  *    (sub is unused on iPhone); "" when Apple was not reached.
- *  - buy(option, sub, productId, lifetimeId) -> "bought" | "pending" (Ask to Buy: a parent must approve) | "cancelled" | "owned" |
+ *  - buy(option, sub, productId, lifetimeId, account) -> "bought" | "pending" (Ask to Buy: a parent must approve) | "cancelled" | "owned" |
  *    "unclear" (the connection broke while paying: money may have moved, JS checks again) | "unverified" |
- *    "unavailable" | "failed".
+ *    "unavailable" | "failed". R-870: account = the random code that stands for the MettleUp account ("" = none); Apple
+ *    signs it into the transaction (appAccountToken), so our server knows who paid.
  *  - ownedTokens(sub, lifetimeId) -> JSON [{kind: "subscription"|"lifetime", product, token: <signed transaction, JWS>,
  *    state: "purchased", transactionId, originalTransactionId, expires: <ms>|null, test: bool}] from
  *    Transaction.currentEntitlements, verified and not revoked only; "" when StoreKit could not be read.
@@ -70,7 +71,7 @@ public class ForgeBillingModule: Module {
       }
     }
 
-    AsyncFunction("buy") { (_: String, _: String, productId: String, _: String) async -> String in
+    AsyncFunction("buy") { (_: String, _: String, productId: String, _: String, account: String) async -> String in
       let busy: Bool = self.lock.withLock {
         if self.buying { return true }
         self.buying = true
@@ -78,7 +79,7 @@ public class ForgeBillingModule: Module {
       }
       if busy { return "failed" }
       defer { self.lock.withLock { self.buying = false } }
-      return await self.purchase(productId)
+      return await self.purchase(productId, UUID(uuidString: account))
     }
 
     AsyncFunction("ownedTokens") { (_: String, _: String) async -> String in
@@ -165,7 +166,7 @@ public class ForgeBillingModule: Module {
 
   // ---------------------------------------------------------------- purchase
 
-  private func purchase(_ productId: String) async -> String {
+  private func purchase(_ productId: String, _ account: UUID?) async -> String {
     let product: Product
     do {
       guard let p = try await Product.products(for: [productId]).first else { return "unavailable" }
@@ -178,12 +179,15 @@ public class ForgeBillingModule: Module {
     for await r in StoreKit.Transaction.currentEntitlements {
       if case .verified(let t) = r, t.productID == productId, t.revocationDate == nil { return "owned" }
     }
+    // R-870: a text that is no uuid gives no option.
+    var options: Set<Product.PurchaseOption> = []
+    if let account = account { options.insert(.appAccountToken(account)) }
     do {
       let result: Product.PurchaseResult
       if #available(iOS 17.0, *), let scene = await Self.activeScene() {
-        result = try await product.purchase(confirmIn: scene)
+        result = try await product.purchase(confirmIn: scene, options: options)
       } else {
-        result = try await product.purchase()
+        result = try await product.purchase(options: options)
       }
       switch result {
       case .success(let v):

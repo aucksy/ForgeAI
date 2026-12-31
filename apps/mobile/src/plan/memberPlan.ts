@@ -45,6 +45,8 @@ export interface PlanBlob {
   lifePromise: { by: string; told: boolean } | null;
   /** The moment (ms) a gift member deleted the account: only workouts that start later count. An erase keeps it. */
   lifeFrom: number | null;
+  /** R-870 (iPhone): the moment (ms) a purchase began to wait for a parent (Ask to Buy); null = none waits. */
+  askedAt: number | null;
 }
 
 export interface PlanGiftAsk {
@@ -88,6 +90,7 @@ export const EMPTY_PLAN: PlanBlob = {
   giftAsk: null,
   lifePromise: null,
   lifeFrom: null,
+  askedAt: null,
 };
 
 export const MEMBER_PLAN_STORAGE_KEY = 'mettleup-member-plan';
@@ -169,6 +172,7 @@ export function cleanPlan(raw: unknown, today?: string): PlanBlob {
     qaGateOn: raw.qaGateOn === true,
     qaToday: planDay(raw.qaToday),
     serverDay: planDay(raw.serverDay),
+    askedAt: ms(raw.askedAt),
     ...cleanLife(raw),
   };
 }

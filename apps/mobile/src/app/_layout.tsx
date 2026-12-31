@@ -26,6 +26,7 @@ import { FEATURES } from '@/lib/features';
 import { buttonRestsOn, screenStrip } from '@/lib/feedbackButton';
 import { bottomHeldBelow } from '@/lib/screenBottom';
 import { PageFillContext, usePageFillState } from '@/components/ui/PageFill';
+import { TapShield } from '@/components/ui/TapShield';
 import { PageFront } from '@/components/ui/PageFront';
 import { ScreenBottomHeld } from '@/components/ui/Screen';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
@@ -866,19 +867,22 @@ function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: Bo
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
       <StatusBar style={bar} />
       <KeyboardRoom>
-        <Stack
-          screenLayout={screenLayout}
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: color.bg },
-            animation: 'fade_from_bottom',
-          }}
-        >
-          {/* R-715: no edge swipe-back where it would skip the screen's own "are you sure" (iPhone; Android has none). */}
-          {NO_SWIPE_BACK.map((name) => (
-            <Stack.Screen key={name} name={name} options={{ gestureEnabled: false }} />
-          ))}
-        </Stack>
+        {/* R-1353: a quick second tap on a pop-up never reaches the page behind it. */}
+        <TapShield>
+          <Stack
+            screenLayout={screenLayout}
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: color.bg },
+              animation: 'fade_from_bottom',
+            }}
+          >
+            {/* R-715: no edge swipe-back where it would skip the screen's own "are you sure" (iPhone; Android has none). */}
+            {NO_SWIPE_BACK.map((name) => (
+              <Stack.Screen key={name} name={name} options={{ gestureEnabled: false }} />
+            ))}
+          </Stack>
+        </TapShield>
         <WorkoutPresenceHost />
         {/* R-149: the floating feedback button (testers, from 2 Nov) and its sheet, on every screen. */}
         <FeedbackButtonHost />

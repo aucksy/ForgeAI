@@ -91,14 +91,34 @@ export const ACCOUNT_WORDS = {
   deleteLife: 'You also lose MettleUp Plus for life.',
   /** R-899 (Apple 5.1.1(v)): delete account on an iPhone with an Apple subscription running. Owner-approved words. */
   deleteAppleLine: 'Deleting your account does not stop your Apple subscription. Cancel it in your Apple Account settings, or Apple keeps charging you.',
+  /** R-870: the same for a monthly or yearly plan paid in Google Play. */
+  deleteGoogleLine: 'Deleting your account does not stop your Google Play subscription. Cancel it in Google Play, or Google keeps charging you.',
 } as const;
 
+/** The store that keeps charging after the account is deleted. */
+export type PlanStore = 'apple' | 'google';
+
 /**
- * R-899: the delete-account question's body; with an Apple subscription running (iPhone), Apple's line after it. R-1405:
- * `life` = the member has MettleUp Plus for life; its line comes at the end. PURE.
+ * R-870: the store of a monthly or yearly plan that runs, by the kept record (it names the store that sold it, not the
+ * phone), or null: no plan, a plan for life, or buying is off (`live`). PURE.
  */
-export function deleteAccountBody(appleSubscription: boolean, life: boolean = false): string {
-  const body = appleSubscription ? `${ACCOUNT_WORDS.deleteBody} ${ACCOUNT_WORDS.deleteAppleLine}` : ACCOUNT_WORDS.deleteBody;
+export function runningPlanStore(bought: { option: string; store?: 'apple' | null } | null, live: boolean): PlanStore | null {
+  if (!live || !bought || bought.option === 'lifetime') return null;
+  return bought.store === 'apple' ? 'apple' : 'google';
+}
+
+/** R-870: the line that says the store goes on, or null. PURE. */
+export function planGoesOnLine(store: PlanStore | null): string | null {
+  return store === 'apple' ? ACCOUNT_WORDS.deleteAppleLine : store === 'google' ? ACCOUNT_WORDS.deleteGoogleLine : null;
+}
+
+/**
+ * R-899, R-870: the delete-account question's body; with a monthly or yearly plan running (`store`, runningPlanStore), that
+ * store's line after it. R-1405: `life` = the member has MettleUp Plus for life; its line comes at the end. PURE.
+ */
+export function deleteAccountBody(store: PlanStore | null, life: boolean = false): string {
+  const goesOn = planGoesOnLine(store);
+  const body = goesOn ? `${ACCOUNT_WORDS.deleteBody} ${goesOn}` : ACCOUNT_WORDS.deleteBody;
   return life ? `${body} ${ACCOUNT_WORDS.deleteLife}` : body;
 }
 

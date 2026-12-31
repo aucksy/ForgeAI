@@ -118,3 +118,44 @@ After the landing (31 Dec 2026): a second whole run of the landed page was red (
 | Still works: the pages beside it | desk-side-parts, r1124-see-request, r1189-desk-side, today-jobs, desk-request-parts, each 2 times, green (runs 52854447413 and 52855362421) | PASS |
 
 Quick check of the repair with the setup step (commit cdd399728): 52858367604, green. Four of the new tests were wrong at first (52854894650, TF-627): they waited for a second read that only a request has.
+
+## Every scenario again for the evening of 31 Dec 2026 (47 scenarios)
+
+A fresh reader who did not build this went through every scenario on 3036a9bb2 (whole run 52862353065, green: 1,333 browser tests, 5,074 unit tests of the panel, the database tests). They looked at the tests, the logs and 67 pictures. Result then: 32 PASS, 9 with one part that no test proved, 1 not kept. They also found three faults of order (A, B, C below). All were repaired or tested on the same morning in a4673efc6. This table is for that commit: the whole run 52874849665 (1,347 browser tests, 5,078 unit tests of the panel), green, and the try-out 52872124978, where the new tests ran 3 times each and the tests of A, B and C were red on the page of 3036a9bb2. The step about the answer in words was not reached there: that test stops at its first step on the old page.
+
+The same fresh reader then judged the new tests and pictures on a4673efc6: 14 scenarios, 10 PASS, and in 4 a few words had no proof ("Call later", "Make member" with no internet, "for this gym only", "or form"). Each of the 4 got its test or picture in the try-outs 52880139748 (15 of 15 green, each test 3 times) and 52881252550, on the page of a4673efc6. These last proofs were read by the builder, not by the fresh reader. The better tests land with the next batch of the panel.
+
+Short names: calm = today-calm, rest = today-calm-rest, jobs = today-jobs, parts = desk-side-parts, rows = today-rows-end, told = member-told-right, money = offline-money-said (all .spec.mjs in apps/dashboard/e2e). A row with "new" has a test since this morning.
+
+| Scenario | Proof | Result |
+| --- | --- | --- |
+| A busy day; a new person first; the number is 5; a line read alone; opens in place; money of today; Visits and Your numbers | calm "a busy day"; the pictures calm-busy | PASS |
+| One request, the next step; an alert tapped while a form is open; the person has a plan now | jobs; r1189-desk-side with the real service worker; done-another-way | PASS |
+| The person has a plan that starts later | rest (new): the row with "Close the request", no form | PASS |
+| The job is done | jobs (plan request, number); rest (new): join, "add me", message, question, shop order, all with no reload | PASS |
+| A quiet day; a join request for a later day; no internet; no answer; one list not answered; nobody stopped; no visits written down; a pause at the desk; the front desk; a brand-new gym | calm. "No answer" is a server that refuses; a server that stays silent was not tried | PASS |
+| A form that opens late; a late form and another form; two alerts one after the other; an answer in words that comes late | parts (new), phone and computer: "Make member", "Decline"; "Call later" and the question "Did Neha pay online?" in 52880139748 | PASS |
+| The records of the gym are not answered (C) | calm (new) | PASS |
+| The PIN question is closed early; the last request is answered; the menu and the tab title; the X, Undo and "seen" | parts "TF-625"; r1189-desk-side; bell-a-uat; bell-inbox-uat; calm | PASS |
+| Came in with an ended plan; only fees due | calm; rest (new) for the fees | PASS |
+| A habit; once a week; two times a week; few check in; first days of a register; freeze or closed days | calm; attendance.test; quietDays.test; desk-lists-and-amounts | PASS |
+| Somebody wrote already | calm (the note is on the server); rest (new): tap "Message", open WhatsApp, the member leaves the 3 places | PASS |
+| A row stays as it was left, for this person and this gym | calm; rest (new) for the second gym; the choice is kept with the gym's own id (52880139748) | PASS |
+| A payment that is not saved | money: "came in" and "fees due today"; new: "plan ends today" | PASS |
+| An alert that opens one request, also behind "Show more" | r1124-see-request, parts; rest (new) for "Show more" | PASS |
+| The message sheet and the queue in Messages | told; whatsapp.test; rest (new) for "Haven't seen you" | PASS |
+| A line from MettleUp; the owner's own buttons and "Try again"; the two corner buttons | r1003-uat, pay-mettleup-uat; gym-quick-buttons; invite-button-uat | PASS |
+| Every other page | all other pages' tests; new: 54 pictures of 27 other pages, phone and computer, with the card of now and the card of before the calm page: 53 are the same, byte for byte. The logo page of Settings moves by itself: two pictures with the same card differ too (52872124978). The forms: 24 pictures of 6 forms of other pages (new member, enquiry, expense, plan, renewal, payment), phone and computer, dark and light: all 24 the same, byte for byte (52881252550) | PASS |
+| The panel in Hinglish | the lines and their buttons are right (needsYou.test, picture). After a tap, the cards "Plan request" and "Phone number" are in English, as they were before this change | NOT KEPT, open: row F669 |
+
+The faults of order, all repaired here (design D16):
+- A. "Make member", then another line before the online payments are known: the form opened in the closed card, nobody saw it.
+- B. Two alerts one after the other: the same.
+- C. "Nobody is waiting for you" could stand while the gym's own records could not be read. It now says that it could not look, with "Try again".
+- A second fresh reader looked at the repair and found one more of the family: an answer in words landed in the closed card. Repaired too.
+
+Seen by the fresh reader in the pictures, for the next batch: the line "plan ends today" of a member whose payment is not saved says "Open their page first", and its button says "Message". The message box repeats the warning before anything is sent, and the older list "Plans to renew" works in the same way. A request of a person whose next plan starts later does not say its first day (old words).
+
+Known and small, left as they are: the line "Could not look" can stay for up to 15 seconds after the next good read; "Try again" shows no sign while it reads.
+
+Not proven: a real gym's page on the live server; that comes with the live step.

@@ -56,11 +56,18 @@
   "G5_review": {
    "done": true,
    "evidence": "openspec/changes/offer-numbers-free/verify.md: a fresh verifier on 30 Dec 2026, code, tests and 8 pictures; no serious find, 3 paper points repaired. Skills for the pictures: impeccable, ui-ux-pro-max",
-   "feel_findings": [{"screen": "Messages & offers, Workout offer", "what": "The words about a wrong number stand under the boxes and not at the box itself", "status": "not_a_problem", "why": "The words name the number, the box keeps what the owner typed, and the button is off until it is right (picture r1422-slip-phone-dark)"}]
+   "feel_findings": [
+    {
+     "screen": "Messages & offers, Workout offer",
+     "what": "The words about a wrong number stand under the boxes and not at the box itself",
+     "status": "not_a_problem",
+     "why": "The words name the number, the box keeps what the owner typed, and the button is off until it is right (picture r1422-slip-phone-dark)"
+    }
+   ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/offer-numbers-free/verify.md: S1 to S11 and the 11 lines still works PASS on 3036a9bb2 (52862353065) and a4673efc6, whole run 52874849665, green; database test 0234 30 of 30; 8 pictures looked at. OPEN: S12 and S13 are not built. They are for a later app version (tasks 4.1 and 4.2), and no number that an owner can type today (2 to 60 workouts, 2 to 90 days, 1 to 30 free days) can meet them. Not looked at: the iPhone app with these numbers; the live server"
   },
   "G7_delivered": {
    "done": false,

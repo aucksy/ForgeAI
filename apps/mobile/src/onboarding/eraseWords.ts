@@ -17,6 +17,8 @@
  * "Something went wrong." with a "Try again" button (G5 feel review round 2, 30 Nov 2026: the line no longer
  * says "Please try again." too, since the button already does).
  */
+import { planGoesOnLine, type PlanStore } from '@/cloud/accountWords';
+
 export type EraseScope = 'phone' | 'phone-and-account';
 
 /** Said the same way on Start fresh (restoreAsk) and on both "Delete my account" pop-ups. */
@@ -123,7 +125,7 @@ export function erasedNoteLeft(note: ErasedNote | null | undefined, now: number)
 
 /**
  * The final confirm's body for one choice. `scope` null = not signed in (the old single question).
- * Delete: the account line first. Then the gym the member leaves (and, on Delete, that the gym keeps its own
+ * Delete: the account line first, then (R-870) the store whose monthly or yearly plan goes on. Then the gym the member leaves (and, on Delete, that the gym keeps its own
  * records). Then what goes from the phone; Start over: still saved, photos and meals that do not come back, changes
  * not sent yet; not signed in and never saved: cannot bring them back. Then the Drive file and Health Connect.
  */
@@ -136,9 +138,15 @@ export function eraseConfirmBody(opts: {
   hasMedia?: boolean;
   unsent?: boolean;
   neverSaved?: boolean;
+  /** R-870: the store of a plan that deleting does not stop; said only when the account goes too. */
+  planStore?: PlanStore | null;
 }): string {
   const lines: string[] = [];
-  if (opts.scope === 'phone-and-account') lines.push(ERASE_WORDS.deleteWarn);
+  if (opts.scope === 'phone-and-account') {
+    lines.push(ERASE_WORDS.deleteWarn);
+    const goesOn = planGoesOnLine(opts.planStore ?? null);
+    if (goesOn) lines.push(goesOn);
+  }
   // R-680 fix 5 (G5 pictures): leaving the gym is the news, so it comes first (after the account line on Delete).
   if (opts.gymNote) {
     lines.push(opts.gymNote);
