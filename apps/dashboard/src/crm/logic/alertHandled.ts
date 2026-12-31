@@ -45,7 +45,7 @@ export const MATCH_MS = 2_000;
 /** An enquiry comes with the gym's records (every 15 s): one still missing this long after the alert is gone. */
 export const ENQUIRY_GONE_MS = 10 * 60_000;
 
-export type HandledHow = 'message' | 'question' | 'plan' | 'link' | 'order' | 'enquiry' | 'info';
+export type HandledHow = 'message' | 'question' | 'plan' | 'link' | 'order' | 'enquiry' | 'server' | 'info';
 
 /** How each kind is handled. Every kind has a rule (a test checks the list against GYM_ALERT_KINDS). */
 export const HANDLED_BY: Readonly<Record<GymAlertKind, HandledHow>> = {
@@ -78,6 +78,8 @@ export const HANDLED_BY: Readonly<Record<GymAlertKind, HandledHow>> = {
   plan_payment_refused: 'info',
   // F658: the list is the job, and it is on Visits and on Today; the alert goes when it was seen.
   stopped_coming: 'info',
+  // F673: a job. The server takes it away itself when no winner of the challenge waits any more (0236).
+  challenge_winners: 'server',
 };
 
 /** The rule for this alert: a friend who is already a member (0085: their member page) is news, not a call. */
@@ -272,6 +274,8 @@ export function alertState(a: GymAlert, f: AlertFacts): AlertState {
       return alertShown(a, f.orders).done ? 'done' : 'waiting';
     case 'enquiry':
       return enquiryState(a, f);
+    case 'server':
+      return 'waiting';
     case 'info':
       return f.seenInfo.has(a.id) ? 'seen' : 'waiting';
   }

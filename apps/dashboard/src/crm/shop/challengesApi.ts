@@ -26,6 +26,19 @@ export async function saveChallenge(key: string, challenge: ChallengePayload): P
   await call<unknown>('owner_save_challenge', { p_key: key, p_challenge: challenge });
 }
 
+/**
+ * F673 (0237): the running challenge ends and the new one starts in one step (`oldId` null: only later ones are in the way).
+ * `later`: what happens to the later ones the owner saw. Throws OWNER_ONLY / INVALID / GONE / CHANGED / OVERLAP; then nothing changed.
+ */
+export async function replaceChallenge(
+  key: string,
+  oldId: string | null,
+  challenge: ChallengePayload,
+  later: { do: 'move' | 'cancel'; seen: { id: string; startsOn: string; endsOn: string }[] } | null,
+): Promise<void> {
+  await call<unknown>('owner_replace_challenge', { p_key: key, p_old: oldId, p_challenge: challenge, p_later: later });
+}
+
 /** Cancel a challenge that has not finished. Throws OWNER_ONLY / INVALID / SUSPENDED. */
 export async function cancelChallenge(key: string, id: string): Promise<void> {
   await call<unknown>('owner_cancel_challenge', { p_key: key, p_id: id });

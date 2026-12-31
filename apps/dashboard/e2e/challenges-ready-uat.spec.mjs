@@ -143,7 +143,7 @@ test.describe('phone', () => {
     await expect(card(page, 'regular-month')).toHaveCount(0);
     await expect(card(page, 'workout-habit')).toContainText('This challenge is off. Members do not see it.');
     await expect(card(page, 'workout-habit')).toContainText('Members log 12 workouts in the MettleUp app within 30 days.');
-    await expect(card(page, 'workout-habit')).toContainText('Everyone who reaches the goal wins 7 free days on their membership. You check each winner before the days are added.');
+    await expect(card(page, 'workout-habit')).toContainText('Every member with a gym membership who reaches the goal wins 7 free days. You check each winner before the days are added.');
     await expect(page.getByText('Turn on a ready-made challenge above, or make your own with “New challenge”.')).toBeVisible();
     await expectFitsPhone(page, 'on Challenges with the ready-made cards off');
     await shot(page, 'phone-challenges-ready-1-off');

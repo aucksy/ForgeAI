@@ -295,6 +295,11 @@ describe('R-1205 each form: put back after a save without an answer, it is saved
     };
     const mine = challengePayload(draftFromChallenge(c), TODAY).payload!;
     expect(ownChallenge(draftFromChallenge(c), mine, { ...c, prizeDays: 0, title: 'New' }, TODAY, [{ ...mine, prizeDays: 0 }])).toEqual({ ...mine, title: 'New' });
+    // F673: 100 free days, and a first day that a replace moved far ahead: with the limits of 0237 the newest one still counts.
+    const limits = { pastDays: 21, prizeMax: 365, goalMax: 366 };
+    const far: Challenge = { ...c, startsOn: '2027-03-20', endsOn: '2027-04-10', prizeDays: 100 };
+    const farMine = { ...challengePayload(draftFromChallenge(far), TODAY, { limits, savedStart: far.startsOn }).payload!, goal: 9 };
+    expect(ownChallenge(draftFromChallenge(far), farMine, { ...far, title: 'New' }, TODAY, [], limits)).toEqual({ ...farMine, title: 'New' });
 
     const look = { accent: '#1D4ED8', bg: null, logoUrl: null, heading: 'normal' as const, updatedAt: null };
     const form = draftFromBrand(look);

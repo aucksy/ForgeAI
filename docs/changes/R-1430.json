@@ -1,0 +1,238 @@
+{
+  "id": "R-1430",
+  "title": "F673: free days in a gym challenge are given right",
+  "lane": "full",
+  "family": "a gym challenge promises something that the app does not count or give: the free days, the first day, a new phone, workouts that arrive late",
+  "findings": [
+    "F673",
+    "F683"
+  ],
+  "approved_by": "\"What I want is that once we update the admin panel and the app to allow any number of free days with any number of workouts, any number of months, then we will consider the workouts of these guys who were enrolled for this challenge that was sent in the WhatsApp group.\" (owner, 31 Dec 2026, 12:13 IST, chat Needs you). This is the yes to build. The live step needs its own yes by name.",
+  "status": "active",
+  "session_id": "e2744821-a99c-4af6-b39c-9b21261fe330",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/challenge-replace.spec.mjs",
+    "apps/dashboard/e2e/challenge-winners.spec.mjs",
+    "apps/dashboard/e2e/challenge.seed.mjs",
+    "apps/dashboard/e2e/challenges-ready-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/alertHandled.ts",
+    "apps/dashboard/src/crm/logic/bellGroups.ts",
+    "apps/dashboard/src/crm/logic/challengeReplace.ts",
+    "apps/dashboard/src/crm/logic/challenges.ts",
+    "apps/dashboard/src/crm/logic/gymAlerts.ts",
+    "apps/dashboard/src/crm/logic/ownForms.ts",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/logic/readyChallenges.ts",
+    "apps/dashboard/src/crm/logic/workoutOffer.ts",
+    "apps/dashboard/src/crm/shop/OffersSection.tsx",
+    "apps/dashboard/src/crm/shop/challengesApi.ts",
+    "apps/dashboard/src/crm/ui/TodayNeeds.tsx",
+    "apps/dashboard/src/crm/ui/kit.tsx",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/test/crm/alertHandled.test.ts",
+    "apps/dashboard/test/crm/bellGroups.test.ts",
+    "apps/dashboard/test/crm/challengeConfirm.test.ts",
+    "apps/dashboard/test/crm/challengeReplace.test.ts",
+    "apps/dashboard/test/crm/challenges.test.ts",
+    "apps/dashboard/test/crm/gymAlerts.test.ts",
+    "apps/dashboard/test/crm/ownOverNewest.test.ts",
+    "apps/dashboard/test/crm/pluralGuard.test.ts",
+    "apps/dashboard/test/crm/readyChallenges.test.ts",
+    "apps/dashboard/test/crm/requestDoneByHand.test.ts",
+    "apps/dashboard/test/crm/workoutOffer.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "docs/system-map/entities.json",
+    "docs/system-map/features.json",
+    "openspec/changes/challenge-days-right/design.md",
+    "openspec/changes/challenge-days-right/live-day.md",
+    "openspec/changes/challenge-days-right/proposal.md",
+    "openspec/changes/challenge-days-right/review.md",
+    "openspec/changes/challenge-days-right/specs/challenge-free-days/spec.md",
+    "openspec/changes/challenge-days-right/tasks.md",
+    "openspec/changes/challenge-days-right/undo/make-undo.sql",
+    "supabase/migrations/0236_challenge_days_right.sql",
+    "supabase/migrations/0237_challenge_free_numbers.sql",
+    "supabase/tests/0037_leaderboard.sql",
+    "supabase/tests/0047_challenge_rewards.sql",
+    "supabase/tests/0048_security_fixes.sql",
+    "supabase/tests/0075_gym_alerts.sql",
+    "supabase/tests/0091_challenge_checkins.sql",
+    "supabase/tests/0151_reinstall_joins_up.sql",
+    "supabase/tests/0198_praise_own_limit.sql",
+    "supabase/tests/0236_challenge_days_right.sql",
+    "supabase/tests/0237_challenge_free_numbers.sql",
+    "supabase/tests/challenge-move-cases.json",
+    "supabase/tests/security.sql",
+    "docs/changes/R-1430.json",
+    "docs/system-map/journeys/F-panel-617.json",
+    "docs/OWNER-INBOX.md"
+  ],
+  "screens": [
+    "Challenges",
+    "Today (one line about winners)"
+  ],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/challenge-days-right/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/challenge-days-right/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/challenge-days-right/review.md: 3 looks of 2 fresh readers, 31 Dec 2026, 47 points, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0236_challenge_days_right.sql and supabase/tests/0237_challenge_free_numbers.sql, both named in openspec/changes/challenge-days-right/tasks.md"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Test round 4, 31 Dec 2026: panel run 52957098697 (5,129 small tests, 32 new and 101 older browser tests), database run 52957098880 (0236, 0237, 0238 forward, every database test, back letter by letter, forward again)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/challenge-days-right/review.md: a fresh reader, three looks at the pictures of test rounds 4, 5 and 6 (31 Dec 2026), PASS at the third look",
+      "feel_findings": [
+        {
+          "screen": "Challenges",
+          "what": "After a replace the new challenge read \"No member has logged a workout\"",
+          "status": "fixed",
+          "fix": "The pretend server counts at once like 0237; the test looks for \"2 of 9 members reached the goal.\""
+        },
+        {
+          "screen": "Challenges",
+          "what": "The question about days by hand did not name the challenge",
+          "status": "fixed",
+          "fix": "It names the challenge and says to tap No for another reason"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The advice about a surprising number stood below the Give buttons",
+          "status": "fixed",
+          "fix": "It stands above the first name"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The two round buttons cover a line in the middle of the page",
+          "status": "not_a_problem",
+          "why": "They are on every page of the panel; each line comes free with a scroll and the end of the page is tested"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The last day was only at the end of the form",
+          "status": "fixed",
+          "fix": "\"The last day is 29 Jan 2027.\" stands under the number of days"
+        },
+        {
+          "screen": "Challenges",
+          "what": "A winner without a membership had no way out",
+          "status": "fixed",
+          "fix": "A line says that the days can be given here with one tap when the member renews"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Move and Cancel look like two buttons",
+          "status": "not_a_problem",
+          "why": "The same chips as in every form of the panel; the picked one is filled and read out as pressed"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The sentence about checking winners stands two times",
+          "status": "not_a_problem",
+          "why": "The summary is what the owner agrees to, so it is complete"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The owner read \"waiting for the owner\"",
+          "status": "fixed",
+          "fix": "The owner reads \"waiting for you\""
+        },
+        {
+          "screen": "Challenges",
+          "what": "The message about a wrong goal is above the form, not on the box",
+          "status": "not_a_problem",
+          "why": "Every form of the panel tells one problem at a time above the form"
+        },
+        {
+          "screen": "Challenges",
+          "what": "A ready challenge can start one day after another one",
+          "status": "not_a_problem",
+          "why": "The owner picks that day; only a challenge that the panel moves gets the 7 days"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Before noon the list can look final",
+          "status": "not_a_problem",
+          "why": "The text says that it is not final and when to come back"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Skip is final, stands next to Give and did not ask",
+          "status": "fixed",
+          "fix": "The panel asks first, with the name of the member"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Give all stood close under the last winner's own Give, in the same colour",
+          "status": "fixed",
+          "fix": "A line, more space and an outlined button"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Give by hand and the line about a renewal seemed to say opposite things",
+          "status": "fixed",
+          "fix": "Or wait until this member renews"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The advice about a surprising number stood on a list where all is done",
+          "status": "fixed",
+          "fix": "It shows only while somebody waits or the challenge runs"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Give all looks like Copy this list and did not ask first",
+          "status": "fixed",
+          "fix": "The panel asks first: Give 7 free days to all 3 winners?"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "32e6ea085",
+    "913ec4009",
+    "cff99f33b",
+    "c280c75c9",
+    "75004eb1f",
+    "354411310",
+    "87165e57b",
+    "0e0aabd0c",
+    "f025498e9",
+    "5d6239738",
+    "0f685b979",
+    "5eb9dd29c",
+    "8a948cc00",
+    "d65c0c00d",
+    "9c81d513f",
+    "aa778b6e3",
+    "b8bf51cbc",
+    "c1e83e4a8"
+  ]
+}

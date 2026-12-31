@@ -95,7 +95,7 @@ describe('the words', () => {
     expect(prizeNote(ended([h('A', confirm)]), false, true)).toBe('The owner gives each winner the 7 free days here. Ask them to look at this list.');
     // Once all are decided, the earlier lines come back.
     expect(prizeNote(ended([h('A', added), h('B', skipped)]), true, true)).toBe(
-      'The free days are on the plan of each winner whose line says “added” or “given by hand”. They got a message in the app.',
+      'The free days are on the plan of each winner whose line says “added”. They got a message in the app.',
     );
     // C-37: every winner skipped: nobody got days, and nobody got a message.
     expect(prizeNote(ended([h('A', skipped), h('B', skipped)]), true, true)).toBe('No free days were given.');
@@ -103,12 +103,14 @@ describe('the words', () => {
 
   it('a past challenge counts who is waiting', () => {
     expect(pastSummary(ended([h('A', confirm), h('B', confirm), h('C', noPlan)]))).toBe('3 reached the goal, 2 waiting for the owner, 1 to give by hand');
+    expect(pastSummary(ended([h('A', confirm), h('B', confirm), h('C', noPlan)]), true)).toBe('3 reached the goal, 2 waiting for you, 1 to give by hand');
     expect(pastSummary(ended([h('A', skipped)]))).toBe('1 reached the goal');
   });
 
-  it('the copied list says who is waiting or skipped', () => {
-    const lines = winnersText(ended([h('Asha', confirm), h('Bilal', skipped)])).split('\n');
-    expect(lines.slice(-2)).toEqual(['1. Asha, 16 workouts. Won 7 free days. Waiting for the owner.', '2. Bilal, 16 workouts. Skipped']);
+  it('the copied list does not say who is waiting or skipped: it can go to the members’ group', () => {
+    // Asha has a number: without one this test proved nothing.
+    const lines = winnersText(ended([{ ...h('Asha', confirm), phone: '9876500101' }, h('Bilal', skipped)])).split('\n');
+    expect(lines.slice(-2)).toEqual(['1. Asha, 16 workouts', '2. Bilal, 16 workouts']);
   });
 
   it('the refusals', () => {
@@ -136,7 +138,7 @@ describe('the page', () => {
   it('shows Give / Skip to the owner only; the desk reads the waiting line', () => {
     const page = readFileSync(fileURLToPath(new URL('../../src/crm/ui/screens/Challenges.tsx', import.meta.url)), 'utf8');
     expect(page).toContain('const ask = canEdit && needsConfirm(h);');
-    expect(page).toContain('const waiting = canEdit ? c.hitters.filter(needsConfirm) : [];');
+    expect(page).toContain('const waiting = canEdit ? c.hitters.filter(waitsForOwner) : [];');
     expect(page).toContain('confirmChallengeReward(ownerKey, c.id, h.memberId, give)');
     expect(page).toContain('giveAllLabel(waiting.length)');
     // R-561: the button's word comes from the language files ("Skip karo" in Hinglish).

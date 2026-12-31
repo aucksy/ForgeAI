@@ -257,6 +257,8 @@ const APP_MARK = 'app #';
 /** Extra days that are a present, never a pause: the server's reward (0025, no stamp) and "Bring a friend" (referrals.ts). */
 const OFFER_LINE = /^\+\d+ days \(Reward - Workout offer\)/;
 const FRIEND_LINE = /^\+\d+ days \(Reward - Bring a friend/;
+/** F673: the days of a gym challenge (0047, by the server, no stamp). */
+const CHALLENGE_LINE = /^\+\d+ days \(Reward - Gym challenge\)/;
 
 /**
  * R-1182 (D5): the extra days the desk gave by hand after this pause request, or null: the member's gym plan that is
@@ -272,11 +274,11 @@ export function handPauseFor(r: Pick<PlanRequestRow, 'kind' | 'from' | 'rosterId
     if (m.memberId !== r.rosterId || m.cancelled || isPtMembership(m) || m.endsOn < r.from) continue;
     const lines = (m.notes ?? '').split('\n').map((x) => x.trim());
     const stamped = typeof m.extraDaysAt === 'number';
-    const last = stamped ? lines.filter((x) => EXTRA_DAYS_LINE.test(x) && !OFFER_LINE.test(x)).pop() : lines[lines.length - 1];
+    const last = stamped ? lines.filter((x) => EXTRA_DAYS_LINE.test(x) && !OFFER_LINE.test(x) && !CHALLENGE_LINE.test(x)).pop() : lines[lines.length - 1];
     const written = Number(EXTRA_DAYS_LINE.exec(last ?? '')?.[1] ?? 0);
     const days = stamped ? (m.extraDays ?? written) : written;
     const at = m.extraDaysAt ?? m.updatedAt;
-    const reward = OFFER_LINE.test(last ?? '') || FRIEND_LINE.test(last ?? '');
+    const reward = OFFER_LINE.test(last ?? '') || FRIEND_LINE.test(last ?? '') || CHALLENGE_LINE.test(last ?? '');
     if (!(days > 0) || reward || !(at > r.createdAt - (stamped ? HOUR_MS : 0)) || (last ?? '').includes(APP_MARK)) continue;
     if (!best || at > best.at) best = { plan: m, days, at };
   }
