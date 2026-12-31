@@ -271,6 +271,10 @@ ReviewCodeBox.tsx (new), WelcomePhone.tsx, src/app/find-gym.tsx, src/components/
   the trial `ios-store-shots` that exists. Proof: storeGymServer.test.ts (the app's own readers take each answer), test_ios_switches.py (no other build
   gets the address), then the run id and the eight pictures, each read. No text of the app changes.
 
+- [ ] C17 The iPhone app on an iPad (order of 31 Dec 2026: Apple's reviewer opened the app on an iPad). Trial `ios-ipad` in .github/workflows/ios.yml,
+  started by its name only: the flows of `ios-first-screens` and `ios-r1283` once more, on an iPad Air simulator. No app text and no app file changes.
+  Proof: the run id and each picture ipad-*.png read: no cut word, no part outside the window, the keyboard does not cover the box, each button works.
+
 ## D. Words, legal, help, listing, map (built 25 Dec 2026 in the work folder)
 D1 and D2 land with the code. D3 (the Apple lines) is held: every panel deploy from main publishes these files, also a deploy
 for another change. helpArticles.js belongs to the Admin chat: tell it before D3 lands.

@@ -442,6 +442,7 @@ IOS_TRIAL = {
     "ios-r1283": ["ios-r1283-review-delete.yaml"],
     "ios-r1136-undo": ["ios-r1136-undo.yaml"],
     "ios-store-gym": ["ios-store-gym.yaml"],
+    "ios-ipad": [],  # the flows of ios-first-screens and ios-r1283 once more, on an iPad; each flow belongs to its own trial
     "ios-r1145-words": ["ios-r1145-words.yaml"],
     "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],
     "ios-f444": ["ios-f444-gym-push.yaml", "ios-f444-gym-push-home.yaml", "ios-f444-gym-push-page.yaml"],
@@ -697,7 +698,7 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
 
 
 # R-1208: parts that only take pictures for the owner. They start by name (only=<part or iPhone trial>), never by a changed word or flow.
-BY_NAME = {"u1208d", "ios-r1208-near", "ios-store-gym"}
+BY_NAME = {"u1208d", "ios-r1208-near", "ios-store-gym", "ios-ipad"}
 
 
 def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
