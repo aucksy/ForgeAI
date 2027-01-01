@@ -56,8 +56,8 @@
       "evidence": "openspec/changes/owner-stats-page/review.md: 15 findings, all repaired in the plan."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "hosts.test.mjs and ownerStats.test.mjs were red before the code (1 Jan 2027, laptop), then 19 of 19 and 24 of 24 green. supabase/tests/0241_public_stats_page.sql and publicStatsCatalog.test.ts run in the landing run."
     },
     "G4_build": {
       "done": false,
