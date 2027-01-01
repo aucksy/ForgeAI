@@ -10,11 +10,12 @@
 3. Do not make it an automatic sender. The automatic reminders exist already. This button is for the day when the desk wants to speak up.
 
 **What changes**
-- Members page, lists "Has dues", "Expiring", "Expired" and the birthday list: the big button says "Message all 24". The page then shows three numbers: 18 get it in the app, 2 get today's automatic reminder, 4 do not get it in the app.
+- Members page, lists "Has dues", "Expiring", "Expired" and the birthday list: the big button says "Message all 24". The page then shows three numbers: 18 get it in the app, 2 should get today's automatic reminder, 4 do not get it in the app. Members who paid, renewed or were told today need no message, and the page says so.
 - The main button is "Send to 18 in the app". The second button is "WhatsApp the other 6, one by one".
 - After the send: "Sent to 18 members in the app." Each member has the line "Told in the app" with the message and the time.
 - One member (their page, Today, Your numbers, Stopped coming): the same order. If the app does not reach this member, WhatsApp comes first, with the reason.
 - Messages & offers: the personal messages work in the same way.
+- The server writes the words, so the amount is always the amount of that moment. The desk can change the words for one member, never for a whole list.
 - A fee message never shows the amount on a locked phone. The member reads the amount inside the app.
 
 **Who sees what**
@@ -33,10 +34,10 @@
 | Action | Who must know | What they see | How they are told | How fast |
 |---|---|---|---|---|
 | The desk sends a list in the app | Each member it reaches | Title in the pop-up, own words in the inbox | Pop-up on Android | 5 seconds, 60 at most |
-| The desk sends a list in the app | The rest of the team | "Told in the app" on each member | On the page | 60 seconds |
+| The desk sends a list in the app | The rest of the team | "Told in the app" on each member | On the page | When the page opens, 5 minutes at most |
 | The owner takes it back | The member | The message leaves the inbox | No notice | At the next opening of the app |
 
-**Design:** pictures of the real build come after the evening of 1 January, together with the video button (F685). Then one question for both.
+**Design:** pictures of the real build on a try/ branch. Then MAIN asks one question about the look.
 
 **Questions for you:** none. The limits stay as they are.
 
@@ -51,7 +52,7 @@
 - **Simpler way?** Use one message of the gym with own words for each member. So the phone, the pop-up sender and the inbox need no new app version.
 - **What not to build:** no new message centre, no new limit, no read receipts for one person, no free text from the desk to a whole list.
 - **Risk:** members get too much. So one member gets one message of a kind a day, and a member with today's automatic reminder is left out.
-- **Recommendation:** build it after his yes to the pictures. It pushes nothing aside: one live day with F685.
+- **Recommendation:** build it after his yes to the pictures. The live day is MAIN's choice.
 
 ## Agreed-behaviour lock
 
@@ -60,7 +61,7 @@
 | The app is the main way, WhatsApp stays as a second way | 1 Jan 2027, Marketing chat |
 | A fee message shows the day, never the amount, where others can see it | 4 Dec 2026, R-893, question 2 b |
 | 10 messages a day for a gym; no pop-up from the 3rd one | 30 Oct 2026, R-195 |
-| One personal message does not use the 10 (2 a day for a member, 50 for a gym) | R-1251 |
+| One personal message does not use the 10 (2 a day for a member, 50 for a gym); with no place left it goes on WhatsApp | R-1251 |
 | A member whose payment waits offline gets no fee message | R-1183 |
 | The desk reads who opened WhatsApp for a member | R-1199 |
 | Nobody is told twice without knowing | R-1392 |
@@ -81,4 +82,4 @@ Chat: e2744821-a99c-4af6-b39c-9b21261fe330
 Source: his test
 Preview: no: the member app does not change
 Critic review: open
-Owner yes: open (after the real pictures, one question with F685)
+Owner yes: open (after the real pictures, one question by MAIN)

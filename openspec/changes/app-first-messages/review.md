@@ -1,11 +1,10 @@
 # Review of the plan "app first" (F687)
 
 Reader: goldfish-critic, a fresh agent, 1 January 2027. The plan was paused, so the critic stopped early.
-This review is PARTIAL. The plan is version 1 and is NOT repaired yet: every find below is open.
-"Proven" = the critic read it in the code or in the text of the plan. I did not check the finds again myself.
-The critic found no serious fault in the sending that is live today, but it did not read every path.
+This review is PARTIAL (version 1 of the plan). On 1 January 2027, evening, I read the code behind each find: all are right except 14. Version 2 answers them (table at the end).
+"Proven" = the critic read it in the code or in the text of the plan. The critic found no serious fault in the sending that is live today, but it did not read every path.
 
-## Serious (all open)
+## Serious
 
 1. **A member can read the fees of another person. Proven.** D2 says its match is the rule of the member's own plan
    card. It is not. On a shared number with no sure person, `_member_roster_pick` gives the oldest person
@@ -30,7 +29,7 @@ The critic found no serious fault in the sending that is live today, but it did 
    ending and ended "reminder".
    Repair: a separate place check for notices; refuse a single message when no place is free (WhatsApp instead).
 
-## Medium (all open)
+## Medium
 
 6. Archived members with dues: "Has dues" has them (Members.tsx:213-216, 224), D2 calls them "gone", D6 has no words.
    Repair: a reason "Archived". Proven.
@@ -62,3 +61,22 @@ The critic found no serious fault in the sending that is live today, but it did 
 
 Question 7: not at all. Partly read: 1 (watch), 2 (inbox screen), 3 (queue of 6 hours), 5 (pages, tests, old and new
 panel), 6 (snooze, refund, discount), 8, 9 and 10. These parts need a second, short reading after the repair.
+
+## Answers in version 2 of the plan
+
+| # | Answer | Where |
+|---|---|---|
+| 1 | No new match. The two live functions of today's personal pop-ups decide (0205 `_report_reach`, 0073 `_roster_app_members`) | D2 |
+| 2 | A group "need no message now", never in "WhatsApp the other {n}" | D2, D6, D7 |
+| 3 | The test of 18 hours is out; 7 days count | D5 |
+| 4 | The server works out the amount and writes the words at the moment of the send, by the panel's rule, minus money paid online | D2, D3, D6 |
+| 5 | Own place check; no place = WhatsApp, never one of the 10 | D4 |
+| 6 | State "archived" | D2 |
+| 7 | `roster_id` on each line of a send | D1 |
+| 8 | The promise is now 5 minutes; the demo reads the new marks | D7, D11, refresh table |
+| 9 | Written as a limit; the page never promises a ring | D2, spec |
+| 10 | The server answers "quiet" after 24 hours, or when the fee is paid | D1 |
+| 11 | One case a day in the order of the phone | D5 |
+| 12 | The server writes the words of a list; own words only for one person | D3 |
+| 13 | The calm line leaves these messages out; row in the impact map | D4, impact map |
+| 14 | Not a fault: the AI Assistant has no personal list, and its group messages go in the app first today. Written in D7 | D7 |
