@@ -86,6 +86,7 @@ import { handleWhatsAppStatus } from './whatsappStatus.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
 import { videosAnswer, videosNow } from './helpVideos.js';
+import { handleOwnerStats } from './ownerStats.js';
 import { appBoot, deviceOf, goTo, handleAppLink, handleGetApp, joinPlayTarget, joinRedirect, joinSkipsPage, ownView } from './appLink.js';
 import { wellKnownResponse } from './wellKnown.js';
 
@@ -105,6 +106,7 @@ export default {
     // MettleUp (R-105): which address shows what (hosts.js). Redirects first, then the landing page.
     const where = routeFor(url.hostname, url.pathname, url.search, request.method, { moveOld: env.MOVE !== 'off' });
     if (where.kind === 'redirect') return new Response(null, { status: where.status, headers: { Location: where.to, 'Cache-Control': 'max-age=3600' } });
+    if (where.kind === 'person') return handleOwnerStats(request, ctx, url); // F689: mettleup.fit/@aucksy
     // F207: join.mettleup.fit/<gym> is a gym's own page (gymPageServe.js). Off unless GYM_PAGES is "live"; the host is
     // not in wrangler.jsonc's routes yet either (docs/gym-page/PLAN.md).
     // R-539: 'joinlink' (join.mettleup.fit/f/..., /m/... and their calls) goes on below like app.mettleup.fit.

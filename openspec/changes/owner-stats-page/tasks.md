@@ -26,3 +26,7 @@
 - [ ] 5.4 After 5.2 is proven: one line in `scripts/watch/outage.mjs` for https://mettleup.fit/@aucksy.json (200 and a kg above 0), with its case in `watch.test.mjs`.
 
 ## Open from build
+- His words in the build chat (fd15d206), 1 Jan 2027, about the long tests and the cloud runs: "Can we skip the [...] long tests and cloud runs for this simple page? [...] It's fine, just put it live, bro." So: no run on `check/` and none on `build/`; only the one run on `land/` that main and the deploy need (the built files of the website come from that run). Small tests on the laptop: `ownerStats.test.mjs` 24 of 24, `hosts.test.mjs` 19 of 19.
+- Time test of 1.2: a limit of 3 seconds set inside a running test has no effect in PostgreSQL. The test measures the time and fails above 2 seconds.
+- One strange record must not stop the page, so the count also leaves out: a day before 1991, a weight or reps of a million or more, a workout longer than 1,000 hours (its hours only), and for "Best lifts" half reps and 2,000 kg or more (the page refuses them).
+- `/@aucksy.json` takes big letters too. HEAD and 405 as in design.md.

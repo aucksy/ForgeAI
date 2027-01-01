@@ -8,6 +8,8 @@
 //                                and the demo form stay here (an old open tab of the gym page still
 //                                works); any other path moves to app.mettleup.fit (same path), so
 //                                mettleup.fit/j/CODE still works.
+//                                F689 (R-1435): /@aucksy is the public stats page of one person (ownerStats.js); every
+//                                other /@name is "not here". /aucksy goes to /@aucksy.
 //   gyms.mettleup.fit            F184: the gym-owner landing page at "/" (the /home/ page), with its
 //                                files, the demo form (/api/lead), legal pages and icons. Any other
 //                                path moves to app.mettleup.fit (same path), as on mettleup.fit.
@@ -99,7 +101,8 @@ function move(to, method) {
 
 /**
  * What to do with one request, by host and path. PURE.
- * Returns { kind: 'redirect', to, status } | { kind: 'landing' } | { kind: 'members' } | { kind: 'gympage' } | { kind: 'joinlink' } | { kind: 'app' }.
+ * Returns { kind: 'redirect', to, status } | { kind: 'landing' } | { kind: 'members' } | { kind: 'gympage' } | { kind: 'joinlink' } | { kind: 'person' } | { kind: 'app' }.
+ *  - 'person': mettleup.fit/@..., the one public stats page (ownerStats.js decides; F689).
  *  - 'joinlink': join.mettleup.fit, one of JOIN_LINK_PATHS (R-539): served exactly as on app.mettleup.fit.
  *  - 'gympage': join.mettleup.fit, every other path (gymPageServe.js decides; F207).
  *  - 'landing': serve the gym-owner landing page (the /home/ file) at this path.
@@ -119,6 +122,8 @@ export function routeFor(host, pathname, search = '', method = 'GET', { moveOld 
   if (h === SITE_HOST) {
     if (pathname === '/') return { kind: 'members' };
     if (homePage || gymsPage) return move(`${GYMS_ORIGIN}/${search}`, method);
+    if (pathname.startsWith('/@') || pathname.startsWith('/%40')) return { kind: 'person' };
+    if (/^\/aucksy\/?$/i.test(pathname)) return move(`${SITE_ORIGIN}/@aucksy${search}`, method);
     if (SITE_KEEPS.some((re) => re.test(pathname))) return { kind: 'app' };
     return move(`${APP_ORIGIN}${rest}`, method);
   }

@@ -1,11 +1,12 @@
 // F689 (R-1435, owner, 1 Jan 2027: "just for me and my profile, I wonder if there's a way to put my stats on the
-// metal-up.fit website"): the public stats page of ONE person, mettleup.fit/@aucksy. This file draws the page.
-// PICTURES ONLY for now: nothing in worker.js or hosts.js calls it, so no address shows it. The server part (the one
-// name, the database call, what is kept at the edge) comes after his yes to the look: openspec/changes/owner-stats-page.
+// metal-up.fit website"): the public stats page of ONE person, mettleup.fit/@aucksy. This file draws the page
+// and answers its addresses (hosts.js kind 'person'). One account, set in the database (supabase 0241): the question has no
+// input. Every other name is "not here" and never asks the database. Plan: openspec/changes/owner-stats-page.
 //
 // No input of a visitor ever gets into a page. Every field is checked (checkStats) before it is drawn.
 
 import { escapeHtml } from './gymPage.js';
+import { SUPABASE } from './proxy.js';
 
 export const PAGE_URL = 'https://mettleup.fit/@aucksy';
 const APP = 'https://app.mettleup.fit/get-app?utm_source=aucksy&utm_medium=profile';
@@ -182,3 +183,108 @@ export const notHere = () => plain('Page not found', 'We can&#39;t find this pag
 /** The numbers do not come and no kept page is there. PURE. */
 export const didNotOpen = () => plain('This page did not open', 'This page did not open',
   'There is a problem on our side. Please wait a minute, then try again.', PAGE_URL, 'Try again');
+
+// ------------------------------------------------------------------ the addresses
+
+// The public, read-only app key (the same one as in worker.js).
+const KEY = 'sb_publishable_-GBJ1u036bdCX2mtff3ghQ_Gx-hZyGo';
+const ASK_MS = 3000;
+const NOW = new Request('https://cache.forgeai/owner-stats/now');
+const SPARE = new Request('https://cache.forgeai/owner-stats/spare');
+const HOUR_S = 3600;
+const SPARE_S = 7 * 24 * HOUR_S;
+const SHORT_S = 60;
+
+/** The policy of the gym pages (gymPageServe.js PAGE_CSP), but with no script at all; the test compares the two. */
+const CSP = [
+  "default-src 'none'",
+  "script-src 'none'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  `img-src 'self' data: ${SUPABASE}`,
+  "connect-src 'self'",
+  "form-action 'self'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+/** What the database says now: {state: 'ok', stats} | {state: 'off'} | {state: 'silent'} (no, late, busy or wrong answer). */
+async function ask() {
+  try {
+    const r = await fetch(`${SUPABASE}/rest/v1/rpc/public_stats_page`, {
+      method: 'POST',
+      headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(ASK_MS),
+    });
+    const a = r.ok ? await r.json() : null;
+    if (a?.state === 'off') return { state: 'off' };
+    if (checkStats(a)) return { state: 'ok', stats: a };
+    console.warn('[owner-stats] no numbers', r.status, a?.state === 'busy' ? 'busy' : 'wrong answer');
+  } catch (e) {
+    console.warn('[owner-stats] the database did not answer', e instanceof Error ? e.name : 'error');
+  }
+  return { state: 'silent' };
+}
+
+async function kept(cache, key) {
+  try {
+    const hit = await cache?.match(key);
+    return hit ? await hit.json() : null;
+  } catch (e) {
+    console.warn('[owner-stats] edge read failed', e instanceof Error ? e.message : 'error');
+    return null;
+  }
+}
+
+/** The numbers to show: {stats} | {off: true} | {} (nothing to show). */
+async function numbers(ctx) {
+  const cache = globalThis.caches?.default;
+  let now = await kept(cache, NOW);
+  if (!now) {
+    now = await ask();
+    if (cache) {
+      const put = (key, v, s) => cache.put(key, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${s}` } }));
+      const jobs = [put(NOW, now, now.state === 'ok' ? HOUR_S : SHORT_S)];
+      if (now.state === 'ok') jobs.push(put(SPARE, now.stats, SPARE_S));
+      if (now.state === 'off') jobs.push(cache.delete(SPARE));
+      ctx.waitUntil(Promise.all(jobs).catch((e) => console.warn('[owner-stats] edge write failed', e instanceof Error ? e.message : 'error')));
+    }
+  }
+  if (now.state === 'off') return { off: true };
+  const stats = checkStats(now.state === 'ok' ? now.stats : await kept(cache, SPARE));
+  return stats ? { stats } : {};
+}
+
+/** mettleup.fit/@...: the page, its numbers as JSON, or "not here". The path is compared as it came, never decoded. */
+export async function handleOwnerStats(request, ctx, url) {
+  const send = (status, type, body, extra) => new Response(request.method === 'HEAD' ? null : body, {
+    status,
+    headers: { 'Content-Type': `${type}; charset=utf-8`, 'X-Content-Type-Options': 'nosniff', ...extra },
+  });
+  const page = (status, html, cache, extra = {}) => send(status, 'text/html', html, {
+    'Cache-Control': cache,
+    'Content-Security-Policy': CSP,
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+    ...(status === 200 ? {} : { 'X-Robots-Tag': 'noindex' }),
+    ...extra,
+  });
+  const json = (status, v, cache, extra = {}) => send(status, 'application/json', JSON.stringify(v), { 'Cache-Control': cache, 'Access-Control-Allow-Origin': '*', ...extra });
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') return send(405, 'text/plain', 'Method not allowed', { Allow: 'GET, HEAD', 'Cache-Control': 'no-store' });
+  const coded = /^\/%40aucksy(?:\/|(\.json))?$/i.exec(url.pathname);
+  if (coded) return new Response(null, { status: 301, headers: { Location: `${PAGE_URL}${coded[1] ? '.json' : ''}${url.search}`, 'Cache-Control': 'max-age=3600' } });
+  const asJson = /^\/@aucksy\.json$/i.test(url.pathname);
+  if (!asJson && !/^\/@aucksy\/?$/i.test(url.pathname)) return page(404, notHere(), 'public, max-age=60');
+
+  const { stats, off } = await numbers(ctx);
+  if (stats) {
+    if (!asJson) return page(200, renderStatsPage(stats), 'public, max-age=300');
+    const { kg, workouts, hours, weeks, updated } = stats;
+    return json(200, { kg, workouts, hours, weeks, updated }, 'public, max-age=300');
+  }
+  if (off) return asJson ? json(404, { error: 'NOT_HERE' }, 'max-age=60') : page(404, notHere(), 'public, max-age=60');
+  const later = { 'Retry-After': '60' };
+  return asJson ? json(503, { error: 'TRY_AGAIN' }, 'no-store', later) : page(503, didNotOpen(), 'no-store', later);
+}
