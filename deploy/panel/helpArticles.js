@@ -1292,11 +1292,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Watch a Hindi video about a page',
     text:
-      'Many pages of the admin app have a short help video in Hindi (हिंदी वीडियो). ' +
-      'Tap the round play button beside the page title (on a computer it says "Help videos"). Then tap a video. It opens on YouTube. ' +
-      'A page with no play button has no video yet. ' +
-      'To see all the videos, open "Help and feedback" and look for the card with the help videos. ' +
-      'If a video does not open, your Wi-Fi may block YouTube. Try mobile data.',
+      'Many admin app pages have a short Hindi video. ' +
+      'Tap the play button beside the page title, then tap a video. It opens on YouTube. ' +
+      '"Help and feedback" has all the videos. ' +
+      'If YouTube does not open, your Wi-Fi may block it. Try mobile data.',
   },
   {
     id: 'replies-from-the-team',
