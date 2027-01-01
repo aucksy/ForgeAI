@@ -13,7 +13,7 @@ mettleup.fit/@aucksy MUST show the numbers of one fixed account, counted as the 
 - THEN both are the same whole number
 
 #### Scenario: the short address and other spellings
-- WHEN somebody opens mettleup.fit/aucksy, /Aucksy, /@AUCKSY or /@aucksy/
+- WHEN somebody opens mettleup.fit/aucksy, /Aucksy, /@AUCKSY, /%40aucksy or /@aucksy/
 - THEN they come to the same page
 
 #### Scenario: a new workout
@@ -37,7 +37,7 @@ The page and the database function MUST NOT show or hint at any other account.
 - THEN it takes no input and gives only the summary that the page shows
 
 #### Scenario: a direct read of the row or of the helper
-- WHEN somebody with the public app key, or a signed-in member, reads the setting row or calls the helper function with an account id
+- WHEN somebody with the public app key, or a signed-in member, reads the page row or calls the helper function with an account id
 - THEN it is refused
 
 ### Requirement: Private things never leave the database
@@ -60,13 +60,29 @@ The summary MUST NOT hold email, phone, gym, body weight, photos, notes, typed t
 - WHEN the database is silent the first time
 - THEN the page says that it did not open, with "Try again", status 503
 
+#### Scenario: a slow database
+- WHEN the database needs more than 3 seconds
+- THEN the visitor gets the older answer, and for 60 seconds the next visitors do not wait
+
+#### Scenario: two visitors at the first count
+- WHEN a second visitor comes while the first count runs and no answer is kept
+- THEN the second one sees "This page did not open" with "Try again", never "not here"
+
+#### Scenario: one broken record
+- WHEN one saved workout is broken, or has a word that the page does not know
+- THEN the page leaves it out or counts it by the next rule, and shows everything else
+
+#### Scenario: the first days of a year
+- WHEN the newest workout is from the year before
+- THEN no bar says "so far"
+
 #### Scenario: the page is switched off
-- WHEN the setting row is not there
+- WHEN the page row is not there
 - THEN the address says "This page is not here", status 404
 
 #### Scenario: the account is deleted
-- WHEN the account of the page is deleted
-- THEN the function gives nothing, also when an answer was kept
+- WHEN the account of the page is deleted, or its workouts are deleted and the login stays
+- THEN the function says off, and no number of the account is kept in the table
 
 ### Requirement: Everything around it stays the same
 #### Scenario: still works: the other addresses of mettleup.fit
@@ -81,9 +97,13 @@ The summary MUST NOT hold email, phone, gym, body weight, photos, notes, typed t
 - WHEN somebody opens mettleup.fit/j/CODE
 - THEN it goes to the gym's join page as today
 
-#### Scenario: still works: the free plan limits
-- WHEN the app asks for the free plan limits
-- THEN the answer is as before
+#### Scenario: still works: the database safety check
+- WHEN the safety check of the whole database runs
+- THEN it is green, with public_stats_page as the only new name that a visitor may call
+
+#### Scenario: still works: the nightly backup and the clean-up
+- WHEN the backup and the nightly clean-up run
+- THEN both know the new table and work as before
 
 #### Scenario: still works: the cloud copy
 - WHEN the summary is made

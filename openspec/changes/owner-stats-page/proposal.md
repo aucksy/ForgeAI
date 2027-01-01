@@ -13,7 +13,7 @@ Read in the code of 1 Jan 2027 (main 8c6d6ad02) and in the live database (readin
 
 **The numbers today, from MettleUp:** 2,691,645 kg, 535 workouts, 665 hours, 58 weeks in a row as the longest run. The kilos are exactly the number on your portfolio.
 
-**What the page shows:** your name, the total kilos, workouts, hours, longest run of weeks, workouts each year, six best lifts, the five newest workouts (kind and date, for example "Push, 31 Dec 2026"), and the button "Get the MettleUp app, free".
+**What the page shows:** your name, the total kilos, workouts, hours, longest run of weeks, workouts each year, six best lifts, the five previous workouts (kind and date, for example "Push, 31 Dec 2026"), and the button "Get the MettleUp app, free".
 
 **What the page never shows:** email, phone, gym, body weight, photos, notes, the clock time of a workout, and the names that you typed for a workout.
 
@@ -31,9 +31,11 @@ Read in the code of 1 Jan 2027 (main 8c6d6ad02) and in the live database (readin
 | You delete your account, or we take the page's row away | the page says "not here" after at most 1 hour |
 | Your portfolio wants the same number | it can read mettleup.fit/@aucksy.json, so the two pages never disagree |
 
+**The app shows a higher number.** For "All time", the app adds your body weight for pull-ups and dips. The page leaves it out, because a public number must not give away your body weight. Your portfolio number is counted in the same way as the page.
+
 **Cost:** Rs 0. **It needs two live steps, each with your yes:** one small database step, and one website update.
 
-**Known limit:** the page follows the sign-in that your phone uses now (your phone number). If you change to another sign-in, the page stands still until we point it to the new one. This happened one time: your older Google sign-in stopped on 24 November.
+**Known limit:** the page follows the sign-in that your phone uses now (your phone number). If you change to another sign-in, the page stands still, or says "not here", until we point it to the new one. Our outage watch then tells us. This happened one time: your older Google sign-in stopped on 24 November.
 
 ## Mentor view
 - **Right problem: yes.** The portfolio sends visitors to a rival's site. A page on mettleup.fit keeps them with us.
@@ -61,4 +63,5 @@ Pages for members, a user name in the app, a setting, a share button, the portfo
 Lane: Full
 Chat: 860e4894-ac85-4624-b399-b758ecdd01bb
 Source: new work
+Critic review: review.md, 1 Jan 2027 (goldfish-critic: 1 blocker, 9 major, 5 minor; all repaired in the plan)
 Preview: no: no change in the Android or iPhone app
