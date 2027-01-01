@@ -17,8 +17,8 @@ const MAX_WORDS = 120;
 // about 250 more words of input at most, and both stay out of the prompt until they are live.
 // Raised to 49,000 (F673, 31 Dec 2026): the owner's and the member's article about the winners of a challenge, 1,133 letters.
 // 1,500 letters are about 400 more words of input at most, and both stay out of the prompt until they are live.
-// Raised to 50,000 (R-1402, 1 Jan 2027): the owner's article about the Gym feed, 700 letters; the member's article comes with the
-// app. About 250 more words of input at most, and both stay out of the prompt until they are live.
+// Raised to 50,000 (R-1402, 1 Jan 2027): the owner's article about the Gym feed, 700 letters, and the member's article about Feed
+// and the ranking. 2,500 letters are about 600 more words of input at most.
 const MAX_TOTAL_CHARS = 50000;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
@@ -27,9 +27,9 @@ const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 
 // R-319: the library grows with the app (every new screen gets an article or a reason). The real limit is the prompt
 // size (MAX_TOTAL_CHARS below); this count is only a sanity bound. Raised 60 -> 80 for F56 (12 Nov 2026, 35,548 chars),
-// 80 -> 90 for F484 (24 Dec 2026).
-test('12 to 95 articles, each with an id, who, title and text (and optional screens)', () => {
-  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 95, `${ALL_HELP_ARTICLES.length} articles`);
+// 80 -> 90 for F484 (24 Dec 2026), 90 -> 95 for R-1208, 95 -> 100 for the Gym feed's member article (R-1402, 1 Jan 2027).
+test('12 to 100 articles, each with an id, who, title and text (and optional screens)', () => {
+  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 100, `${ALL_HELP_ARTICLES.length} articles`);
   const allowed = new Set(['id', 'who', 'title', 'text', 'screens', 'unreleased', 'onlyWhen', 'onlyVideos']);
   for (const a of ALL_HELP_ARTICLES) {
     for (const k of Object.keys(a)) assert.ok(allowed.has(k), `${a.id}: unknown key ${k}`);

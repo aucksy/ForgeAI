@@ -45,9 +45,10 @@ describe('Release A: the Gym tab is always there, always "Gym"', () => {
     expect(shop).toMatch(/<ProductGrid products=\{products\}/);
     expect(shop).not.toMatch(/askAndLeaveGym|accessibilityLabel=\{`Leave/);
   });
-  it('F671: one part only draws no row of parts', () => {
+  it('F153: one part only draws no row of parts, and the leaderboard is not on the tab', () => {
     const shop = read('src/shop/ShopScreen.tsx');
     expect(shop).toMatch(/const tabs = sections\.length > 1 \? <GymTabsRow [^\n]* : null;/);
+    expect(shop).not.toMatch(/LeaderboardCard/);
   });
   it('the gym list is asked for right after a join and on every gym check (the tab is right at once)', () => {
     const actions = read('src/shop/gymActions.ts');

@@ -20,6 +20,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   No line in What's new: only a member who gets the gift sees it.
 - F671 (Android and iPhone): the tabs of the Gym tab stay under the title while the page moves.
   What's new draft: "In Gym, the tabs now stay at the top while you scroll."
+- R-1402 (openspec/changes/gym-feed; Android and iPhone): the Gym tab has Feed, Shop and My gym. With one switch a member shows
+  their workouts to members of the same gym who also share, and sees theirs; the ranking is a part of Feed. His yes: 31 Dec 2026,
+  15:07 IST. Not released: it waits for the server file 0239 (his yes on the live evening), both report pages live with one test
+  report seen by the desk and in HQ, the new papers, and the phone runs. If one of them is missing, `_feed_live()` is `false`
+  before the tag and the app goes out with the feed hidden.
+  What's new draft, with the button "Open Feed": "Share your workouts in Gym, then Feed, and see what gym mates train. They see your name, photo, profile and workouts."
 - R-1432 (F679, F680; openspec/changes/profile-bar-and-total-kg; Android and iPhone): on Profile the pages Charts, Exercises,
   Records, Body and the reports stand in one bar "Your progress", closed at the start of the app; each workout says "Total kg
   lifted", and its page says how the number is made. Not released: it waits for his pictures and for the phone runs.

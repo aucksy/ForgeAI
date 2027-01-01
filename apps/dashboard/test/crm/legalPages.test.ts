@@ -178,8 +178,8 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
   it('R-1196 the privacy page: what we keep of an email and of a request for a call, in both languages', () => {
     const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
     const lines: [string, string[]][] = [
-      [src('privacy.body.html'), ['Emails to contact@mettleup.fit:</strong> we keep your email address', '<td>In MettleUp HQ: 1 year. Emails from robots: 30 days.', "sign-in page</td><td>30 days</td>", 'emails to contact@mettleup.fit, crash reports', 'Gmail keeps the copy of emails you send', 'Help and feedback in the admin app:</strong> we get your message', 'we add up what the AI Assistant costs for all gyms of one owner', 'Last updated: 1 Jan 2027']],
-      [src('privacy-hi.body.html'), ['contact@mettleup.fit पर भेजे ईमेल:</strong>', '<td>MettleUp HQ में: 1 साल।', 'कॉल की रिक्वेस्ट</td><td>30 दिन</td>', 'उनकी कॉपी Gmail में रहती है', 'एडमिन ऐप में मदद और फीडबैक:</strong>', 'एक मालिक के सभी जिम का AI Assistant का खर्च जोड़ते हैं', 'आखिरी बदलाव: 1 जनवरी 2027']],
+      [src('privacy.body.html'), ['Emails to contact@mettleup.fit:</strong> we keep your email address', '<td>In MettleUp HQ: 1 year. Emails from robots: 30 days.', "sign-in page</td><td>30 days</td>", 'emails to contact@mettleup.fit, crash reports', 'Gmail keeps the copy of emails you send', 'Help and feedback in the admin app:</strong> we get your message', 'we add up what the AI Assistant costs for all gyms of one owner', 'Last updated: 3 Jan 2027']],
+      [src('privacy-hi.body.html'), ['contact@mettleup.fit पर भेजे ईमेल:</strong>', '<td>MettleUp HQ में: 1 साल।', 'कॉल की रिक्वेस्ट</td><td>30 दिन</td>', 'उनकी कॉपी Gmail में रहती है', 'एडमिन ऐप में मदद और फीडबैक:</strong>', 'एक मालिक के सभी जिम का AI Assistant का खर्च जोड़ते हैं', 'आखिरी बदलाव: 3 जनवरी 2027']],
     ];
     for (const [body, words] of lines) for (const w of words) {
       expect(body, w).toContain(w);
@@ -251,6 +251,26 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     expect(del).toContain('If you also joined a gym in that version, our server also has what the app sent for your gym');
     expect(del).toMatch(/leaderboard numbers are kept for 62 days, machine use for 63 days, and each shared workout for 60 days/);
     expect(src('data-agreement.body.html')).toContain('Its main database is in Mumbai, India, and its nightly backup copies are kept in many countries.');
+  });
+
+  // R-1402 (gym-feed, design D3.5): the same facts on the four published pages.
+  it('R-1402: each page has the times of the Gym feed and the ranking only for people who share', () => {
+    const ranking: Record<string, string> = {
+      'privacy.html': 'only members who share see it, and it shows only the names of members who share',
+      'terms.html': 'the ranking shows only the names of members who share',
+      'delete-account.html': 'the ranking, which shows only members who share',
+      'data-agreement.html': 'the ranking shows only the names of those who share',
+    };
+    for (const [p, words] of Object.entries(ranking)) {
+      const html = readFileSync(pub(p), 'utf8');
+      for (const w of ['90 days', '180 days', 'with a copy of what was reported', words]) expect(html, `${p}: ${w}`).toContain(w);
+      expect(html, p).not.toMatch(/time of day/i);
+    }
+    for (const p of ['privacy.html', 'terms.html', 'data-agreement.html']) expect(readFileSync(pub(p), 'utf8'), p).toMatch(/never see the hour|never the hour/);
+    const terms = readFileSync(pub('terms.html'), 'utf8');
+    expect(terms).toContain('There is no tolerance for abusive content or abusive members.');
+    const hi = src('privacy-hi.body.html');
+    for (const w of ['हर पोस्ट 90 दिन', '180 दिन, तब भी', '105 दिन', 'सिर्फ़ शेयर करने वालों के नाम', 'किस घंटे वर्कआउट किया']) expect(hi, w).toContain(w);
   });
 
   it('the panel’s offline worker never keeps them as its own page', () => {
