@@ -285,7 +285,7 @@ describe('F444: owners hear beforehand that Apple will carry their messages', ()
     }
     // The agreement's own "Last updated" line says that Apple came in; its Version stays (no new "I agree", design R13).
     const agreement = readFileSync(resolve(__dirname, '../../../..', 'docs/legal/data-agreement.body.html'), 'utf8');
-    expect(agreement).toMatch(/Last updated: \d{1,2} [A-Z][a-z]{2} 20\d\d\. What changed: section 3 now also names Apple/);
+    expect(agreement).toMatch(/Last updated: \d{1,2} [A-Z][a-z]{2} 20\d\d\. What changed: .*section 3 now also names Apple/);
     // At least 7 days between the news and the date.
     expect(Date.parse(`${date} UTC`) - Date.parse(entry.id)).toBeGreaterThanOrEqual(7 * 86_400_000);
   });

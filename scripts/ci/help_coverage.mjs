@@ -58,7 +58,10 @@ export function coverageProblems(onDisk, articles, noHelp) {
     if (listed.has(path)) problems.push(`${path} is listed twice (${listed.get(path)} and ${where})`);
     else listed.set(path, where);
   };
-  for (const a of articles) for (const p of a.screens || []) add(p, `article "${a.id}"`);
+  // R-1402: the help of a new screen can go live before the app that brings the screen. An article that stays hidden
+  // (`unreleased`) may name a screen that is not on disk yet; the day its line goes, the screen must be there.
+  const early = new Set();
+  for (const a of articles) for (const p of a.screens || []) { add(p, `article "${a.id}"`); if (a.unreleased) early.add(p); }
   for (const [p, why] of Object.entries(noHelp || {})) {
     if (typeof why !== 'string' || why.trim().length < 5) problems.push(`${p}: NO_HELP_SCREENS needs a one-line reason`);
     add(p, 'NO_HELP_SCREENS');
@@ -70,7 +73,7 @@ export function coverageProblems(onDisk, articles, noHelp) {
     }
   }
   for (const [p, where] of listed) {
-    if (!disk.has(p)) problems.push(`${p} (${where}) is not a screen on disk any more: remove or rename it in deploy/panel/helpArticles.js`);
+    if (!disk.has(p) && !early.has(p)) problems.push(`${p} (${where}) is not a screen on disk any more: remove or rename it in deploy/panel/helpArticles.js`);
   }
   return problems;
 }
@@ -86,7 +89,7 @@ async function main() {
     console.error('Owner rule (R-319): the help library must grow with the app. Every new screen gets a help article, or a reason why not.');
     process.exit(1);
   }
-  const covered = HELP_ARTICLES.reduce((n, a) => n + (a.screens || []).length, 0);
+  const covered = HELP_ARTICLES.reduce((n, a) => n + (a.screens || []).filter((p) => onDisk.includes(p)).length, 0);
   console.log(`Help library check passed: ${onDisk.length} screens, ${covered} explained by ${HELP_ARTICLES.length} articles, ${onDisk.length - covered} with a reason for no help.`);
 }
 

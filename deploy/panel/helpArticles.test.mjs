@@ -130,6 +130,17 @@ test('every screen on disk has a help decision (help_coverage.mjs)', () => {
   assert.deepEqual(coverageProblems(screensOnDisk(), ALL_HELP_ARTICLES, NO_HELP_SCREENS), []);
 });
 
+// R-1402: the papers and the help of the Gym feed go live before the app that brings its screens.
+test('only an article that is still hidden may name a screen that is not on disk yet', () => {
+  const on = ['screen-a'];
+  const early = { id: 'x', screens: ['screen-new'], unreleased: 'app 9.9.9: a new screen' };
+  const ready = { id: 'y', screens: ['screen-a'] };
+  assert.deepEqual(coverageProblems(on, [ready, early], {}), []);
+  assert.equal(coverageProblems(on, [ready, { ...early, unreleased: undefined }], {}).length, 1);
+  assert.equal(coverageProblems(on, [ready], { 'screen-new': 'not live yet' }).length, 1);
+  assert.equal(coverageProblems([...on, 'screen-b'], [ready, early], {}).length, 1);
+});
+
 test('every NO_HELP_SCREENS entry has a real one-line reason', () => {
   for (const [p, why] of Object.entries(NO_HELP_SCREENS)) {
     assert.ok(typeof why === 'string' && why.trim().length >= 5, `${p}: no reason`);

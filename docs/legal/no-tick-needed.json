@@ -2,6 +2,13 @@
   "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device (not saved, not sent), or for data that a gym or MettleUp has already and sends only to the person it is about, or, since R-1208, for a feature that is off until the member says yes to it on its own page in the app; then the reason says what is sent. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
   "notices": [
     {
+      "notice": "2027-01-03",
+      "tick": "2026-12-28",
+      "why": "R-1402: the Gym feed and the ranking for members who share. No new tick for all members, because it is off until the member turns on the switch \"Share my workouts with gym mates\". The line at the switch says that the member then agrees to the terms and the privacy notice, with a link to each, and the server keeps that yes with the version of the papers (FEED_TERMS_VERSION in joinTerms.ts). What is sent then: the name on the gym's list, the bio, the numbers and the chart of the Profile, each new workout (never the hour), likes, and a small copy of the profile photo while \"Show my photo\" is on (it starts on, and the line at the switch then names the photo); reports and blocks when the member uses them. The gym's team can see the posts and the photo of a member who shares. A member who does not turn it on sends nothing new, and other members see less than before: this version of the app has no list with the numbers of members who do not share. The gym still gets the same two numbers for each day.",
+      "en": "ec2ee079022867200e5f1eb960a8cef66c81409431be4ec4fdb7eeb337f2b631",
+      "hi": "e3cd251173a409d319edf6aaff2d44790bfe9aa8f3e1e829666f145c7a105bea"
+    },
+    {
       "notice": "2027-01-01",
       "tick": "2026-12-28",
       "why": "F673: free days in a gym challenge are given right. No new tick: the same data that the gym has already (workouts for each day), for the same one thing, and nobody new gets it. The list of winners also has the number of days. The numbers of an old phone are not deleted before the 62 days any more, so a member who changes phones keeps the count.",

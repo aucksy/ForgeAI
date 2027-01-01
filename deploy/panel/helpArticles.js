@@ -847,6 +847,27 @@ export const ALL_HELP_ARTICLES = [
     ],
   },
   {
+    // R-1402: the Gym feed. The words of the buttons are those of apps/mobile/src/shop/feed/feedWords.ts.
+    id: 'gym-feed-and-ranking',
+    who: 'member',
+    unreleased: 'app 0.90.0: the Gym feed comes with this app version (R-1402)',
+    title: 'Feed and ranking: see what your gym mates train',
+    text:
+      'Open Gym, then "Feed", and turn on "Share my workouts with gym mates". Gym mates who also share then see your name, photo, profile and workouts, and you see theirs and the ranking. ' +
+      'Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm. Your own number in the ranking goes up at once. ' +
+      'The three dots on your post have "Hide from the Gym feed". Your workout stays in the app. On a gym mate\'s post, you can report the post or block the person. ' +
+      'To stop, turn the switch off in "What my gym can see". ' +
+      'Older versions of the app cannot turn this sharing off. Update the app, then turn it off in Settings.',
+    screens: [
+      'apps/mobile/src/app/shop/feed/index.tsx',
+      'apps/mobile/src/app/shop/feed/person/[id].tsx',
+      'apps/mobile/src/app/shop/feed/post/[id].tsx',
+      'apps/mobile/src/app/shop/feed/ranking.tsx',
+      'apps/mobile/src/app/shop/feed/settings.tsx',
+      'apps/mobile/src/app/shop/feed/blocked.tsx',
+    ],
+  },
+  {
     // R-630 slice B (29 Nov 2026): the "terms changed" sheet (app/terms-changed.tsx, shop/termsReask.ts). In the
     // released app; a member only asks about it after seeing it. Checked against termsTickRun.ts.
     id: 'terms-changed-ask-again',
