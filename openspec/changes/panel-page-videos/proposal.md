@@ -28,7 +28,7 @@
 
 **Picture:** real pictures of the build come from the branch try/f685-design.
 
-**One question for you:** Is the look right: a round play button beside the title, with the words "Help videos" on a computer? My pick: yes.
+**Your answer (1 Jan 2027, 18:50):** "Look is good". One question is left for later: may it go live?
 
 **NOT in this plan:** the button in the demo gym; a form in HQ to add links; videos that play inside the panel.
 
@@ -63,6 +63,6 @@ Nothing that people see today goes away.
 Lane: Standard
 Chat: e2744821-a99c-4af6-b39c-9b21261fe330
 Source: new work
-Owner yes: for the build only, his words above (31 Dec 2026). The look: WAITS for his yes. Live: WAITS for his yes.
+Owner yes: "Look is good" (Aakash, MAIN chat, 1 Jan 2027, 18:50 IST, after both picture sheets, phone and computer). It covers the look and the build. Live: WAITS for his own yes.
 Critic review: goldfish-critic, 1 Jan 2027, 3 A, 8 B, 1 C, all answered in review.md
 Preview: no: the gym panel only, no change in the Android app

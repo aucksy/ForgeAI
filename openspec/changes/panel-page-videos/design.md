@@ -110,7 +110,7 @@ The name over each group is in the card's own list, drawn through `t()`, because
 | expenses | Write down expenses and see the profit | Kharcha likho aur munaafa dekho |
 | What's new | Short Hindi videos show you how to use a page. Tap the play button beside the page title. | Chhote Hindi videos dikhate hain ki page kaise use karein. Page ke naam ke paas play button dabao. |
 The Hindi titles stand in D11.
-The second style check of these words is OWED. It runs before the live step.
+A fresh reader checks these words before the live step.
 
 ## D11. The first videos and their pages
 | key | pages | owner only | length | Hindi title |
