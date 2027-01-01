@@ -9,7 +9,7 @@
  * - useReportReady(key, ready): each part calls it with `true` after its first answer (shown, hidden or failed); a
  *   part with no read or a switched-off part reports on its first draw. Outside a gate it does nothing (the cards are
  *   used on other screens too).
- * The rule itself (9 keys, 4,000 ms cap) is pure, in gymReady.ts. Shared code: Android and iPhone alike.
+ * The rule itself (10 keys, 4,000 ms cap) is pure, in gymReady.ts. Shared code: Android and iPhone alike.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';

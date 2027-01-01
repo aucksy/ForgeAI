@@ -24,6 +24,13 @@ export function setQaMembership(p: Record<string, string | undefined>, isQaBuild
   if (p.mship === 'declined' || p.mship === 'waiting' || p.mship === 'noplan' || p.mship === 'notlisted') qa = p.mship;
 }
 
+/** F153: the plan card of the made-up gym on the pictures of the feed. Only the sample door sets it (app/shop/feed/index.tsx, test builds). */
+let feedGym: MembershipAnswer | null = null;
+export function setQaFeedGym(g: { gymName: string; memberName: string; today: string; visits: number }): void {
+  const current = { planName: '12 months', startsOn: addDays(g.today, -302), endsOn: addDays(g.today, 62), ptSessions: null, ptUsed: 0, trainer: null };
+  feedGym = { ok: true, gymName: g.gymName, memberName: g.memberName, day: g.today, current, next: null, lastEndedOn: null, visitsThisMonth: g.visits, pass: null };
+}
+
 /** The made-up answer for this gym, or null (no QA answer set). */
 export function qaMembershipAnswer(gymName: string): MembershipAnswer | null {
   if (qa === 'declined') return { ok: false, problem: 'NOT_ON_ROSTER', gymName, joinDeclined: { at: null }, desk: QA_DESK };
@@ -33,7 +40,7 @@ export function qaMembershipAnswer(gymName: string): MembershipAnswer | null {
   if (qa === 'noplan') {
     return { ok: true, gymName, memberName: '', day: new Date().toISOString().slice(0, 10), current: null, next: null, lastEndedOn: null, visitsThisMonth: 0, pass: null, desk: QA_DESK, qaStandIn: true };
   }
-  return qaDeskMembership(gymName);
+  return qaDeskMembership(gymName) ?? feedGym;
 }
 
 /**

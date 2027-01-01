@@ -1,0 +1,354 @@
+# R-1402 (openspec gym-feed, task 4.1): the member's own side of the Gym feed, against the real server functions on the phone test's
+# own small server. Part ufeedreal (run-device-qa.sh, only=ufeedreal with own_server=true) runs this file once for each STAGE; the
+# gym and the 5 gym mates are qa/feed_server.py, which also reads the server between the stages. The phone is Priya Sharma, who
+# joined the run's shop gym with u1422-offer.yaml STAGE=join.
+#  photo    a real picture from the gallery becomes the profile photo
+#  off      Feed with the switch off: the words name the photo, the papers and how many share; no name of a gym mate
+#  on       one tap on the switch: the posts of the gym mates and the ranking are there
+#  workout  one set of 10 kg x 10; the finish page says when it is in the feed, with "Hide"
+#  ranking  the own post with its time; the ranking with the exact numbers of workouts and of kg (KG = the kg of the server)
+#  hide     the own workout, from the menu of its card in Profile; it is not in Feed after it
+#  share    the same menu: "Share in the Gym feed"
+#  stop     "What my gym can see": the switch off, "Stop sharing?"; Feed has only its switch again
+# Pictures ufeed-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- photo
+- runFlow:
+    when:
+      true: ${STAGE == 'photo'}
+    commands:
+      # The picture is put on the phone before this flow (run-device-qa.sh, feed_picture), never by addMedia: that step does not
+      # wait for the file, and Android's picker then keeps an empty one: "No photos or videos" (TF-652, run 53013747555).
+      - openLink: forgeai://edit-profile
+      # in-view: the round photo button at the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Add a photo$"
+          timeout: 20000
+      # in-view: the photo button at the top of the page
+      - tapOn: "^Add a photo$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Choose from gallery$'
+      - tapOn: "^Choose from gallery$"
+      # in-view: Android's photo picker opens over the app
+      - extendedWaitUntil:
+          visible: '(?i)photo taken on.*|^Albums$'
+          timeout: 20000
+      - tapOn:
+          text: '(?i)photo taken on.*'
+          index: 0
+          optional: true
+      - runFlow:
+          when:
+            visible: '^Albums$'
+          commands:
+            - tapOn:
+                id: '.*icon_thumbnail'
+                index: 0
+                optional: true
+      # in-view: the crop screen's top bar, or the app again
+      - extendedWaitUntil:
+          visible: '(?i)^crop$|^Change your photo$'
+          timeout: 20000
+          optional: true
+      - tapOn:
+          text: '(?i)^crop$'
+          optional: true
+      - tapOn:
+          id: '.*crop_image_menu_crop'
+          optional: true
+      # in-view: the photo button at the top of the page
+      - extendedWaitUntil:
+          visible: "^Change your photo$"
+          timeout: 30000
+      - takeScreenshot: ufeed-01-photo
+# ---------------------------------------------------------------- off
+- runFlow:
+    when:
+      true: ${STAGE == 'off'}
+    commands:
+      - runFlow: sub-gym-feed.yaml
+      # in-view: the card of the switch is the first thing under the small tabs
+      - extendedWaitUntil:
+          visible:
+            id: "share-switch"
+          timeout: 40000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^They see your name, photo, profile and workouts[.] You see theirs[.]$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^5 people at .* share their workouts[.]$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^By turning this on, you agree to our Terms and Privacy notice[.]$"
+      # NEGATIVE: nobody shares yet with this phone, so no gym mate's name is on the page
+      - assertNotVisible: ".*(Asha|Rohan|Meera|Kabir|Dev) [A-Z][.].*"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-02-switch-off
+      # in-view: the closed row is the last line of the short card
+      - tapOn:
+          id: "share-details"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^They see: your name, photo and bio, .*"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^They never see: your phone number, .*"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-03-details
+# ---------------------------------------------------------------- on
+- runFlow:
+    when:
+      true: ${STAGE == 'on'}
+    commands:
+      - runFlow: sub-gym-feed.yaml
+      # in-view: the switch is the first row of the card at the top
+      - extendedWaitUntil:
+          visible:
+            id: "share-switch"
+          timeout: 40000
+      # in-view: the switch is the first row of the card at the top
+      - tapOn:
+          text: "^Share my workouts with gym mates$"
+          index: 1  # the switch (index 0 is the row's title text)
+      # in-view: the ranking is the first row of the feed that comes in place of the card
+      - extendedWaitUntil:
+          visible:
+            id: "feed-ranking"
+          timeout: 40000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Asha R[.], .*"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-04-feed-on
+# ---------------------------------------------------------------- workout
+- runFlow:
+    when:
+      true: ${STAGE == 'workout'}
+    commands:
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow:
+          file: sub-uat-r358-start.yaml
+          env:
+            COUNTING: "keep"
+      - runFlow:
+          file: sub-uat-r358-set.yaml
+          env:
+            N: "1"
+            KG: "10"
+            REPS: "10"
+      - runFlow: sub-uat-r358-finish.yaml
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^In the Gym feed (at|tomorrow at) .*"
+      # in-view: "Hide" stands on the same row, brought into view just above
+      - assertVisible:
+          id: "feed-finish-hide"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-05-finish
+      # below: "Done" is under the exercises on the finish page
+      - scrollUntilVisible:
+          element:
+            id: "finish-done"
+          direction: DOWN
+          timeout: 40000
+      - tapOn:
+          id: "finish-done"
+# ---------------------------------------------------------------- ranking
+- runFlow:
+    when:
+      true: ${STAGE == 'ranking'}
+    commands:
+      - runFlow: sub-gym-feed.yaml
+      # in-view: the ranking is the first row of the feed
+      - extendedWaitUntil:
+          visible:
+            id: "feed-ranking"
+          timeout: 40000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: ".*Gym mates see it (at|tomorrow at) .*"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-06-own-post
+      - runFlow: sub-gym-feed.yaml
+      # in-view: the ranking is the first row of the feed, at its top
+      - tapOn:
+          id: "feed-ranking"
+      # in-view: the lists start at the top of the page that just opened
+      - extendedWaitUntil:
+          visible:
+            id: "ranking-page"
+          timeout: 30000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^1st, Asha R[.], 3 workouts$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^2nd, Rohan D[.], 2 workouts$"
+      # One workout each for 4 people: more kg stands first, so the own 1 workout is the 6th place.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^6th, You, 1 workout$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-07-ranking
+      - scrollUntilVisible:
+          element: "^Kg lifted$"
+          direction: UP
+          timeout: 40000
+      # in-view: brought into view just above
+      - tapOn: "^Kg lifted$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^1st, Asha R[.], 12,150 kg$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^2nd, Rohan D[.], 9,200 kg$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^3rd, Dev P[.], 3,300 kg$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^6th, You, ${KG} kg$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-08-ranking-kg
+# ---------------------------------------------------------------- hide, and share again: the menu of the card in Profile
+- runFlow:
+    when:
+      true: ${STAGE == 'hide' || STAGE == 'share'}
+    commands:
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Profile$"
+          index: 0
+      # below: the newest workout stands under the numbers and the chart
+      # The card's two round buttons, Share and "...", have one id; the label says which one (TF-661).
+      # "Arms" is the name the app gives the one workout of this test.
+      - scrollUntilVisible:
+          element: "^More for Arms$"
+          direction: DOWN
+          centerElement: true
+          timeout: 40000
+      # in-view: brought into view just above
+      - tapOn:
+          text: "^More for Arms$"
+          index: 0
+      # below: the row stands in the menu that opened over the page
+      - scrollUntilVisible:
+          element:
+            id: "card-feed-row"
+          timeout: 20000
+      - takeScreenshot: ufeed-09-menu-${STAGE}
+- runFlow:
+    when:
+      true: ${STAGE == 'hide'}
+    commands:
+      # in-view: the menu's row, brought into view just above
+      - assertVisible: "^Hide from the Gym feed$"
+      # in-view: the menu's row, brought into view just above
+      - tapOn:
+          id: "card-feed-row"
+      # in-view: a question over the page
+      - extendedWaitUntil:
+          visible: "^Hide this workout[?]$"
+          timeout: 15000
+      - takeScreenshot: ufeed-10-hide-question
+      # in-view: the question's own button
+      - tapOn: "^Hide$"
+      - extendedWaitUntil:
+          notVisible: "^Hide this workout[?]$"
+          timeout: 10000
+      - runFlow: sub-gym-feed.yaml
+      # in-view: the ranking is the first row of the feed
+      - extendedWaitUntil:
+          visible:
+            id: "feed-ranking"
+          timeout: 40000
+      # NEGATIVE, from the top of the feed to its final post
+      - assertNotVisible: ".*Gym mates see it.*"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Dev P[.], .*"
+      - assertNotVisible: ".*Gym mates see it.*"
+- runFlow:
+    when:
+      true: ${STAGE == 'share'}
+    commands:
+      # in-view: the menu's row, brought into view just above
+      - assertVisible: "^Share in the Gym feed$"
+      # in-view: the menu's row, brought into view just above
+      - tapOn:
+          id: "card-feed-row"
+      - runFlow: sub-gym-feed.yaml
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: ".*Gym mates see it (at|tomorrow at) .*"
+# ---------------------------------------------------------------- stop
+- runFlow:
+    when:
+      true: ${STAGE == 'stop'}
+    commands:
+      - openLink: "forgeai://settings/gym-sees"
+      # in-view: the page title, as the page opens at its top
+      - extendedWaitUntil:
+          visible: "^What my gym can see$"
+          timeout: 30000
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Share my workouts with gym mates$"
+      - takeScreenshot: ufeed-20-gym-sees
+      # in-view: brought into view just above
+      - tapOn:
+          text: "^Share my workouts with gym mates$"
+          index: 1  # the switch (index 0 is the row's title text)
+      # in-view: a question over the page
+      - extendedWaitUntil:
+          visible: "^Stop sharing[?]$"
+          timeout: 15000
+      - takeScreenshot: ufeed-21-stop-question
+      # in-view: the question's own button
+      - tapOn: "^Stop sharing$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^By turning this on, you agree to our Terms and Privacy notice[.]$"
+      - runFlow: sub-gym-feed.yaml
+      # in-view: the card of the switch is the first thing under the small tabs
+      - extendedWaitUntil:
+          visible:
+            id: "share-switch"
+          timeout: 40000
+      # NEGATIVE: no gym mate and no own post is there any more
+      - assertNotVisible: ".*(Asha|Rohan|Meera|Kabir|Dev) [A-Z][.].*"
+      - assertNotVisible:
+          id: "feed-ranking"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-22-off-again

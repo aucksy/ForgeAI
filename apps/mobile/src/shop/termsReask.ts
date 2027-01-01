@@ -31,7 +31,11 @@ export function setTermsPaused(v: boolean): void {
 export const under18Held = (): boolean => under18Hold;
 export function setUnder18Hold(v: boolean): void {
   under18Hold = v;
+  if (!v) for (const go of ageWaits.splice(0)) go();
 }
+const ageWaits: (() => void)[] = [];
+/** Goes on when the hold is off. At the start of the app the age is not read yet; for a member under 18 it never goes on. */
+export const ageAllows = (): Promise<void> => (under18Hold ? new Promise((go) => void ageWaits.push(() => go())) : Promise.resolve());
 
 // ---------------------------------------------------------------- who is asked
 
@@ -157,11 +161,15 @@ export const REASK_WORDS = {
     'After 12 January 2027, gym pop-ups can reach iPhones, if you allow notifications and "Messages from my gym". Apple\'s push service then makes a code for your iPhone and carries the gym\'s name and message, as Google does on Android.',
     // R-1139 / R-1153: the notice's line on crash reports (section 4D), shortened.
     'If the app crashes and the report cannot go out at once, it waits on your phone and is sent later. The app now also reports when it freezes and then closes.',
+    // The notices of 29 Dec 2026, 31 Dec 2026, 1 Jan and 3 Jan 2027 ask nobody to tick; who sees this page anyway reads them too.
+    'The notice now also says what we keep about you if you get MettleUp Plus for life.',
+    // R-1402: the Gym feed (sections 4B and 6). Its own yes stands at the share switch (FEED_TERMS_VERSION).
+    'You can now share your workouts with gym mates in Feed. It is off until you turn it on. Gym mates who also share then see your name, photo, bio, Profile totals and workouts. Your gym\'s team sees them too.',
   ],
   /** Under the list, for everyone. "Next time" = the next start of the app, or its next return from the background (G5). */
   again: 'If you go back without agreeing, we ask you again next time you open the app.',
   /** Added after `again` for members in a gym: the leaderboard comes with the gym and keeps going (R-630 G5). */
-  until: 'Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.',
+  until: 'Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and daily numbers.',
   more: 'Learn more',
   less: 'Show less',
   continue: 'Continue',

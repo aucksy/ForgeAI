@@ -24,7 +24,7 @@ vi.mock('@/lib/feedbackButtonStore', async () => {
 
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import type { GymSection } from '@/shop/gymTab';
-import { GymTabsRow, tabsStuck, tabStart, useStickyTabs } from '@/shop/GymTabsRow';
+import { GymTabsRow, readGroundY, tabsStuck, tabStart, useStickyTabs } from '@/shop/GymTabsRow';
 
 import { draw } from '../helpers/draw';
 
@@ -87,8 +87,19 @@ describe('the row', () => {
   it('a tap opens the tab; the row keeps no room under it', async () => {
     const did: string[] = [];
     const p = row(true, did);
+    expect(p.has('gym-tabs')).toBe(true);
     expect(p.has('row-flush')).toBe(true);
     await p.tap('Shop');
     expect(did).toEqual(['shop']);
+  });
+
+  it('the ground is measured from the top of the screen: measureInWindow leaves out the status bar on Android', () => {
+    // A page of an Android phone with a status bar of 24: the two ways to measure give different numbers.
+    const page = { measure: (cb: (...n: number[]) => void) => cb(0, 0, 360, 700, 0, 96), measureInWindow: (cb: (...n: number[]) => void) => cb(0, 72, 360, 700) };
+    const got: number[] = [];
+    readGroundY(page as never, (y) => void got.push(y));
+    // A page that is not drawn yet changes nothing.
+    readGroundY(null, (y) => void got.push(y));
+    expect(got).toEqual([96]);
   });
 });

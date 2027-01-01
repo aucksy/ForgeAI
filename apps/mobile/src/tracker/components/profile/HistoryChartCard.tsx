@@ -71,7 +71,10 @@ export function HistoryChartCard({
   onRange,
   onRetry,
   showChips = true,
+  visitor = false,
 }: {
+  /** F153: a gym mate's page. The range is plain words, and no workouts open from a point. */
+  visitor?: boolean;
   /** R-132: false hides the chips (the old Progress tab chose with its own tabs; F199: Profile shows them). */
   showChips?: boolean;
   bars: ChartBar[] | null;
@@ -177,20 +180,26 @@ export function HistoryChartCard({
           >
             {chartBigNumberText(bars, idx >= 0 ? idx : null, metric, units)}
           </Text>
-          <Pressable
-            onPress={() => {
-              tap();
-              setRangeOpen(true);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`Range: ${rangeLabel}. Change`}
-            hitSlop={4}
-            style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.7 : 1 })}
-            testID="history-chart-card-range-change"
-          >
-            <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{rangeLabel}</Text>
-            <Glyph name="chevron-down" size={18} color={color.accent} />
-          </Pressable>
+          {visitor ? (
+            <View style={{ minHeight: 48, justifyContent: 'center' }}>
+              <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.inkSecondary }}>{rangeLabel}</Text>
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => {
+                tap();
+                setRangeOpen(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Range: ${rangeLabel}. Change`}
+              hitSlop={4}
+              style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.7 : 1 })}
+              testID="history-chart-card-range-change"
+            >
+              <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{rangeLabel}</Text>
+              <Glyph name="chevron-down" size={18} color={color.accent} />
+            </Pressable>
+          )}
         </View>
         {!empty ? (
           // One line always (it shrinks before it wraps), so a tap never moves the bars.
@@ -212,7 +221,7 @@ export function HistoryChartCard({
               <Glyph name="chevron-left" size={16} color={color.accent} />
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{chartBackText(range)}</Text>
             </Pressable>
-            {bar.workouts > 0 ? (
+            {bar.workouts > 0 && !visitor ? (
               <Pressable
                 testID="chart-see-workouts"
                 onPress={() => openWorkouts(bar)}
@@ -263,7 +272,7 @@ export function HistoryChartCard({
               resetKey={`${range}|${metric}|${clears}`}
               // R-402 (owner, 8 Nov 2026): the picked point's date box is a button here too, as on the
               // exercise chart: it opens that week's or month's workouts; F199: one workout opens itself.
-              onOpenPicked={bar && bar.workouts > 0 ? () => openPicked(bar) : undefined}
+              onOpenPicked={bar && bar.workouts > 0 && !visitor ? () => openPicked(bar) : undefined}
               pickedDate={(x) => {
                 const b = list.find((l) => l.start === x);
                 return b ? chartPeriodText(b, today) : x;

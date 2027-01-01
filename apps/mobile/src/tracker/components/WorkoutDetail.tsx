@@ -10,24 +10,109 @@ import { Pressable, Text, View } from 'react-native';
 import { HBarList } from '@/components/charts';
 import { Card } from '@/components/ui';
 import { Badge } from '@/components/LookBadge';
+import { WholeWordsText } from '@/components/WholeWordsText';
 import { weightUnitOf, workoutLiftedWords } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
 import { color, space, type } from '@/theme/tokens';
 
 import { MUSCLE_LABEL } from '../catalog/muscles';
-import { repsPerSide, weightIsEach } from '../engine/logTypes';
+import { repsPerSide, weightIsEach, type LoadMode, type LogType } from '../engine/logTypes';
 import { RECORD_LABEL } from '../engine/records';
 import { setsText } from '../engine/volume';
 import { shownNotes } from '../lib/workoutText';
 import { supersetLabel } from '../lib/superset';
 import type { SessionSummaryData } from '../services/finishSummary';
 import { groupByExercise, recordValueText } from '../services/recordText';
-import { detailSetRows, detailStats, liftedHelp, recordSets } from '../services/workoutDetail';
+import { detailSetRows, detailStats, liftedHelp, recordSets, type DetailSetRow, type DetailStat } from '../services/workoutDetail';
 import { ExerciseThumb } from './ExerciseThumb';
 import { SetTable } from './SetTable';
 
 // Read when drawn: gym branding repaints the tokens.
 const label = () => ({ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }) as const;
+
+/** The day and the name over a saved workout: the page of an own workout and of a gym mate's (F153). */
+export function WorkoutHead({ title, when }: { title: string; when: string }) {
+  return (
+    <View style={{ marginTop: -space.sm }}>
+      <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
+        {title}
+      </WholeWordsText>
+      {/* HI-15 / Hevy: the day and the time it started (a gym mate's: the day). HI-19: an easy-week workout says so. */}
+      <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, marginTop: 3 }}>{when}</Text>
+    </View>
+  );
+}
+
+/** Time · Total kg lifted · Sets · Records, each label over its number. */
+export function WorkoutStats({ stats }: { stats: readonly DetailStat[] }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.sm }}>
+      {stats.map((st) => (
+        <View key={st.label} accessible accessibilityLabel={`${st.label}: ${st.value}`}>
+          <Text style={label()}>{st.label}</Text>
+          <Text style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>{st.value}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** "kg each · reps per side", or null when the number is the whole weight. PURE. */
+export function countingText(lt: LogType, mode: LoadMode, unit: string): string | null {
+  if (lt !== 'weight_reps') return null;
+  if (weightIsEach(mode)) return repsPerSide(mode) ? `${unit} each · reps per side` : `${unit} each`;
+  return repsPerSide(mode) ? 'reps per side' : null;
+}
+
+export interface ExerciseSetsCardProps {
+  name: string;
+  catalogKey: string | null;
+  counting: string | null;
+  superset?: string | null;
+  note?: string | null;
+  records?: readonly { key: string; label: string }[];
+  rows: readonly DetailSetRow[];
+  lt: LogType;
+  /** None = nothing opens (a gym mate's workout). */
+  onOpen?: () => void;
+}
+
+/** One exercise with its sets: an own saved workout's, and a gym mate's (F153). */
+export function ExerciseSetsCard({ name, catalogKey, counting, superset, note, records = [], rows, lt, onOpen }: ExerciseSetsCardProps) {
+  return (
+    <Card style={{ gap: space.sm }}>
+      <Pressable
+        onPress={onOpen}
+        disabled={!onOpen}
+        accessibilityRole={onOpen ? 'button' : 'header'}
+        accessibilityLabel={onOpen ? `${name}. Open the exercise` : name}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, opacity: pressed ? 0.7 : 1 })}
+        testID="workout-detail-open-the-exercise"
+      >
+        <View style={{ width: 40, height: 40, borderRadius: 20, overflow: 'hidden', backgroundColor: color.surfaceRaised }}>
+          <ExerciseThumb catalogKey={catalogKey} name={name} size={40} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: onOpen ? color.accent : color.ink }}>{name}</Text>
+          {counting ? <Text style={label()}>{counting}</Text> : null}
+        </View>
+        {superset ? <Badge label={superset} tone="neutral" /> : null}
+      </Pressable>
+
+      {note ? <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>{note}</Text> : null}
+
+      {records.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {records.map((r) => (
+            <Badge key={r.key} label={r.label} tone="accent" />
+          ))}
+        </View>
+      ) : null}
+
+      <SetTable rows={rows} logType={lt} />
+    </Card>
+  );
+}
 
 export function WorkoutDetail({ data, onOpenExercise }: { data: SessionSummaryData; onOpenExercise: (exerciseId: string) => void }) {
   const units = useUnits();
@@ -44,14 +129,7 @@ export function WorkoutDetail({ data, onOpenExercise }: { data: SessionSummaryDa
   return (
     <View style={{ gap: space.lg }}>
       {/* Time · Total kg lifted · Sets · Records */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.sm }}>
-        {stats.map((st) => (
-          <View key={st.label} accessible accessibilityLabel={`${st.label}: ${st.value}`}>
-            <Text style={label()}>{st.label}</Text>
-            <Text style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>{st.value}</Text>
-          </View>
-        ))}
-      </View>
+      <WorkoutStats stats={stats} />
 
       {/* F680: a member did not know what the number was. */}
       {help ? (
@@ -91,50 +169,24 @@ export function WorkoutDetail({ data, onOpenExercise }: { data: SessionSummaryDa
           const firstMeta = g.sets.length > 0 ? setMeta[g.sets[0].id] : undefined;
           const ssg = firstMeta?.supersetGroup ?? null;
           const exNote = g.sets.map((s) => setMeta[s.id]?.note).find((n) => !!n && n.trim().length > 0) ?? null;
-          const counting =
-            lt === 'weight_reps' && weightIsEach(mode)
-              ? repsPerSide(mode)
-                ? `${wu} each · reps per side`
-                : `${wu} each`
-              : lt === 'weight_reps' && repsPerSide(mode)
-                ? 'reps per side'
-                : null;
           const exRecords = named.has(g.exercise.id) ? [] : (byExercise.get(g.exercise.id) ?? []);
           named.add(g.exercise.id);
           const held = recordSets(g.sets, setMeta, byExercise.get(g.exercise.id) ?? []);
           const rows = detailSetRows(g.sets, setMeta, kind, units, held);
           return (
             // LW-28: the same lift can be two cards (heavy, back-off) — the key keeps them apart.
-            <Card key={`${g.exercise.id}:${gi}`} style={{ gap: space.sm }}>
-              <Pressable
-                onPress={() => onOpenExercise(g.exercise.id)}
-                accessibilityRole="button"
-                accessibilityLabel={`${g.exercise.name}. Open the exercise`}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, opacity: pressed ? 0.7 : 1 })}
-                testID="workout-detail-open-the-exercise"
-              >
-                <View style={{ width: 40, height: 40, borderRadius: 20, overflow: 'hidden', backgroundColor: color.surfaceRaised }}>
-                  <ExerciseThumb catalogKey={kind?.catalogKey ?? null} name={g.exercise.name} size={40} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{g.exercise.name}</Text>
-                  {counting ? <Text style={label()}>{counting}</Text> : null}
-                </View>
-                {ssg != null ? <Badge label={`Superset ${supersetLabel(ssg)}`} tone="neutral" /> : null}
-              </Pressable>
-
-              {exNote ? <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>{exNote}</Text> : null}
-
-              {exRecords.length > 0 ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {exRecords.map((r) => (
-                    <Badge key={r.kind} label={`${RECORD_LABEL[r.kind]} · ${recordValueText(r, r.info)}`} tone="accent" />
-                  ))}
-                </View>
-              ) : null}
-
-              <SetTable rows={rows} logType={lt} />
-            </Card>
+            <ExerciseSetsCard
+              key={`${g.exercise.id}:${gi}`}
+              name={g.exercise.name}
+              catalogKey={kind?.catalogKey ?? null}
+              counting={countingText(lt, mode, wu)}
+              superset={ssg != null ? `Superset ${supersetLabel(ssg)}` : null}
+              note={exNote}
+              records={exRecords.map((r) => ({ key: r.kind, label: `${RECORD_LABEL[r.kind]} · ${recordValueText(r, r.info)}` }))}
+              rows={rows}
+              lt={lt}
+              onOpen={() => onOpenExercise(g.exercise.id)}
+            />
           );
         })}
       </View>

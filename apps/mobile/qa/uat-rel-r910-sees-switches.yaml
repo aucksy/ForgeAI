@@ -1,14 +1,13 @@
-# Part UAT, gym chain (after uatr934): R-910 G6 untested neighbours (7 Dec 2026). What my gym can see had three
-# switches no flow ever switched: "Show my name on my gym's leaderboard", "Let my gym mates see my workouts" and
-# (only while the gym has Busy machines on) "Share which machines I use". The runner switched the run's "QA UAT Gym"
-# Busy machines ON (uat_gym.py machines U on) and stopped the app, so the page asks the gym afresh.
-# The phone is Uma, a member of "QA UAT Gym".
-#  - HAPPY PATH: each switch is switched on and off by a tap, and the switch shows each new state.
-#  - The Busy-machines switch and its caption show because the gym has Busy machines on (picture rel-r910-n3).
-#  - NEGATIVE: the "needs your name" line shows only while gym mates is on and the name switch is off.
-# The flow first puts every switch off (whatever an earlier flow left), so the order below is the same each run, and
-# leaves them off (the app's starting values for these three). A switch's own state: checked: true on the Switch (the
-# row's title text is never "checked"), so ON = visible with checked: true, OFF = not visible with checked: true.
+# Part UAT, gym chain (after uatr934): R-910 G6 untested neighbours (7 Dec 2026), changed with F153 (gym feed, 3.3).
+# The two switches of the old leaderboard are gone from "What my gym can see". The switch of the Gym feed is walked in
+# lab-gym-feed.yaml (its state here depends on the gym's list); here it is only looked at when it is there.
+# The runner switched the run's "QA UAT Gym" Busy machines ON (uat_gym.py machines U on) and stopped the app, so the
+# page asks the gym afresh. The phone is Uma, a member of "QA UAT Gym".
+#  - HAPPY PATH: the paragraph says what gym mates see; the machine switch goes on and off by a tap, and shows each state.
+#  - The Busy-machines switch and its caption show because the gym has Busy machines on.
+#  - NEGATIVE: no switch and no line of the old leaderboard, from the top of the page to its end.
+# It leaves the machine switch off. A switch's own state: checked: true on the Switch (the row's title text is never
+# "checked"), so ON = visible with checked: true, OFF = not visible with checked: true.
 appId: com.mettleup.app
 ---
 - launchApp
@@ -20,126 +19,17 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^What my gym can see$"
     timeout: 30000
-# ------------------------------------------------------------ 0. every switch off to start
+# ------------------------------------------------------------ 1. the paragraph; nothing of the old leaderboard
+# removed-check: the 2 switches of the old leaderboard, with their lines, are gone from this page (R-1402, F153)
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Show my name on my gym's leaderboard$"
-- takeScreenshot: rel-r910-n0-as-found
-- runFlow:
-    when:
-      visible:
-        text: "^Show my name on my gym's leaderboard$"
-        checked: true
-    commands:
-      - tapOn:
-          text: "^Show my name on my gym's leaderboard$"
-          checked: true
-      - extendedWaitUntil:
-          notVisible:
-            text: "^Show my name on my gym's leaderboard$"
-            checked: true
-          timeout: 10000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Let my gym mates see my workouts$"
-- runFlow:
-    when:
-      visible:
-        text: "^Let my gym mates see my workouts$"
-        checked: true
-    commands:
-      - tapOn:
-          text: "^Let my gym mates see my workouts$"
-          checked: true
-      - extendedWaitUntil:
-          notVisible:
-            text: "^Let my gym mates see my workouts$"
-            checked: true
-          timeout: 10000
-# NEGATIVE: both off, no "needs your name" line.
-- assertNotVisible: "^Gym mates can open your workouts only while.*"
-- takeScreenshot: rel-r910-n1-both-off
-# ------------------------------------------------------------ 1. gym mates on, name off: the line
-# centred first: at his text size the row's title can sit off the top while its switch shows (run 47732640368)
-- scrollUntilVisible:
-    element: "^Let my gym mates see my workouts$"
-    centerElement: true
-    timeout: 40000
-- tapOn:
-    text: "^Let my gym mates see my workouts$"
-    index: 1  # the switch (index 0 is the row's title text)
-# in-view: the switch just tapped, on the row in view
-- extendedWaitUntil:
-    visible:
-      text: "^Let my gym mates see my workouts$"
-      checked: true
-    timeout: 10000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Gym mates can open your workouts only while 'Show my name on my gym's leaderboard' is on\\.$"
-- takeScreenshot: rel-r910-n2-mates-on-name-off
-# ------------------------------------------------------------ 2. name on: the line goes
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Show my name on my gym's leaderboard$"
-# centred first: at his text size the row's title can sit off the top while its switch shows (run 47732640368)
-# UP: this row is ABOVE where the page sits (sub-see just looked up to it, so it is at the top edge). A downward
-# centring scrolls it off the top and the switch tap then finds one match, not two (TF-070, run 48696872058).
-- scrollUntilVisible:
-    element: "^Show my name on my gym's leaderboard$"
-    direction: UP
-    centerElement: true
-    timeout: 40000
-- tapOn:
-    text: "^Show my name on my gym's leaderboard$"
-    index: 1  # the switch (index 0 is the row's title text)
-# in-view: the switch just tapped, on the row in view
-- extendedWaitUntil:
-    visible:
-      text: "^Show my name on my gym's leaderboard$"
-      checked: true
-    timeout: 10000
-- assertNotVisible: "^Gym mates can open your workouts only while.*"
-- takeScreenshot: rel-r910-n3-both-on
-# ------------------------------------------------------------ 3. name off again: the line is back; then mates off
-- tapOn:
-    text: "^Show my name on my gym's leaderboard$"
-    checked: true
-# in-view: the switch just tapped, on the row in view
-- extendedWaitUntil:
-    notVisible:
-      text: "^Show my name on my gym's leaderboard$"
-      checked: true
-    timeout: 10000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Gym mates can open your workouts only while 'Show my name on my gym's leaderboard' is on\\.$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Let my gym mates see my workouts$"
-# centred first: the switch can stop under the clock line at the top, and the tap then hits nothing (TF-302)
-- scrollUntilVisible:
-    element: "^Let my gym mates see my workouts$"
-    direction: UP
-    centerElement: true
-    timeout: 40000
-- tapOn:
-    text: "^Let my gym mates see my workouts$"
-    checked: true
-# in-view: the switch just tapped, on the row in view
-- extendedWaitUntil:
-    notVisible:
-      text: "^Let my gym mates see my workouts$"
-      checked: true
-    timeout: 10000
-- assertNotVisible: "^Gym mates can open your workouts only while.*"
-# ------------------------------------------------------------ 4. Busy machines: the switch, on and off
+      # removed-check: only the end of the paragraph changed; its exact words are pinned in test/words/r910Words.test.ts
+      FIND: "^Your gym's staff always see your name, .*Other members see your name and workouts only if you share with gym mates\\..*$"
+- assertNotVisible: "^Show my name on my gym's leaderboard$"
+- assertNotVisible: "^Let my gym mates see my workouts$"
+- takeScreenshot: rel-r910-n1-top
+# ------------------------------------------------------------ 2. Busy machines: the switch, on and off
 - runFlow:
     file: sub-see.yaml
     env:
@@ -148,6 +38,10 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Off: the app sends nothing about the machines you use\\.$"
+# NEGATIVE: the rows above the machine switch are in view or were passed: none is an old one
+- assertNotVisible: "^Show my name on my gym's leaderboard$"
+- assertNotVisible: "^Let my gym mates see my workouts$"
+- assertNotVisible: "^Gym mates can open your workouts only while.*"
 - runFlow:
     when:
       visible:
