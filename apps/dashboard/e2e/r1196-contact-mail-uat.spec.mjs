@@ -107,7 +107,7 @@ test.describe('R1196 HQ', () => {
     await page.goto(`${HQ}/#needs`);
     await see(page.getByRole('heading', { name: 'All clear' }));
     const alerts = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'Alerts', exact: true }) });
-    await expect(alerts).toContainText('For something new, that is at most one an hour, sooner when an owner cannot sign in, and none from 10 pm to 8 am.');
+    await expect(alerts).toContainText('For something new, that is at most one an hour, sooner when an owner cannot sign in or a report in the Gym feed must be answered, and none from 10 pm to 8 am.');
 
     // A robot and a sender that failed the check: the quiet line, and nothing rings.
     s.rows = [email(3, { kind: 'robot' }), email(4, { kind: 'doubt', proven: 'no' })];

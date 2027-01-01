@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { mock, test } from 'node:test';
 
-import { NEEDS_CALLS, NEEDS_KEY, needsMail, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
+import { feedUrgentLine, feedWaits, NEEDS_CALLS, NEEDS_KEY, needsMail, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
 import { RING_CALLS } from './alarmPhones.js';
 import { needsLines } from '../../apps/hq/public/logic.js';
 import { withPhone } from './alarmPhoneFixture.mjs';
@@ -34,7 +34,7 @@ const quietly = async (fn) => {
 function hq() {
   const sql = new DatabaseSync(':memory:');
   for (const f of readdirSync(DIR).filter((x) => x.endsWith('.sql')).sort()) sql.exec(readFileSync(new URL(f, DIR), 'utf8'));
-  const w = { sql, data: new Map(), writes: 0, mails: [], payments: 0, gyms: [], mailFails: false, kvRefuses: false, asked: [], waits: [] };
+  const w = { sql, data: new Map(), writes: 0, mails: [], payments: 0, feed: null, gyms: [], mailFails: false, kvRefuses: false, asked: [], waits: [] };
   const put = (k, v) => {
     if (w.kvRefuses) throw new Error('KV put failed');
     w.writes += 1;
@@ -57,7 +57,7 @@ function hq() {
   };
   w.fetchImpl = async (url) => {
     w.asked.push(String(url));
-    const answer = String(url).endsWith('/hq_gyms') ? w.gyms : w.payments;
+    const answer = String(url).endsWith('/hq_gyms') ? w.gyms : String(url).endsWith('/hq_feed_reports') ? w.feed : w.payments;
     if (answer instanceof Error) throw answer;
     return new Response(JSON.stringify(answer), { status: 200 });
   };
@@ -70,6 +70,8 @@ function hq() {
   w.answerAll = () => sql.exec("UPDATE feedback SET status = 'done'; UPDATE leads SET status = 'called'");
   w.gym = (at, more = {}) => w.gyms.push({ name: 'Iron Den', status: 'trial', createdAt: new Date(at).toISOString(), ...more });
   w.run = (now) => quietly(() => runNeedsMail(w.env, { fetchImpl: w.fetchImpl, now, wait: async (ms) => { w.waits.push(ms); } }));
+  // R-1402: reports whose 24 hours end at these times (ms), as hq_feed_reports(false) gives them.
+  w.reports = (...ends) => { w.feed = { open: ends.length, oldest: ends.length ? new Date(Math.min(...ends) - 24 * HOUR).toISOString() : null, reports: ends.map((t, id) => ({ id, name: 'Ravi K', gym: 'Iron Den', until: new Date(t).toISOString(), decidedAt: null })), many: [] }; };
   w.subjects = () => w.mails.map((m) => m.subject);
   w.entry = () => (w.data.has(NEEDS_KEY) ? JSON.parse(w.data.get(NEEDS_KEY)) : null);
   return w;
@@ -90,7 +92,7 @@ test('a gym asks for help: one email with the words of HQ, and no name, number o
     from: { email: 'alarm@mettleup.fit', name: 'MettleUp alarm' },
     to: 'simpleapps108@gmail.com',
     subject: 'MettleUp HQ: 1 help question waiting for your reply, 1 new lead to call',
-    text: 'This waits for you in HQ:\n- 1 help question waiting for your reply\n- 1 new lead to call\n\nOpen HQ: https://hq.mettleup.fit/#needs\n\nYou get this email only when something new comes in: at most one an hour, sooner when an owner cannot sign in, and none from 10 pm to 8 am.',
+    text: 'This waits for you in HQ:\n- 1 help question waiting for your reply\n- 1 new lead to call\n\nOpen HQ: https://hq.mettleup.fit/#needs\n\nYou get this email only when something new comes in: at most one an hour, sooner when an owner cannot sign in or a report in the Gym feed must be answered, and none from 10 pm to 8 am.',
   }]);
   await w.run(T0 + 10 * MIN);
   assert.equal(w.mails.length, 1, 'the same questions again: no second email');
@@ -398,4 +400,69 @@ test('R-1238: the phone rings beside the email, by the same rules: not again for
   await w.run(MORNING + 10 * MIN);
   assert.equal(rings.length, 2);
   assert.match(JSON.parse(w.data.get('alarm/mail-waits'))[0].subject, /1 new lead/);
+});
+
+// ------------------------------------------------------------------ R-1402: a report in the Gym feed has 24 hours
+const india = (day, hour, minute = 0) => Date.UTC(2026, 11, day, hour, minute) - 5.5 * HOUR;
+
+test('R-1402: a new report: one email without gym or name; then it says the hour when 5 hours are left, not at 7, and does not wait for the hour', async () => {
+  const w = hq();
+  const end = india(24, 19);
+  w.reports(end);
+  await w.run(end - 7 * HOUR);
+  assert.deepEqual(w.subjects(), ['MettleUp HQ: A report in the Gym feed']);
+  assert.match(w.mails[0].text, /- 1 report in the Gym feed, 7 hours left\n/);
+  w.ask();
+  await w.run(end - 6.2 * HOUR);
+  assert.equal(w.mails.length, 1, 'more than 6 hours: it was told already, and the question waits for the hour');
+  await w.run(end - 5 * HOUR);
+  assert.match(w.subjects()[1], /^MettleUp HQ: A report in the Gym feed must be answered by 19:00, 1 help question/);
+  w.reports(end, end + HOUR / 2);
+  await w.run(end - 5 * HOUR + 10 * MIN);
+  assert.equal(w.subjects()[2], 'MettleUp HQ: 2 reports in the Gym feed must be answered, the first by 19:00', 'sooner than the hour');
+  await w.run(end - 3 * HOUR);
+  assert.equal(w.mails.length, 3, 'told: no more email about it');
+  assert.ok(!/Ravi|Iron Den/.test(JSON.stringify(w.mails)));
+});
+
+test('R-1402: at 21:07 the email names a report that ends at 03:00 or at 13:00; at 23:07 none goes, and none comes again in the morning', async () => {
+  for (const [end, clock] of [[india(25, 3), '03:00'], [india(25, 13), '13:00']]) {
+    const w = hq();
+    w.reports(end);
+    await w.run(india(24, 17, 7) - HOUR);
+    await w.run(india(24, 20, 37));
+    assert.equal(w.mails.length, 1, 'before 21:00 only the first email');
+    await w.run(india(24, 21, 7));
+    assert.equal(w.subjects()[1], `MettleUp HQ: A report in the Gym feed must be answered by ${clock}`);
+    for (const t of [india(24, 23, 7), india(25, 0, 7), india(25, 7, 57), india(25, 8, 7), india(25, 9, 7)]) await w.run(t);
+    assert.equal(w.mails.length, 2);
+  }
+  const late = hq();
+  late.reports(india(25, 15));
+  await late.run(india(24, 21, 7));
+  assert.deepEqual(late.subjects(), ['MettleUp HQ: A report in the Gym feed'], 'after 14:00 there is time in the morning');
+  const night = hq();
+  night.reports(india(25, 3));
+  await night.run(india(24, 23, 7));
+  assert.equal(night.mails.length, 0, 'by night nothing');
+  await night.run(india(25, 8, 7));
+  assert.deepEqual(night.subjects(), ['MettleUp HQ: A report in the Gym feed must be answered now: the 24 hours are over']);
+});
+
+test('R-1402: answered reports wait for nobody; an odd answer or a server without 0239 is no line; 3 calls at most, this one without an actor', async () => {
+  const open = { id: 1, until: new Date(T0 + HOUR).toISOString(), decidedAt: null };
+  assert.deepEqual(feedWaits({ open: 1, oldest: 'x', reports: [open, { ...open, decidedAt: 'x' }, { ...open, until: 'odd' }, null] }, T0), { open: 1, oldest: 'x', urgent: 1, until: T0 + HOUR });
+  for (const odd of [null, 0, {}, { open: '1' }, []]) assert.equal(feedWaits(odd, T0), null);
+  assert.equal(feedUrgentLine({ urgent: 1, until: T0 }, T0).tone, 'bad');
+  const w = hq();
+  w.feed = new Error('PGRST202');
+  w.ask();
+  const sent = [];
+  const before = w.fetchImpl;
+  w.fetchImpl = async (url, init) => { sent.push([String(url).split('/').at(-1), JSON.parse(init.body)]); return before(url, init); };
+  await w.run(T0);
+  assert.deepEqual(w.subjects(), ['MettleUp HQ: 1 help question waiting for your reply'], 'the rest goes as before');
+  assert.equal(NEEDS_CALLS, 3);
+  assert.ok(sent.length <= NEEDS_CALLS);
+  assert.deepEqual(sent.find(([fn]) => fn === 'hq_feed_reports')[1], { p_all: false });
 });

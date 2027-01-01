@@ -102,6 +102,36 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // F673 and F683 (challenge-days-right), live with 0236 and 0237. If it goes out on a later day, this id becomes that day.
+    id: '2027-01-01',
+    lines: [
+      {
+        text: 'You can now give 0 to 365 free days in a challenge, for any goal that members can reach. A challenge can also start up to 21 days back, and the workouts since that day count.',
+        go: { label: 'Open Challenges', path: '/challenges' },
+      },
+      {
+        text: 'Is a number in your running challenge wrong? Tap “Replace this challenge”. The old one ends and the new one starts in one step.',
+      },
+      {
+        text: 'The list of winners is now final at 12 noon on the day after the last day, so workouts that arrive late still count. The owner then gets an alert and a line on Today.',
+      },
+      {
+        text: 'A member who joins again on a new phone keeps their count in a challenge. A member who comes only with a pass takes part, but gets no free days.',
+      },
+      {
+        text: '“Copy this list” copies names and results only, so you can post the winners in your members’ group. The phone numbers stay on the page for you.',
+      },
+      {
+        text: 'Before you give free days to a winner, the admin app asks you if that member got days by hand already.',
+      },
+      // R-1402 (gym-feed): the page opens with 0239. The app version with the feed comes later, and the line says so.
+      {
+        text: 'New page: Gym feed. Members can switch on a feed and see each other’s workouts. Open Gym feed to see what they post, answer reports and remove a post. The feed opens for members with the next app version.',
+        go: { label: 'Open Gym feed', path: '/feed' },
+      },
+    ],
+  },
+  {
     // R-1415 (F658, calm-today and stopped-coming-alert), live with 0230 on Aakash's yes to question 88. If it goes out on a
     // later day, this id becomes that day. Words: member-words.
     id: '2026-12-31',
