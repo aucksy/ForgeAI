@@ -562,11 +562,10 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
   {
-    // R-1402: true from 0239 and the panel deploy with the page on; the `unreleased` line goes in the commit of that live day.
+    // R-1402: true from 0239 and the panel deploy with the page on.
     id: 'gym-feed-owner',
     who: 'owner',
     title: 'The Gym feed: see and remove what members post',
-    unreleased: 'db 0239: the page Gym feed in the gym panel',
     text:
       'Members who share see each other’s workouts in the MettleUp app. Each member turns it on under Gym, then Feed. Only members of your gym can see it. ' +
       'Open "Gym feed" (on a phone, under More). To remove a workout, tap the three dots, then "Remove from the feed". You can put it back within 30 days. ' +
@@ -575,11 +574,10 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/GymFeed.tsx'],
   },
   {
-    // F673: true from 0236 and 0237 on; its `unreleased` line goes in the commit of the live day (openspec challenge-days-right).
+    // F673: true from 0236 and 0237 on.
     id: 'challenge-winners-and-free-days',
     who: 'owner',
     title: 'Check the winners of a challenge and give free days',
-    unreleased: 'db 0236: the winners are final at 12 noon, and the owner is told',
     text:
       'The list of winners is final at 12 noon on the day after the last day. The owner then gets an alert. Open Challenges. Under "Check the winners", tap "Give 7 free days" or "Skip" for each winner. ' +
       'If that member got days by hand before, the admin app asks you if these were the reward. ' +
@@ -826,7 +824,6 @@ export const ALL_HELP_ARTICLES = [
     id: 'how-a-gym-challenge-counts',
     who: 'member',
     title: 'How a gym challenge counts your workouts',
-    unreleased: 'db 0236: late workouts count until 12 noon, and a new phone keeps the count',
     text:
       'If your gym runs a challenge, you see it in the Gym tab, under "Ranking", with your count and the last day. ' +
       'Only workouts that reach your gym before 12 noon on the day after the last day count. So open the app with internet after your last workout. ' +
