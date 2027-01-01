@@ -7,15 +7,24 @@
     "F689",
     "openspec/changes/owner-stats-page"
   ],
-  "approved_by": "Owner, 1 Jan 2027 (chat 860e4894): \"Yes, make it and show me\" = pictures of the page on a try/ branch only. NOT a yes to the look, to the database step 0241 or to a deploy.",
+  "approved_by": "Owner, 01 Jan 2027 13:58 IST (chat 860e4894): \"Yes, the look is good, build it\" = the look and the build. NOT the database step 0241 and NOT the deploy.",
   "status": "active",
-  "waiting_for": "His yes to the look, then one yes for the database step 0241 and one for the website deploy.",
+  "waiting_for": "One yes for the database step 0241 and one for the website deploy.",
   "session_id": "860e4894-ac85-4624-b399-b758ecdd01bb",
   "dark": false,
   "file_boundary": [
     "deploy/panel/ownerStats.js",
     "apps/dashboard/e2e/owner-stats-page.spec.mjs",
-    "openspec/changes/owner-stats-page/"
+    "openspec/changes/owner-stats-page/",
+    "deploy/panel/ownerStats.test.mjs",
+    "deploy/panel/hosts.js",
+    "deploy/panel/hosts.test.mjs",
+    "deploy/panel/worker.js",
+    "supabase/migrations/0241_public_stats_page.sql",
+    "supabase/tests/0241_public_stats_page.sql",
+    "supabase/tests/security.sql",
+    "apps/mobile/test/cloud/publicStatsCatalog.test.ts",
+    "docs/system-map/features.json"
   ],
   "screens": [
     "Public stats page"
@@ -39,8 +48,8 @@
       "evidence": "openspec/changes/owner-stats-page/proposal.md: no public page or user name exists in the product today."
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Real cloud pictures, run 53112359784, shown to him; his yes to the look on 01 Jan 2027 13:58 IST."
     },
     "G2_goldfish": {
       "done": true,
