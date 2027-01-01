@@ -7,7 +7,7 @@ import { alertTapPath } from '@/lib/alertRoute';
 
 describe('a tapped notification opens its page (R-583)', () => {
   it('every page a notification names today', () => {
-    for (const r of ['/shop/message', '/settings/feedback', '/shop/orders', '/shop/diet', '/measures', '/shop/inbox', '/shop/ask', '/shop', '/workout']) {
+    for (const r of ['/shop/message', '/settings/feedback', '/shop/orders', '/shop/diet', '/measures', '/shop/inbox', '/shop/ask', '/shop/feed', '/shop', '/workout']) {
       expect(alertTapPath(r)).toBe(r);
     }
   });

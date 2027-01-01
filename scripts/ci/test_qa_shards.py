@@ -58,7 +58,7 @@ class Shards(unittest.TestCase):
         self.assertEqual(bare, with_uat)
         got = {p for r in bare.values() for p in r["extra"].split()}
         self.assertTrue(set(qa_shards.uat_parts()) <= got)
-        for p in ("uatc", "u701", "dnd", "longrest", "anim", "clip", "u917", "u878", "u862", "u862m"):
+        for p in ("uatc", "u701", "dnd", "longrest", "anim", "clip", "u917", "u878", "u862"):
             self.assertIn(p, got)
         # u701 leans on part D's body weights: only where part d runs.
         self.assertIn("u701", bare["1-history-routines"]["extra"].split())

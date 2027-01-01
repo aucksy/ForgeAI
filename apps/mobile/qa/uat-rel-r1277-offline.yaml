@@ -1,12 +1,12 @@
 # Part UAT, gym chain (after uatr910s): R-1277 (audit D-32, A-26). The runner stopped the app and put the phone in
-# airplane mode. The phone is Uma, a member of "QA UAT Gym"; flow uatr910s left the name, gym mates and machines switches
+# airplane mode. The phone is Uma, a member of "QA UAT Gym"; flow uatr910s left the machines switch
 # off, and the trainers switch is on (its starting value).
 #  - The row "What my gym can see" is in Settings, "Your gym", and opens the page.
 #  - HAPPY PATH, no internet: "Share my workouts with my trainers" is on the page and switches off with a tap.
-#  - It stays on the page after the tap, off (before R-1277 the page said only that the leaderboard is not on yet).
+#  - It stays on the page after the tap, off (before R-1277 the page did not have it).
 #  - R-1302: the page says that the gym's settings did not load, and what the app does with a change.
-#  - NEGATIVE: with no internet the page never says that the leaderboard is not switched on (nobody asked the gym).
-#  - The page opened again: the name switch is there, and the trainers switch is there, off, until the gym has heard it.
+#  - NEGATIVE: no switch of the old leaderboard (R-1402, F153).
+#  - The page opened again: the machines switch is there, and the trainers switch is there, off, until the gym has heard it.
 #  - The photo copy: on, then "Backup and restore" shows its card; off, and the next visit has no card.
 # The runner puts the internet back, and uat-rel-r1277-online.yaml switches the trainers on again.
 appId: com.mettleup.app
@@ -52,7 +52,7 @@ appId: com.mettleup.app
       text: "^Share my workouts with my trainers$"
       checked: true
     timeout: 10000
-- assertNotVisible: "^Your gym's leaderboard is not switched on yet\\.$"
+- assertNotVisible: "^Show my name on my gym's leaderboard$"
 - takeScreenshot: rel-r1277-01-offline-trainers-on
 # in-view: the switch itself was just brought to the middle and seen, on
 - tapOn:
@@ -81,8 +81,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Show my name on my gym's leaderboard$"
-# below: the trainers row stands lower on the page than the name row; its title in the middle brings its switch in view
+      FIND: "^Share which machines I use$"
+# below: the trainers row stands lower on the page than the machines row; its title in the middle brings its switch in view
 - runFlow:
     file: sub-find.yaml
     env:

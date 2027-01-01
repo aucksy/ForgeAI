@@ -116,6 +116,11 @@ function forgetBoardChoice(): void {
   usePhonePrefs.getState().setMateSharePending(false);
 }
 
+/** F153: the names, photos and posts of gym mates leave the phone with the gym. No page waits for it. */
+function forgetFeedQuietly(): void {
+  import('./feed/feedStore').then((m) => m.forgetFeed()).catch((e: unknown) => console.warn('[ForgeErr] leave: forgetting the feed', e));
+}
+
 /** `told`: she read it on the page already, so no words are kept and no pop-up says it again. */
 function lostKey(err: GymError, told = false): boolean {
   if (err.kind !== 'BAD_KEY') return false;
@@ -128,6 +133,7 @@ function lostKey(err: GymError, told = false): boolean {
   forgetGymHoursQuietly();
   forgetGymRemindersQuietly();
   forgetNearCheckInQuietly();
+  forgetFeedQuietly();
   // F475: the gym may have deleted her account too. In the background: no page waits for it.
   void lookForDeadAccount();
   return true;
@@ -612,6 +618,7 @@ export async function leaveGym(): Promise<void> {
   forgetGymDietsQuietly();
   forgetGymHoursQuietly();
   forgetNearCheckInQuietly();
+  forgetFeedQuietly();
   // R-917: no "verify your membership" step left for a gym the member left (a join to another gym since is kept).
   import('@/onboarding/gymFirstApi')
     .then((m) => {

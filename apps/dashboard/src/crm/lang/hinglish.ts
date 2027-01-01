@@ -759,8 +759,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   // ── Challenges: ready-made challenges (R-561 item 6, 15 Nov 2026). Words: owner checks at UAT. ────────
   'A challenge for {branch}’s members. Each branch has its own.': '{branch} ke members ke liye ek challenge. Har branch ka apna challenge hota hai.',
   'Ready-made challenges': 'Ready-made challenges',
-  'These challenges are ready to use. Turn one on, and members see it with their progress on the leaderboard in the MettleUp app. Only one challenge runs at a time, so members always have one clear goal.':
-    'Yeh challenges use ke liye taiyaar hain. Kisi ek ko on karo, aur members use MettleUp app ke leaderboard par apni progress ke saath dekhenge. Ek samay par ek hi challenge chalta hai, taaki members ke paas hamesha ek saaf goal rahe.',
+  'These challenges are ready to use. Turn one on, and members see it with their progress under My gym in the MettleUp app. Only one challenge runs at a time, so members always have one clear goal.':
+    'Yeh challenges use ke liye taiyaar hain. Kisi ek ko on karo, aur members ko woh MettleUp app mein My gym ke andar apni progress ke saath dikhega. Ek samay par ek hi challenge chalta hai, taaki members ka hamesha ek hi goal rahe.',
   'Only the owner can turn these challenges on or off.': 'Sirf owner in challenges ko on ya off kar sakte hain.',
   'You can also make your own challenge with your own name, goal and dates.': 'Aap apne naam, goal aur dates ke saath apna khud ka challenge bhi bana sakte hain.',
   'New challenge': 'Naya challenge',
@@ -770,8 +770,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   Change: 'Badlo',
   'Turn off': 'Off karo',
   'This challenge is off. Members do not see it.': 'Yeh challenge band hai. Members ise nahi dekhte.',
-  'This challenge is on. It runs until {end}, and members see their progress on the leaderboard in the MettleUp app.':
-    'Yeh challenge chalu hai. Yeh {end} tak chalega, aur members MettleUp app ke leaderboard par apni progress dekhte hain.',
+  'This challenge is on. It runs until {end}, and members see their progress under My gym in the MettleUp app.':
+    'Yeh challenge chalu hai. Yeh {end} tak chalega, aur members MettleUp app mein My gym ke andar apni progress dekhte hain.',
   'This challenge is on. It starts on {start} and runs until {end}.': 'Yeh challenge chalu hai. Yeh {start} ko shuru hoga aur {end} tak chalega.',
   'Only one challenge runs at a time, so this one would start on {day}, after “{other}” ends.':
     'Ek samay par ek hi challenge chalta hai, isliye yeh {day} ko shuru hoga, “{other}” khatam hone ke baad.',
@@ -782,7 +782,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Members check in at your gym on {goal} different days within {days} days.': 'Members {days} din ke andar {goal} alag-alag din aapke gym mein check in karte hain.',
   'Members check in at your gym once within {days} days.': 'Members {days} din ke andar ek baar aapke gym mein check in karte hain.',
   'Members lift {goal} kg in total within {days} days.': 'Members {days} din ke andar kul {goal} kg uthaate hain.',
-  'There is no reward, but members still see their progress on the leaderboard.': 'Koi reward nahi hai, par members leaderboard par apni progress phir bhi dekhte hain.',
+  'There is no reward, but members still see their progress in the app.': 'Koi reward nahi hai, par members app mein apni progress phir bhi dekhte hain.',
   'Members see this challenge as “{title}”. Change the goal, the days or the reward, and then turn it on.':
     'Members is challenge ko “{title}” naam se dekhte hain. Goal, din ya reward badlo, aur phir ise on karo.',
   'Members see this challenge as “{title}”. You can change it until the day it starts.':
@@ -1058,8 +1058,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Aapke visit register se gina gaya: har tarah ka check-in, par din mein ek hi visit. Member ke paas MettleUp app hona chahiye, usi number ke saath jo aapki Members list mein hai. Free din dene se pehle koi ajeeb number member se check karo.',
   'Members see the challenge on the Gym tab of the MettleUp app, with how far they have got. It can take up to 10 minutes to show up.':
     'Members MettleUp app ke Gym tab par challenge aur apni progress dekhte hain. Dikhne mein 10 minute tak lag sakte hain.',
-  'Members see the top 10 and their own place. Their name shows only if they switch it on in the app (first name and initial). Everyone else shows as “A member”.':
-    'Members top 10 aur apni jagah dekhte hain. Naam tabhi dikhta hai jab member app mein ise on kare (pehla naam aur initial). Baaki sab “A member” dikhte hain.',
+  'This list is for you and shows all members. In the app, only members who share their workouts see a ranking, and it shows only those who share. The ranking leaves out members you hide here. Members with an older app still see the old list.':
+    'Yeh list aapke liye hai aur sabhi members dikhati hai. App mein ranking sirf woh members dekhte hain jo apne workouts share karte hain, aur usmein sirf share karne wale dikhte hain. Jinhe aap yahan chhupate hain, woh usmein nahi dikhte. Purane app wale members ko abhi bhi purani list dikhti hai.',
   // ── Invite ─────────────────────────────────────────────────────────────
   'Send your gym’s link on WhatsApp, or put a QR poster at the front desk.': 'Apne gym ka link WhatsApp par bhejo, ya front desk par QR poster lagao.',
   'Back to Settings': 'Settings par wapas',

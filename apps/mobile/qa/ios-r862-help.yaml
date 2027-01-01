@@ -40,6 +40,8 @@ appId: com.mettleup.app
 # (CODE) and the member joins it first.
 - runFlow:
     file: ios-sub-join-gym.yaml
+    env:
+      CODE: "${CODE}"
 - openLink: "forgeai://settings/feedback"
 # TF-402: iOS can ask "Open in MettleUp?" many seconds after the link.
 - runFlow:
@@ -83,11 +85,6 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^What my gym can see$"
     timeout: 30000
-    optional: true
-- scrollUntilVisible:
-    element: ".*Never your bio.*"
-    direction: DOWN
-    timeout: 15000
     optional: true
 - takeScreenshot: ios-74-gym-sees-mates
 # Back on the tabs: an iPhone has no Back key, so the app is closed and opened again (the typed words go with it).
