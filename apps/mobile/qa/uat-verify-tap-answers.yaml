@@ -6,7 +6,7 @@
 #               test builds only); the button in view, then the tap. Pictures: 00 before; 01 at once, 02 at 0.5 s, 03 at
 #               1 s, 04 at 2 s, 05 at 4 s; 06 as the answer comes, 07 at 3 s after it (the browser); 08 at once after the
 #               return, 09 at 0.3 s, 10 at 1 s. Then F590: the message came from another number: 30 to 33
-#               (sub-verify-other-number.yaml). It asks the server, so it runs BEFORE the internet goes off (TF-683): after a
+#               (sub-verify-other-number.yaml), on the card that still waits, BEFORE the internet goes off (TF-683): after a
 #               break the app can wait on its dead connection (F686, TF-668).
 #  STEP=tap     the number again, a wait of 15 s, the second tap (20). Runner: airplane mode ON at once.
 #  STEP=offline 21 at once, 22 the offline card, 23 after the wait ended with no internet. Runner: airplane mode OFF.
@@ -135,44 +135,12 @@ appId: com.mettleup.app
       - evalScript: "${(function () { while (Date.now() < output.t0 + 1000) {} return 1; })()}"
       - takeScreenshot: rel-r1134-10-return-1-second
       # ------ F590: the message came from another number (moved here from STEP=other, TF-683)
-      # Back on the waiting card = "Start again": the join screen again (uat-1a-signup.yaml, step 5).
-      - pressKey: Back
-      # in-view: the join screen opens again at its top
-      - extendedWaitUntil:
-          visible:
-            id: "join-quiet"
-          timeout: 15000
-      - runFlow:
-          file: sub-see-id.yaml
-          env:
-            FIND: "join-quiet-phone"
-      - runFlow:
-          when:
-            notVisible: "^${P1A}$"
-          commands:
-            # in-view: the number box was brought into view by the look above
-            - tapOn:
-                id: "join-quiet-phone"
-            - eraseText: 15
-            - inputText: "${P1A}"
-            - hideKeyboard
-      # A real check of the live server; from now on this test build answers "another number" to it.
+      # As the iPhone's sister (ios-verify-tap-answers.yaml): the card still waits, and from now on this test build answers
+      # "another number" to its check. No second tap on the button: the live server takes one number only once a minute
+      # ("You asked a moment ago", TF-684).
+      # removed-check: the second way to this card (Back, the number, the button) is gone; its looks at the join screen stand in
+      # STEP=tap, and the card itself is still looked at strictly in sub-verify-other-number.yaml (TF-684).
       - openLink: "mettleup://qa-plan?slow=off&find=other"
-      - runFlow:
-          file: sub-see-id.yaml
-          env:
-            FIND: "join-quiet-go"
-      # in-view: the button was brought into view by the look above
-      - tapOn:
-          id: "join-quiet-go"
-      # in-view: the join screen leaves when the browser opens
-      - extendedWaitUntil:
-          notVisible:
-            id: "join-quiet"
-          timeout: 30000
-      - pressKey: Home
-      - launchApp:
-          stopApp: false
       - runFlow:
           file: sub-verify-other-number.yaml
           env:
