@@ -11,8 +11,8 @@
 import { expect, test } from '@playwright/test';
 
 /** The fixed "now" of every journey: Saturday 17 Oct 2026, 10:00 IST. */
-export const NOW = new Date('2026-10-17T10:00:00+05:30');
-export const TODAY = '2026-10-17';
+export const NOW = new Date('2027-01-02T10:00:00+05:30');
+export const TODAY = '2027-01-02';
 
 const DEMO_GYM = { gymId: 'g-qa', name: 'Iron Temple Fitness', joinCode: 'QA0001' };
 
@@ -126,7 +126,7 @@ export class FakeServer {
     this.version = 0;
     /** key `${k}:${id}` -> { k, id, d, x, ver } */
     this.records = new Map();
-    this.gym = { gymId: 'g-online', name: '', joinCode: 'QA0002', createdAt: NOW.toISOString() };
+    this.gym = { gymId: 'g-online', name: '', joinCode: 'IRON24', createdAt: NOW.toISOString() };
     /** The shop's gym (demo_start_gym: the demo, or a shop turned on), with its sample products. */
     this.shopGym = { ...DEMO_GYM };
     /** R-495: the gym's look (owner_set_brand, 0005), as owner_gym answers it; null = none. */
@@ -762,7 +762,7 @@ export class FakeServer {
         this.ownerOnly(args.p_key);
         return {
           ok: true, payTo: this.payTo, gymName: this.gym.name, gymCode: this.gym.joinCode,
-          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-01-17T04:30:00Z', halfPrice: this.halfPrice,
+          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-04-02T04:30:00Z', halfPrice: this.halfPrice,
           payments: this.mettlePayments.map((p) => ({ ...p })),
         };
       }

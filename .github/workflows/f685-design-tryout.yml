@@ -1,0 +1,43 @@
+name: Design pictures of the video button (F685)
+
+# Only on lab/f685-design, never landed: real pictures of the gym panel with a made-up gym.
+on:
+  push:
+    branches: ['lab/f685-design']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: f685-design
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Build
+        working-directory: apps/dashboard
+        run: npm run build
+      - name: Pictures
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test design-pics --retries=0 --workers=1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f685-design
+          path: apps/dashboard/e2e/.results/design
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
