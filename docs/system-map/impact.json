@@ -5,7 +5,7 @@
   "tier1": 7857,
   "entities_read": 97,
   "entities_written": 93,
-  "shared_files": 455
+  "shared_files": 456
 },
 "readers_of": {
   "E-ai-limits": ["J-F-hq-114-01","J-F-hq-114-02","J-F-hq-114-03","J-F-hq-114-04","J-F-hq-114-g-hq-admin-t11-twopanels","J-F-hq-114-g-hq-admin-t4-many","J-F-hq-114-g-hq-admin-t4-zero","J-F-hq-114-g-hq-admin-t5-midnight","J-F-hq-114-g-hq-admin-t5-month1","J-F-hq-114-g-hq-admin-t7-doubletap","J-F-hq-114-g-hq-admin-t7-offline","J-F-hq-114-g-hq-admin-t9-390","J-F-hq-114-g-hq-admin-t9-laptop","J-F-panel-1111-01","J-F-panel-1111-03","J-F-panel-1111-g-owner-t10-midway","J-F-panel-1111-g-owner-t10-olddata","J-F-panel-1111-g-owner-t11-twopanels","J-F-panel-1111-g-owner-t4-emoji","J-F-panel-1111-g-owner-t4-hinglish","J-F-panel-1111-g-owner-t4-long","J-F-panel-1111-g-owner-t4-many","J-F-panel-1111-g-owner-t4-one","J-F-panel-1111-g-owner-t4-partpaid","J-F-panel-1111-g-owner-t4-planedge","J-F-panel-1111-g-owner-t4-zero","J-F-panel-1111-g-owner-t4-zeroprice","J-F-panel-1111-g-owner-t5-endstoday","J-F-panel-1111-g-owner-t5-joinedtoday","J-F-panel-1111-g-owner-t5-midnight","J-F-panel-1111-g-owner-t5-zone","J-F-panel-1111-g-owner-t7-back","J-F-panel-1111-g-owner-t7-closed","J-F-panel-1111-g-owner-t7-doubletap","J-F-panel-1111-g-owner-t7-offline","J-F-panel-1111-g-owner-t7-twostaff","J-F-panel-1111-g-owner-t8-language","J-F-panel-1111-g-owner-t8-theme","J-F-panel-1111-g-owner-t9-360","J-F-panel-1111-g-owner-t9-bigfont","J-F-panel-1111-g-owner-t9-laptop","J-F-panel-222-01","J-F-panel-222-02","J-F-panel-222-03","J-F-panel-222-05","J-F-panel-222-g-owner-t4-hinglish","J-F-panel-222-g-owner-t4-long","J-F-panel-222-g-owner-t4-many","J-F-panel-222-g-owner-t5-midnight","J-F-panel-222-g-owner-t7-back","J-F-panel-222-g-owner-t7-offline","J-F-panel-222-g-owner-t8-language","J-F-panel-222-g-owner-t9-360","J-F-panel-519-01","J-F-panel-519-g-owner-t10-midway","J-F-panel-519-g-owner-t10-olddata","J-F-panel-519-g-owner-t11-apppanel","J-F-panel-519-g-owner-t11-twopanels","J-F-panel-519-g-owner-t4-emoji","J-F-panel-519-g-owner-t4-hinglish","J-F-panel-519-g-owner-t4-long","J-F-panel-519-g-owner-t4-many","J-F-panel-519-g-owner-t4-one","J-F-panel-519-g-owner-t4-partpaid","J-F-panel-519-g-owner-t4-planedge","J-F-panel-519-g-owner-t4-zero","J-F-panel-519-g-owner-t4-zeroprice","J-F-panel-519-g-owner-t5-endstoday","J-F-panel-519-g-owner-t5-joinedtoday","J-F-panel-519-g-owner-t5-midnight","J-F-panel-519-g-owner-t5-zone","J-F-panel-519-g-owner-t7-back","J-F-panel-519-g-owner-t7-closed","J-F-panel-519-g-owner-t7-doubletap","J-F-panel-519-g-owner-t7-offline","J-F-panel-519-g-owner-t7-twostaff","J-F-panel-519-g-owner-t8-language","J-F-panel-519-g-owner-t9-360","J-F-panel-519-g-owner-t9-390","J-F-panel-519-g-owner-t9-dark","J-F-panel-519-g-owner-t9-laptop","J-F-panel-519-g-owner-t9-light","J-F-panel-600-07","J-F-server-202-01","J-F-server-202-03","J-F-server-202-g-hq-admin-t10-olddata","J-F-server-202-g-hq-admin-t11-twopanels","J-F-server-202-g-hq-admin-t4-long","J-F-server-202-g-hq-admin-t4-many","J-F-server-202-g-hq-admin-t4-zero","J-F-server-202-g-hq-admin-t5-midnight","J-F-server-202-g-hq-admin-t5-month1","J-F-server-202-g-hq-admin-t7-offline","J-F-server-202-g-hq-admin-t9-360","J-F-server-202-g-hq-admin-t9-laptop","J-F-server-203-01","J-F-server-203-02","J-F-server-203-g-hq-admin-t10-olddata","J-F-server-203-g-hq-admin-t11-twopanels","J-F-server-203-g-hq-admin-t4-long","J-F-server-203-g-hq-admin-t4-zero","J-F-server-203-g-hq-admin-t5-midnight","J-F-server-203-g-hq-admin-t5-month1","J-F-server-203-g-hq-admin-t7-offline","J-F-server-203-g-hq-admin-t9-360","J-F-server-203-g-hq-admin-t9-laptop","J-F-server-224-02","J-F-web-123-01","J-F-web-123-02","J-F-web-123-03","J-F-web-123-04","J-F-web-123-05","J-F-web-123-06","J-F-web-123-07","J-F-web-123-08","J-F-web-123-g-owner-t11-twopanels","J-F-web-123-g-owner-t4-hinglish","J-F-web-123-g-owner-t4-long","J-F-web-123-g-owner-t4-many","J-F-web-123-g-owner-t5-midnight","J-F-web-123-g-owner-t7-doubletap","J-F-web-123-g-owner-t7-offline","J-F-web-123-g-owner-t9-360","J-F-web-123-g-owner-t9-laptop","J-F-web-123-g-staff-t9-360"],
@@ -147,7 +147,7 @@
   "apps/dashboard/src/crm/logic/csv.ts": ["F-panel-1111","F-panel-620"],
   "apps/dashboard/src/crm/logic/expenses.ts": ["F-panel-1128","F-panel-625"],
   "apps/dashboard/src/crm/logic/feedback.ts": ["F-panel-626","F-panel-help-per-person"],
-  "apps/dashboard/src/crm/logic/gymAlerts.ts": ["F-panel-3904","F-panel-604","F-panel-605"],
+  "apps/dashboard/src/crm/logic/gymAlerts.ts": ["F-panel-3904","F-panel-604","F-panel-605","F-server-challenge-winners-told"],
   "apps/dashboard/src/crm/logic/gymExport.ts": ["F-panel-528","F-panel-630"],
   "apps/dashboard/src/crm/logic/homeTiles.ts": ["F-panel-1107","F-panel-635"],
   "apps/dashboard/src/crm/logic/hqNews.ts": ["F-panel-1109","F-panel-636"],
@@ -191,7 +191,7 @@
   "apps/dashboard/src/crm/ui/ReceiptSend.tsx": ["F-panel-319","F-panel-709"],
   "apps/dashboard/src/crm/ui/RequestLander.tsx": ["F-panel-508","F-panel-711"],
   "apps/dashboard/src/crm/ui/SendQueueSheet.tsx": ["F-panel-1120","F-panel-520"],
-  "apps/dashboard/src/crm/ui/TodayNeeds.tsx": ["F-panel-1107","F-panel-325","F-panel-507"],
+  "apps/dashboard/src/crm/ui/TodayNeeds.tsx": ["F-panel-1107","F-panel-325","F-panel-507","F-server-challenge-winners-told"],
   "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx": ["F-panel-1120","F-panel-520"],
   "apps/dashboard/src/crm/ui/WhatsNew.tsx": ["F-panel-1109","F-panel-506","F-panel-help-per-person"],
   "apps/dashboard/src/crm/ui/forms/ChangeStartSheet.tsx": ["F-panel-1112","F-panel-400","F-panel-512"],
@@ -561,7 +561,8 @@
   "supabase/migrations/0182_request_done_by_hand.sql": ["F-panel-1112","F-panel-508","F-server-423"],
   "supabase/migrations/0193_known_devices.sql": ["F-panel-new-pin-card","F-panel-new-pin-wait"],
   "supabase/migrations/0228_plus_for_life.sql": ["F-hq-120","F-phone-1701"],
-  "supabase/migrations/0230_stopped_coming_alert.sql": ["F-panel-607","F-server-stopped-coming-alert"]
+  "supabase/migrations/0230_stopped_coming_alert.sql": ["F-panel-607","F-server-stopped-coming-alert"],
+  "supabase/migrations/0236_challenge_days_right.sql": ["F-server-405","F-server-406","F-server-challenge-winners-told"]
 },
 "shared_code": {
   "F-hq-100": ["apps/hq/public/app.js","apps/hq/public/index.html"],
@@ -1374,8 +1375,8 @@
   "F-server-401": ["supabase/migrations/0034_signin_pin.sql"],
   "F-server-402": ["supabase/migrations/0035_trainer_measurements_diet.sql","supabase/migrations/0062_plan_features.sql"],
   "F-server-403": ["supabase/migrations/0035_trainer_measurements_diet.sql","supabase/migrations/0062_plan_features.sql"],
-  "F-server-405": ["supabase/migrations/0037_leaderboard.sql"],
-  "F-server-406": ["supabase/migrations/0037_leaderboard.sql","supabase/migrations/0048_security_fixes.sql","supabase/migrations/0062_plan_features.sql"],
+  "F-server-405": ["supabase/migrations/0037_leaderboard.sql","supabase/migrations/0236_challenge_days_right.sql"],
+  "F-server-406": ["supabase/migrations/0037_leaderboard.sql","supabase/migrations/0048_security_fixes.sql","supabase/migrations/0062_plan_features.sql","supabase/migrations/0236_challenge_days_right.sql"],
   "F-server-407": ["supabase/migrations/0053_ask_trainer_and_progress.sql"],
   "F-server-416": ["supabase/migrations/0048_security_fixes.sql"],
   "F-server-418": ["supabase/migrations/0053_ask_trainer_and_progress.sql"],
@@ -1417,6 +1418,7 @@
   "F-server-alarm-app-phone": ["deploy/hq/alarmPhones.js","deploy/hq/push.js","deploy/hq/api.js","apps/hq/public/app.js"],
   "F-server-alarm-phones": ["deploy/hq/alarmPhones.js","deploy/hq/api.js","apps/hq/public/app.js","apps/hq/public/sw.js"],
   "F-server-apple-popups": ["deploy/hq/push.js"],
+  "F-server-challenge-winners-told": ["supabase/migrations/0236_challenge_days_right.sql","apps/dashboard/src/crm/ui/TodayNeeds.tsx","apps/dashboard/src/crm/logic/gymAlerts.ts"],
   "F-server-contact-mail": ["apps/hq/public/app.js"],
   "F-server-fee-due-alert": ["deploy/hq/payFeed.js"],
   "F-server-needs-email": ["deploy/hq/alarmMail.js","deploy/hq/worker.js"],
