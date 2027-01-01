@@ -3,7 +3,9 @@
 A fresh helper proved each scenario on 1 January 2027, on the build 45b51ca98 and the pictures of cloud run 53160533904. Line numbers are those of that build. The helper's finds and their answers stand in review.md.
 "Round 4" = quick cloud check 53165901600 on 9ab7e3c45, green: 13 browser tests of this change, all unit tests of the panel, its server and HQ. It proves the repairs and the two new scenarios. The pictures at 1280 px and those of the AI Assistant were read from round 3 (the screen code is the same). All links in the browser tests are made up.
 
-31 scenarios: 30 PASS, 0 FAIL, 1 OPEN (it waits for the whole round).
+31 scenarios: 31 PASS, 0 FAIL. The live reads after the deploy (task 3.7) are still open.
+
+"Whole round" = CI 53170753976 on 0716105f1, 1 January 2027, green: 1,388 browser tests passed and 1 was skipped; also the unit tests of the panel, the servers, the database and the member app. The phone rounds of the same commit are green too: Android 53170855544, owner phone 53170858195, iPhone 53170860594, 53170872590 and 53170874949.
 
 Short names: UAT = apps/dashboard/e2e/page-videos-uat.spec.mjs; UNIT = apps/dashboard/test/crm/pageVideos.test.ts; PV = deploy/panel/panelVideos.test.mjs; HOSTS = deploy/panel/hosts.test.mjs. Pictures are in uat2/.
 
@@ -56,11 +58,11 @@ Short names: UAT = apps/dashboard/e2e/page-videos-uat.spec.mjs; UNIT = apps/dash
 ## The neighbours
 | Scenario | Result | Proof |
 | --- | --- | --- |
-| A page title with its buttons | PASS | Code: with no video and no dot, kit.tsx draws the same title as before. The old browser tests wait for the whole round |
-| The dot of a new feature | PASS | UAT:384-387; dot.png. newdots-uat waits for the whole round |
-| The two member videos | PASS | HOSTS test "/api/videos" ok 339 in the run; helpVideos.js is not changed. help-videos-uat waits for the whole round |
+| A page title with its buttons | PASS | Code: with no video and no dot, kit.tsx draws the same title as before. The old browser tests are green in the whole round |
+| The dot of a new feature | PASS | UAT:384-387; dot.png. newdots-uat: 6 tests green in the whole round |
+| The two member videos | PASS | HOSTS test "/api/videos" ok 339 in the run; helpVideos.js is not changed. help-videos-uat: 9 tests green in the whole round |
 | A quiet panel | PASS | UAT:300; no repeating timer in pageVideos.ts; requestBudget.test.ts passed in this run (6 tests) |
-| Asking for help | **OPEN** | Only feedback.spec proves the sending, and it waits for the whole round. The change in Feedback.tsx only adds the new card |
+| Asking for help | PASS | feedback.spec (written, sent, thanked; offline keeps the message) is green in the whole round. The change in Feedback.tsx only adds the new card |
 
 ## Live reads (task 3.7)
 Open. After his yes and the deploy.
