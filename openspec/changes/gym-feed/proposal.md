@@ -293,11 +293,11 @@ not use the panel; a trainer's mark on a post; Hindi for the member app; the wat
 
 ## Gate
 Lane: Full
-Chat: f53e6344-7efc-43bd-8093-a9f1de8f4dfd (chat "Mobile Apps"; MAIN gave it this change on 31 Dec 2026: the plan and the pictures; before it a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217, main MettleUp chat, 28 Dec 2026)
+Chat: f53e6344-7efc-43bd-8093-a9f1de8f4dfd (chat "Mobile Apps"; MAIN gave it this change on 31 Dec 2026: the plan and the pictures; before it a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217, main MettleUp chat, 28 Dec 2026); 3fd4e820-11e5-4fcb-9b52-4de593ef6f6c, chat "Websites", tasks 1.13 to 1.20 only, by MAIN's order of 31 Dec 2026 20:48
 Source: new work
 Critic review: done 28 Dec 2026, 29 points, all answered in review.md; second review of the changed plan: done 31 Dec 2026, 16 points, all answered in review.md
 Preview: yes: it changes what a member sees and does in the app
 Yes to the plan: "Yes, all picks" (28 Dec 2026 11:05), to: build it as the one page says; every gym gets it; pay for the database at about 1,000 active members or 400 MB; only the day, new posts at 10:00, 15:00 and 22:00
 Pictures only: "I want to see exactly how it will look in the app" (28 Dec 2026 17:14:54, typed in chat d9120985-f3e5-4682-b7d8-0f0617e270ad): the code stays on a lab/ or try/ branch until his yes to the look; then an owner-yes line stands here with his words
-Design board: open (real cloud pictures of the built screens: Feed off, Feed on with the ranking row, the ranking page with equal numbers, "My gym" with the challenge, the three tabs, the tabs with the page moved to its end, profile, report, closed page, panel page, HQ report)
-Look: WAITS for his yes. The first pictures got his changes on 28 Dec 2026, 17:14 (L13); new pictures of task 2.5 go to him, and nothing after task 2.5 is built before his yes stands here (31 Dec 2026: the pictures of 28 Dec are out of date, because the ranking stays; question 66 waits for new pictures)
+Design board: real cloud pictures of the built screens, 31 Dec 2026 (task 2.5: Feed off and on, the ranking row and page, "My gym" with the challenge, the three tabs, profile, workout, settings, finished workout, closed page)
+Owner yes: "And yes, all three, yes, the features that I've already said yes to, yes again. You've like made me crazy with the yeses." (31 Dec 2026 15:07 IST, MAIN chat, his answer to question 110: build the Gym feed like the pictures of 31 Dec). Not a yes to the live steps of the database: those are asked once, for one live evening.

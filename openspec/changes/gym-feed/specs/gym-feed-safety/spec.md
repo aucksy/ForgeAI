@@ -20,8 +20,13 @@ The server SHALL filter each text that a member typed before a gym mate can read
 - **THEN** it is not caught
 
 #### Scenario: terms before the first post
-- **WHEN** a member turns the feed on
-- **THEN** the page links to the terms, which forbid abusive, sexual, false and unlawful content, and the yes is saved
+- **WHEN** a member sees the switch "Share my workouts with gym mates" while it is off, in Feed, at the ranking or in Settings
+- **THEN** the line under it says "By turning this on, you agree to our Terms and Privacy notice.", and each of the two opens
+- **AND** the terms forbid abusive, sexual, false and unlawful content, and the server keeps the yes with the version of the papers
+
+#### Scenario: nobody else is asked
+- **WHEN** a member who agreed to the terms of 28 December 2026 opens the new version and does not turn sharing on
+- **THEN** no page asks for a new yes; What's new has one line about Feed, and the papers have the new date
 
 ### Requirement: A member can report a post or a person
 A member who shares SHALL be able to report a post or a person, and SHALL never be named to the reported person.
