@@ -89,7 +89,7 @@ async function main() {
     console.error('Owner rule (R-319): the help library must grow with the app. Every new screen gets a help article, or a reason why not.');
     process.exit(1);
   }
-  const covered = HELP_ARTICLES.reduce((n, a) => n + (a.screens || []).length, 0);
+  const covered = HELP_ARTICLES.reduce((n, a) => n + (a.screens || []).filter((p) => onDisk.includes(p)).length, 0);
   console.log(`Help library check passed: ${onDisk.length} screens, ${covered} explained by ${HELP_ARTICLES.length} articles, ${onDisk.length - covered} with a reason for no help.`);
 }
 
