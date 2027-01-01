@@ -7,7 +7,10 @@
 # they are open. Ends with the sign-in and the stand-in cleared (lost=0).
 appId: com.mettleup.app
 ---
-- launchApp
+# TF-669 (run 53052485552): Apple's test tool died in the middle of the set-up. "stopApp: false" further down told the second
+# try to keep the app, so it stood on "Kilograms or pounds?" and never showed the first page. Each try starts new now.
+- launchApp:
+    clearState: true
 # TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
 - runFlow:
     file: ios-sub-close-old-prompt.yaml
