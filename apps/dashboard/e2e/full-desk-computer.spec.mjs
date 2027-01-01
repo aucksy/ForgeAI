@@ -239,7 +239,7 @@ test('a real small disk with no space left: the desk never loses the payment and
       await expect.poll(async () => (await refused.isVisible()) || !(await collect.isVisible()), { timeout: 20_000 }).toBe(true);
       const said = await refused.isVisible();
       const words = said ? (await refused.innerText()).slice(0, 200) : '';
-      const { bavail: left } = statfsSync(disk);
+      const { bavail: left, bsize } = statfsSync(disk);
       const now = await kept(page).catch((e) => ({ unreadable: String(e).slice(0, 120) }));
       console.log(`[full] small disk: ${said ? `refused "${words}"` : 'kept'} after ${Date.now() - from} ms, ${left * bsize} bytes left, ${JSON.stringify(now)} ${JSON.stringify(log)}`);
       if (said) expect(words).toContain('Nothing was saved');
