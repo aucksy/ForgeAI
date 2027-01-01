@@ -78,6 +78,8 @@ function watchWorld(status) {
     if (url.includes('/rest/v1/')) return new Response('[]', { status: 200 });
     // F566: a backup without a fresh copy is an outage of its own.
     if (url === 'https://hq.mettleup.fit/backup/status') return json(200, { setUp: true, fresh: true });
+    // F689: the owner's stats page without a total is an outage of its own.
+    if (url === 'https://mettleup.fit/@aucksy.json') return json(200, { kg: 1000 });
     return new Response('<html><div id="root"></div></html>', { status: 200 });
   };
   return { fetchImpl, state };

@@ -146,8 +146,8 @@
       "evidence": "openspec/changes/owner-stats-page/verify.md: 24 scenarios PASS, 3 NOT PROVEN with the reason (the live page, which comes with the deploy; a test that runs the app's count and the server's count on the same sets: the live total is equal to the known 2,691,645 kg; two visitors at the first count). Cloud run 53123587932 on 065311246: all jobs green, 0241 24 checks, security 15 checks; landed as 374632672. Database step 0241 is live and was read as a visitor: state ok, 535 workouts."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live on 1 Jan 2027, 20:48 IST, on the owner's yes typed at 16:26: panel version 690d3336 from commit 8aa7f78a9 (gate PASS inside the deploy; way back e1849ddd). Read after it: mettleup.fit/@aucksy 200 with 535 workouts and 2,691,645 kg, /aucksy 301 to it, /@aucksy.json 200, /@someone 404, home, privacy, /j/3A9DE2, gyms and app the same as before. Live page looked at on 360x800 and on a computer: no layout fault."
     }
   }
 }

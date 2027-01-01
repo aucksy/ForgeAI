@@ -29,6 +29,8 @@ const WHATSAPP_URL = 'https://app.mettleup.fit/api/whatsapp/status';
 export const NOTICE_LABEL = 'hq-notice';
 const ROOM_URL = 'https://hq.mettleup.fit/room/status';
 
+// A new check here: two made-up internets must answer its address too, or their tests ring this alarm (TF-679):
+// world() in scripts/watch/watch.test.mjs and watchWorld() in deploy/hq/readLogAlert.test.mjs. Run both before a push.
 export const CHECKS = [
   { name: 'Website (mettleup.fit)', url: 'https://mettleup.fit/', ok: (s, t) => s === 200 && /<html/i.test(t) },
   { name: 'Admin app (app.mettleup.fit)', url: 'https://app.mettleup.fit/', ok: (s, t) => s === 200 && t.includes('id="root"') },
@@ -78,7 +80,26 @@ export const CHECKS = [
     ok: (s, t) => whatsappRepliesOk(s, t),
     why: () => 'the key for WhatsApp ended or was removed: members can still verify, but MettleUp cannot answer them in WhatsApp. Tell Claude: whatsapp alarm, token',
   },
+  {
+    // F689 (deploy/panel/ownerStats.js): the owner's public stats page; his portfolio links to it. Switched off on purpose
+    // (its one row taken out of public_stats_pages, 0241): take this check out too.
+    name: 'Owner stats page (mettleup.fit/@aucksy.json)',
+    url: 'https://mettleup.fit/@aucksy.json',
+    members: false,
+    ok: (s, t) => ownerStatsOk(s, t),
+    why: (s) => (s === 200 ? 'it opens, but it does not show the total kilos' : `answered ${s}`),
+  },
 ];
+
+/** The owner's stats page: fine only with a total above 0 kg. PURE. */
+export function ownerStatsOk(status, text) {
+  try {
+    const kg = JSON.parse(text)?.kg;
+    return status === 200 && typeof kg === 'number' && kg > 0;
+  } catch {
+    return false;
+  }
+}
 
 /** The panel's WhatsApp answer as JSON when it is switched on, else null (off, or not deployed yet). PURE. */
 function whatsappBody(status, text) {
