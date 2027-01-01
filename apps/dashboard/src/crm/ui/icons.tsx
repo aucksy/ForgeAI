@@ -6,9 +6,17 @@
  * tick was a hairline next to a solid Money block.
  */
 
-export type IconName = 'today' | 'members' | 'shop' | 'visits' | 'money' | 'plans' | 'settings' | 'more' | 'workouts' | 'messages' | 'branches' | 'brand' | 'clock' | 'trophy' | 'growth' | 'diet' | 'enquiries' | 'key' | 'invite' | 'news' | 'feedback' | 'bell' | 'trainer' | 'sparkle' | 'setup' | 'globe' | 'whatsapp' | 'play';
+export type IconName = 'today' | 'members' | 'shop' | 'visits' | 'money' | 'plans' | 'settings' | 'more' | 'workouts' | 'messages' | 'branches' | 'brand' | 'clock' | 'trophy' | 'growth' | 'diet' | 'enquiries' | 'key' | 'invite' | 'news' | 'feedback' | 'bell' | 'trainer' | 'sparkle' | 'setup' | 'globe' | 'whatsapp' | 'play' | 'feed';
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  // R-1402, Gym feed: a post, with the person on top and the words below.
+  feed: (
+    <>
+      <rect x="4" y="3.5" width="16" height="17" rx="3" />
+      <circle cx="9" cy="8.5" r="1.8" />
+      <path d="M13 8.5h3.5M7.5 13h9M7.5 16.5h6" />
+    </>
+  ),
   // R-1212: "Watch on YouTube": a play sign.
   play: (
     <>

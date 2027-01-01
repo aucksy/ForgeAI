@@ -1339,6 +1339,16 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1402 (openspec gym-feed, live step 3): moves to ADMIN_NEWS at the panel deploy with the page "Gym feed". 0239 is live by then.
+    id: 'pending-gym-feed-page',
+    lines: [
+      {
+        text: 'New page: Gym feed. Members can switch on a feed and see each other’s workouts. Open Gym feed to see what they post, answer reports and remove a post. The feed opens for members with the next app version.',
+        go: { label: 'Open Gym feed', path: '/feed' },
+      },
+    ],
+  },
+  {
     // R-1424 (F664), R-1208 (F221): moves to ADMIN_NEWS at the first panel deploy after the owner taps "Start the offer" in HQ
     // (app 0.89.0 is on Google Play for everyone). Until then the setup step it opens is not there (ui/spotStepStore.ts). No
     // `feature` dot: "Set up your gym" is not in the menu.
