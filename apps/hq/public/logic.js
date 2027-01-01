@@ -203,6 +203,8 @@ const ERRORS = {
   GEMINI_FAILED: 'Gemini could not rewrite this one. Your text is unchanged. Try again.',
   DRAFT_EMPTY: 'Type your reply first, then tap Rewrite.',
   AI_NOT_READY: 'AI credits need the database update 0071 (waiting for your yes).',
+  FEED_NOT_READY: 'The Gym feed needs the database update 0239 (waiting for your yes).',
+  REPORT_GONE: 'This report is not there any more. The list is up to date now.',
   PAGE_NOT_READY: 'The web page switch for one gym needs the database update 0090 (waiting for your yes).',
   NOT_ENOUGH: 'The gym does not have that many credits to take back.',
   SIGN_OUT_FAILED: 'You are not signed out: HQ could not save it. Try again in a minute.',
@@ -253,6 +255,8 @@ const ACTIONS = {
   view_feedback: 'Looked at feedback',
   view_leads: 'Looked at leads',
   view_delete_requests: 'Looked at delete requests',
+  view_feed_reports: 'Looked at reports in the Gym feed',
+  feed_report: 'Answered a report in the Gym feed',
   view_access_log: 'Looked at a gym’s sign-in history',
   approve_gym: 'Approved a gym',
   suspend_gym: 'Paused a gym',
@@ -918,6 +922,8 @@ export function needsLines(d, now = Date.now()) {
   const lines = [
     // R-1194: first, and red: this gym cannot work until somebody calls.
     ['calls', d && d.callsWaiting, (n) => `Call ${n === 1 ? '1 person' : `${n} people`} who cannot sign in`, '#feedback/call-me', 'bad'],
+    // R-1402: 24 hours to answer, so it stands high, and red when they are over.
+    ['feed-reports', d && d.feedReports && d.feedReports.open, (n) => `${count(n, 'report')} in the Gym feed${feedOldestWords(d.feedReports, now)}`, '#feedreports', d && feedOver(d.feedReports, now) ? 'bad' : undefined, (n) => (n === 1 ? 'A report in the Gym feed' : `${n} reports in the Gym feed`)],
     // R-1196: emails to contact@, saved by deploy/mail.
     ['mails', d && d.mailsWaiting, (n) => `Answer ${count(n, 'email')} to contact@mettleup.fit`, '#feedback/mail', undefined, (n) => `${count(n, 'email')} to answer`],
     ['mail-full', d && d.mailFull, () => 'HQ can take no more emails now. New ones may be only in Gmail. Delete some to make room.', '#feedback/mail', 'bad', () => 'HQ has no room for more emails'],
@@ -933,6 +939,70 @@ export function needsLines(d, now = Date.now()) {
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
   return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...aiLines(d && d.ai), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup)];
+}
+
+// ------------------------------------------------------------------ Reports in the Gym feed (R-1402, 0239)
+const FEED_ANSWER_MS = 24 * 60 * 60 * 1000;
+
+/** "3 hours left", "less than 1 hour left", "the 24 hours are over"; '' when the day is not known. PURE. */
+export function timeLeft(until, now = Date.now()) {
+  const left = Date.parse(until) - now;
+  if (!Number.isFinite(left)) return '';
+  if (left <= 0) return 'the 24 hours are over';
+  const hours = Math.floor(left / (60 * 60 * 1000));
+  return hours < 1 ? 'less than 1 hour left' : `${count(hours, 'hour')} left`;
+}
+const feedEnd = (f) => (Number.isFinite(Date.parse(f?.oldest)) ? new Date(Date.parse(f.oldest) + FEED_ANSWER_MS).toISOString() : '');
+const feedOver = (f, now) => Number(f?.open) > 0 && Date.parse(feedEnd(f)) <= now;
+function feedOldestWords(f, now) {
+  const left = timeLeft(feedEnd(f), now);
+  return left ? `, ${left}` : '';
+}
+
+const FEED_REASON = { rude: 'Rude or sexual', photo: 'The photo is not okay', pretend: 'Pretends to be someone else', other: 'Something else' };
+const clean = (v) => (typeof v === 'string' ? v.trim() : '');
+
+/**
+ * One report of /api/feed-reports in words: { title, reason, lines (what was reported), from, blocked, note, left, over, answered }.
+ * Only what the member wrote is in it: no number, no weight. PURE.
+ */
+export function feedReportWords(r, now = Date.now()) {
+  const copy = r.copy && typeof r.copy === 'object' ? r.copy : {};
+  const own = (Array.isArray(copy.ex) ? copy.ex : []).map(clean).filter(Boolean);
+  const person = r.kind === 'person';
+  const line = clean(copy.line);
+  const left = timeLeft(r.until, now);
+  const blocked = Number(r.blockedBy) || 0;
+  return {
+    title: `${person ? 'Profile' : 'Workout'} of ${clean(r.name) || 'A member'}`,
+    reason: FEED_REASON[r.reason] || FEED_REASON.other,
+    lines: person
+      ? [`Name: “${clean(r.name) || 'A member'}”`, ...(line ? [`Line: “${line}”`] : [])]
+      : [`Workout name: “${clean(copy.workout) || 'Workout'}”`, ...(own.length ? [`Exercise names that the member wrote: ${own.join(', ')}`] : [])],
+    from: `Reported by ${clean(r.reporter) || 'a member'} on ${when(r.at)}`,
+    blocked: blocked ? `Blocked by ${blocked === 1 ? '1 person' : `${blocked} people`}` : '',
+    note: r.onlyHq ? 'This person works at the gym. The gym does not see this report: only you can answer it.' : '',
+    left: left ? left[0].toUpperCase() + left.slice(1) : '',
+    over: Number.isFinite(Date.parse(r.until)) && Date.parse(r.until) <= now,
+    answered: r.decidedAt
+      ? `${r.decision === 'removed' ? 'Removed' : 'Kept'} by ${r.decidedBy === 'hq' ? 'MettleUp' : `the gym${clean(r.decidedName) ? ` (${clean(r.decidedName)})` : ''}`} on ${when(r.decidedAt)}`
+      : '',
+  };
+}
+
+/** What HQ asks before an answer, and '' when the answer takes nothing away. PURE. */
+export function feedSure(r, remove, stop) {
+  const person = r.kind === 'person';
+  const first = !remove ? '' : person
+    ? 'Delete the photo and the line of this profile? They cannot come back. The member can add new ones.'
+    : 'Remove this workout from the feed? Gym mates do not see it any more, and the gym cannot put it back.';
+  const second = !stop ? '' : 'The member is stopped in the Gym feed and can share nothing until the gym or MettleUp allows it again.';
+  return [first, second].filter(Boolean).join('\n\n');
+}
+
+/** The picture of /api/feed-photo as an image address: a small JPEG in base64, or null. PURE. */
+export function feedPhotoSrc(v) {
+  return typeof v === 'string' && /^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(v) ? `data:image/jpeg;base64,${v}` : null;
 }
 
 /** R-1245: an alert that the push company took longer ago than this says nothing about this browser any more. */
@@ -1341,7 +1411,7 @@ export function roomSystemLines(record) {
  */
 export function needsTotal(d, now = Date.now()) {
   if (!d) return 0;
-  return [d.callsWaiting, d.mailsWaiting, d.mailFull, d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
+  return [d.callsWaiting, d.mailsWaiting, d.mailFull, d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, d.feedReports && d.feedReports.open, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
     [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, aiLines(d.ai).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length, cleanupLines(d.cleanup).length, outageLines(d.outage).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
@@ -1358,6 +1428,7 @@ export function needsRose(before, now) {
   // R-1187: each storage level has its own key, so 60% to 80% rings; 80% down to 60% is no new line.
   const same = (key, k) => k === key || (/^room-(store|files)-60$/.test(key) && k === key.replace('60', '80'));
   const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'ai', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down', 'cleanup', 'outage'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
+    : key === 'feed-reports' ? Number(before.feedReports?.open) || 0
     : Number(before[{ calls: 'callsWaiting', mails: 'mailsWaiting', 'mail-full': 'mailFull', help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.key !== 'mail-quiet' && l.n > was(l.key));
 }

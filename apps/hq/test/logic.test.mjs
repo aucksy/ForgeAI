@@ -31,6 +31,10 @@ import {
   outcomeWords,
   paymentWords,
   errorWords,
+  feedPhotoSrc,
+  feedReportWords,
+  feedSure,
+  timeLeft,
   flags,
   gymByCode,
   needsLook,
@@ -905,4 +909,51 @@ test('R-1409: the card says both phone types, the paused gifts and the limit', (
   assert.deepEqual([w.limit.least, w.limit.now], [200, 400]);
   assert.equal(words(pool('android', 250, 100), pool('iphone', 3, 0)).limit.least, 250);
   assert.equal(actionWords('plus_life_limit'), 'Changed the limit of the offer “Plus for life”');
+});
+
+// ------------------------------------------------------------------ R-1402: reports in the Gym feed
+const hoursAgo = (n) => new Date(NOW - n * 36e5).toISOString();
+
+test('R-1402 Needs you: 0, 1 and 2 open reports with the time of the oldest; over = red; null = no line; the other lines stay', () => {
+  const line = (feedReports) => needsLines({ leadsNew: 1, feedReports }, NOW).map((l) => [l.key, l.words, l.href, l.tone]);
+  const lead = ['leads', '1 new lead to call', '#leads', undefined];
+  assert.deepEqual(line(null), [lead]);
+  assert.deepEqual(line({ open: 0, oldest: null }), [lead]);
+  assert.deepEqual(line({ open: 1, oldest: hoursAgo(23.5) }), [['feed-reports', '1 report in the Gym feed, less than 1 hour left', '#feedreports', undefined], lead]);
+  assert.deepEqual(line({ open: 2, oldest: hoursAgo(20.5) })[0], ['feed-reports', '2 reports in the Gym feed, 3 hours left', '#feedreports', undefined]);
+  assert.deepEqual(line({ open: 2, oldest: hoursAgo(24) })[0], ['feed-reports', '2 reports in the Gym feed, the 24 hours are over', '#feedreports', 'bad']);
+  assert.equal(line({ open: 1, oldest: 'odd' })[0][1], '1 report in the Gym feed');
+  assert.equal(needsTotal({ leadsNew: 1, feedReports: { open: 2, oldest: hoursAgo(1) } }, NOW), 3);
+  assert.equal(needsTotal({ leadsNew: 1, feedReports: null }, NOW), 1);
+});
+
+test('R-1402: a new report rings, the same one does not', () => {
+  const one = { feedReports: { open: 1, oldest: new Date().toISOString() } };
+  assert.deepEqual(needsRose({ feedReports: null }, one).map((l) => l.key), ['feed-reports']);
+  assert.deepEqual(needsRose(one, one), []);
+});
+
+test('R-1402: one report in words: a workout, a profile, somebody of the team, and an answered one', () => {
+  const post = { id: 7, gym: 'Iron Den', kind: 'post', reason: 'rude', at: hoursAgo(20.5), until: hoursAgo(-3.5), name: 'Ravi K', copy: { name: 'Ravi K', workout: 'Push day', ex: ['My own curl', ''] }, hasPhoto: false, onlyHq: false, reporter: 'Asha M', blockedBy: 3, decidedAt: null };
+  const w = feedReportWords(post, NOW);
+  assert.deepEqual([w.title, w.reason, w.lines, w.blocked, w.note, w.left, w.over, w.answered], ['Workout of Ravi K', 'Rude or sexual', ['Workout name: “Push day”', 'Exercise names that the member wrote: My own curl'], 'Blocked by 3 people', '', '3 hours left', false, '']);
+  assert.match(w.from, /^Reported by Asha M on 22 Oct 2026/);
+  const person = feedReportWords({ ...post, kind: 'person', reason: 'odd', copy: { name: 'Ravi K', line: 'Call me' }, onlyHq: true, blockedBy: 0, until: hoursAgo(0) }, NOW);
+  assert.deepEqual([person.title, person.reason, person.lines, person.blocked, person.left, person.over], ['Profile of Ravi K', 'Something else', ['Name: “Ravi K”', 'Line: “Call me”'], '', 'The 24 hours are over', true]);
+  assert.match(person.note, /The gym does not see this report/);
+  assert.match(feedReportWords({ ...post, decidedAt: hoursAgo(1), decidedBy: 'gym', decidedName: 'Sunita', decision: 'kept' }, NOW).answered, /^Kept by the gym \(Sunita\) on 23 Oct 2026/);
+  assert.match(feedReportWords({ ...post, decidedAt: hoursAgo(1), decidedBy: 'hq', decidedName: 'MettleUp', decision: 'removed' }, NOW).answered, /^Removed by MettleUp on /);
+  assert.equal(feedReportWords({ kind: 'post', copy: null }, NOW).title, 'Workout of A member');
+});
+
+test('R-1402: HQ asks before it takes something away; "Keep" alone asks nothing; only a small JPEG is a picture', () => {
+  assert.equal(feedSure({ kind: 'post' }, false, false), '');
+  assert.match(feedSure({ kind: 'post' }, true, false), /^Remove this workout/);
+  assert.match(feedSure({ kind: 'person' }, true, true), /cannot come back[^]*The member is stopped/);
+  assert.match(feedSure({ kind: 'post' }, false, true), /^The member is stopped/);
+  assert.equal(feedPhotoSrc('/9j/AAAA'), 'data:image/jpeg;base64,/9j/AAAA');
+  for (const odd of [null, '', 'PHN2Zz4=', '/9j/"onerror=']) assert.equal(feedPhotoSrc(odd), null);
+  assert.equal(timeLeft(null, NOW), '');
+  assert.equal(actionWords('feed_report'), 'Answered a report in the Gym feed');
+  assert.match(errorWords('FEED_NOT_READY'), /0239/);
 });
