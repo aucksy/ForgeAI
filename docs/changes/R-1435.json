@@ -7,7 +7,7 @@
     "F689",
     "openspec/changes/owner-stats-page"
   ],
-  "approved_by": "Owner, 01 Jan 2027 13:58 IST (chat 860e4894): \"Yes, the look is good, build it\" = the look and the build. NOT the database step 0241 and NOT the deploy.",
+  "approved_by": "Owner, 01 Jan 2027 14:10 IST (chat 860e4894), typed: \"I am happy with the look of my stats page, build it\" = the look and the build. NOT the database step 0241 and NOT the deploy.",
   "status": "active",
   "waiting_for": "One yes for the database step 0241 and one for the website deploy.",
   "session_id": "860e4894-ac85-4624-b399-b758ecdd01bb",
