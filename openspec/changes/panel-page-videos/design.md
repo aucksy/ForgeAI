@@ -71,6 +71,8 @@ Why A: 10 videos are up, and 16 are still to come (YouTube takes 10 new ones a d
 ## D7. Unlisted
 Unlisted means: not in the search of YouTube and not on our channel, but everybody with the link can watch. Our code is public on GitHub, so a person who reads our code can find the links. This is the same for the two member videos today. The videos show only a made-up gym, so there is no harm. They must never hold anything secret. The plan, the tests and the pictures use made-up links.
 
+The link holds nothing about the gym or the person, and YouTube is not told which page they came from (`noreferrer`). MettleUp keeps nothing about a tap. `docs/legal/data-flows.json` has its line.
+
 ## D8. Slow net, YouTube blocked, no internet
 | State | What the person sees |
 | --- | --- |

@@ -35,6 +35,8 @@
     "deploy/panel/worker.js",
     "docs/changes/R-1437.json",
     "docs/system-map/**",
+    "docs/legal/data-flows.json",
+    "docs/TIME-LOST/other-time-lost.md",
     "docs/qa/test-faults.jsonl",
     "openspec/changes/panel-page-videos/**"
   ],
