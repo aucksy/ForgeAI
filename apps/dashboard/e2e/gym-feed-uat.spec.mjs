@@ -197,6 +197,18 @@ test('nobody shares yet: what to do; a server without the feed has no menu line'
   await shot(page, 'gym-feed-empty-phone');
 });
 
+test('no answer to the first question: the menu line comes when the person comes back to the panel', async ({ page }) => {
+  const server = await calmGym(page, 'busy');
+  feedServer(server);
+  server.offline.add('owner_feed');
+  await show(page, { ...COMPUTER, path: '/' });
+  await see(page.getByRole('link', { name: 'Challenges' }).first(), { timeout: 15_000 });
+  await expect(page.getByRole('link', { name: 'Gym feed' })).toHaveCount(0);
+  server.offline.delete('owner_feed');
+  await page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
+  await see(page.getByRole('link', { name: 'Gym feed' }).first(), { timeout: 15_000 });
+});
+
 test('the front desk answers and removes, and can neither stop a member nor switch the feed off', async ({ page, browser }) => {
   const server = await calmGym(page, 'busy');
   const st = feedServer(server);

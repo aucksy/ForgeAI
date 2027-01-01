@@ -4,7 +4,8 @@
  * the owner stop a member or switch the feed (OWNER_ONLY).
  *
  * The menu asks once for each key if the page is there (`feedAccess`): a small question without posts. A server without 0239,
- * and a trainer, get no menu line and see no error. Any other failure is not remembered.
+ * and a trainer, get no menu line and see no error. Any other failure is not remembered: the menu asks again when the
+ * person comes back to the panel.
  */
 import { isDemoLocked } from '../../lib/demoLock';
 import { demoServer } from '../../lib/demoServerSlot';
@@ -18,20 +19,19 @@ export type FeedAccess = 'unknown' | 'no' | 'yes';
 /** Before this day there is no post, so the answer stays small. */
 const NO_POSTS: [string, string] = ['2000-01-01', '0'];
 
-let access: FeedAccess = 'unknown';
-let accessKey: string | null = null;
+/** One answer for each key: the late answer of another branch or person never touches this one's. */
+const known = new Map<string, FeedAccess>();
 const listeners = new Set<() => void>();
 
 function setAccess(key: string, a: FeedAccess): void {
-  if (accessKey === key && access === a) return;
-  accessKey = key;
-  access = a;
+  if (known.get(key) === a) return;
+  known.set(key, a);
   for (const fn of [...listeners]) fn();
 }
 
 export function feedAccess(key: string | null): FeedAccess {
   if ((isDemoLocked() && !demoServer()) || !key) return 'no';
-  return accessKey === key ? access : 'unknown';
+  return known.get(key) ?? 'unknown';
 }
 
 export function onFeedAccessChange(fn: () => void): () => void {
@@ -58,7 +58,7 @@ export async function getFeed(key: string, before: [string, string] | null = nul
   }
 }
 
-/** Is the page there for this key? Asked once by the menu. */
+/** Is the page there for this key? The menu asks until there is an answer. */
 export async function askFeedAccess(key: string): Promise<void> {
   await getFeed(key, NO_POSTS);
 }
