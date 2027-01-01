@@ -1,0 +1,64 @@
+# Review of the plan "app first" (F687)
+
+Reader: goldfish-critic, a fresh agent, 1 January 2027. The plan was paused, so the critic stopped early.
+This review is PARTIAL. The plan is version 1 and is NOT repaired yet: every find below is open.
+"Proven" = the critic read it in the code or in the text of the plan. I did not check the finds again myself.
+The critic found no serious fault in the sending that is live today, but it did not read every path.
+
+## Serious (all open)
+
+1. **A member can read the fees of another person. Proven.** D2 says its match is the rule of the member's own plan
+   card. It is not. On a shared number with no sure person, `_member_roster_pick` gives the oldest person
+   (0105:47-49, 0015:53-61). The plan card refuses that case (0104:65); D2 leaves the refusal out.
+   Repair: also require that the number belongs to one list person, or that the picked person equals `roster_id`
+   (as in 0205:255-262).
+2. **The second button tells people twice. Proven in the plan.** "told", "paid", "gone" and "Payment not saved yet"
+   have no group of their own (D6), and D7 sends the group "do not get it in the app" to WhatsApp first. A second desk
+   one hour later gets WhatsApp as the main button for everybody.
+   Repair: a fourth group "No message needed", never part of "WhatsApp the other {n}".
+3. **The fee reminder can come twice in one day. Proven, but the caller of `refreshGymNow` was not traced.** D5 needs
+   "app seen in the past 18 hours". The phone counts its 18 hours from its own background read
+   (autoReminders.ts:495, noticeAlertsRun.ts:358, gymReminders.ts:284-310). That read does not write `last_seen`.
+   Repair: drop the test of 18 hours and use the 7 days.
+4. **The amount can be old. Proven.** The browser writes the amount; the server only checks that something is open.
+   "Paid" also differs from the panel's "due now": it counts booked plans, which `dueNowP` leaves out
+   (membership.ts:224-234), and it ignores money paid online without a receipt (0210:145, 162).
+   Repair: the panel's rule minus `_paid_waiting_p`; send the expected amount for each person; skip as "changed" when
+   it differs.
+5. **Single messages can use up the owner's 10. Proven.** After 50 single messages, or 2 to one member, each more takes
+   one of the 10 (D4). `_message_apart` gives a place only to the kind "announcement" (0198:59), and D1 makes fees,
+   ending and ended "reminder".
+   Repair: a separate place check for notices; refuse a single message when no place is free (WhatsApp instead).
+
+## Medium (all open)
+
+6. Archived members with dues: "Has dues" has them (Members.tsx:213-216, 224), D2 calls them "gone", D6 has no words.
+   Repair: a reason "Archived". Proven.
+7. "Told" is not stored for the list person: `gym_message_to` holds the app entry. After a new join or a new number the
+   mark is lost or moves. Repair: store `roster_id` on the row. Proven.
+8. "60 seconds" is false: marks are read every 5 minutes (messageMarks.ts:25), and never in the demo (line 176).
+   Repair: change that file, or the promise. Proven.
+9. Pop-ups that are off can count as reached: the phone checks only the permission of the whole app (pushToken.ts:150),
+   and a change clears the address only when the app next comes to the front (228-230).
+   Repair: write this limit in the spec. Proven.
+10. A fee pop-up can come after the payment: the look every 15 minutes shows unread messages up to 7 days old
+    (noticeAlerts.ts:24, 74-77). Repair: `member_messages` answers "seen" when the fee is paid or one day old. Proven.
+11. Two reminders on one day: the phone shows only one, and a birthday wins (autoReminders.ts:9-10, 501-504).
+    Repair: use the order of the phone. Proven.
+12. The desk can send free text to a list (D3): the server takes any `body` for up to 1,000 people. Today only the
+    owner can send. Repair: the server builds the words of a list. Proven in the plan.
+13. The calm line counts notices: `calmNudge` counts every row without `apart` (messages.ts:202), so the owner reads a
+    false warning "no pop-up". Repair: leave notices out; add it to the impact map. Proven.
+14. The list of the AI Assistant is in the brief, but no task changes it (AssistantHome.tsx:435). Suspected.
+
+## Checked and right
+
+- The Android pop-up and the look every 15 minutes use the title only.
+- iPhone pop-ups are closed in normal builds.
+- The push queue leaves out members who joined after the send, and messages that were taken back.
+- The inbox reader has no length limit and keeps empty lines.
+
+## Not read yet
+
+Question 7: not at all. Partly read: 1 (watch), 2 (inbox screen), 3 (queue of 6 hours), 5 (pages, tests, old and new
+panel), 6 (snooze, refund, discount), 8, 9 and 10. These parts need a second, short reading after the repair.
