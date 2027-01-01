@@ -247,13 +247,13 @@ test('a database that needs more than 3 seconds is left; the next visitor in the
     keep = setTimeout(() => no(new Error('the page waited too long')), 8000);
     init.signal.addEventListener('abort', () => { clearTimeout(keep); no(init.signal.reason); });
   });
-  const start = Date.now();
+  const start = performance.now();
   assert.equal((await open('/@aucksy')).status, 503);
-  const waited = Date.now() - start;
+  const waited = performance.now() - start;
   assert.ok(waited > 2500 && waited < 5000, `${waited} ms`);
-  const again = Date.now();
+  const again = performance.now();
   assert.equal((await open('/@aucksy')).status, 503);
-  assert.ok(Date.now() - again < 500);
+  assert.ok(performance.now() - again < 500);
   assert.equal(calls.length, 1);
 });
 
