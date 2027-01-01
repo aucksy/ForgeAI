@@ -36,6 +36,8 @@ Each run has its own small server with file 0239 in it. Made-up people only; not
 | 53042453409, Android 34, 1 Jan 2027 04:35 | 767b8a4c6 | GREEN, 15 of 15: join, photo, off, on, workout, ranking, like, end, person, report, block, unblock, hide, share, stop. Run 1 of 2 |
 | 53025813012, iPhone | try-out of 1 Jan 2027 | red, a fault of the test (TF-662) |
 | 53042468155, iPhone big (dark) and small (light), 1 Jan 2027 05:34 | 767b8a4c6 | GREEN, 12 pages on each phone, made-up people inside the app. Run 1 of 2 |
+| 53101071844, Android 34, 1 Jan 2027 12:51 | f18c0b32b (with the app package of main) | GREEN, 15 of 15, 23 pictures read. Run 2 of 2: Android is done |
+| 53101086541, iPhone big (dark) and small (light), 1 Jan 2027 13:11 | f18c0b32b | Green, 24 pictures read, but NOT COUNTED as a clean run: the small iPhone had just started and got no answer from the server on its first try, so the flow passed on its second try (TF-674, no app fault, repaired in 602393a5d). One more iPhone run is owed |
 
 Read in its pictures, numbers against labels: Rohan D. has 6,200 on 1 Jan and 3,000 on 29 Dec, and 9,200 in the ranking of the past 30 days. Kabir S. has 2,600 in the ranking and 2.6k at the newest point of the chart. The card counts 6 people while the member shares and 5 after "Stop sharing". After the stop the switch is off and no post, name or ranking row stands on the page.
 
