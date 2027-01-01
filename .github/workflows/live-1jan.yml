@@ -1,0 +1,33 @@
+name: Evening of 1 January (try-out)
+# Only on this branch, never landed: the four database files in the order of the evening, each way back, and the looks.
+on:
+  push:
+    branches: ['try/live-1jan']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      # 0229 is not live, so it is not there in this rehearsal.
+      - name: Put the four files aside
+        run: |
+          mkdir -p /tmp/aside
+          mv supabase/migrations/023[6789]_*.sql supabase/migrations/0229_*.sql /tmp/aside/
+          ls supabase/migrations | tail -5
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: The evening
+        shell: bash
+        run: bash scripts/try1jan/run.sh
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: looks
+          path: /tmp/looks
