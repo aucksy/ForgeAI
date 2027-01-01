@@ -23,6 +23,12 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - REAL BUG: none in the runs of this chat.
 - Stops next time: the script of the film tests pushes the changed tools first and then sends only the list (pose_after_push.sh).
 
+## 31 Dec 2026 (14:36 to 15:40 IST): a green landing was tested again 3 times, 66 minutes (no fault of a test)
+- PROCESS, no red run. land/gate-same-files was green at 14:35 (run 52933523908). The robot tested it again in runs 52936577859, 52939857942 and 52942750236, all green, 22 minutes each.
+- Cause, read in scripts/ci/land.py: tracker lines came on main with "[skip ci]". GitHub starts no check for such a commit, so the robot found no green main. It looked past the fix-me list only.
+- Repair: the robot looks past a commit of papers only that asked for no check (a04ce135f, 10 small tests; goes to main with the next app landing). Until then: no push to main while somebody lands, or papers without "[skip ci]".
+- Also my fault: I guessed the cause two times and told it to the other chats before I read the robot's code.
+
 ## 31 Dec 2026 (about 09:00 IST): why the Android phone tests are slow, measured by the Blood research chat
 - PROCESS, no red run. Last 40 finished runs of qa-device.yml: short runs build 19 min (15 of 34) and slowest phone 39 min; full runs slowest phone 170 min.
 - Causes: a fixed 10-second pause before almost every flow (about 4 min of run 52883702962, about 12 min of the slowest full group); the report job reads old runs again (161 s in that run); uneven groups (108 to 170 min in run 52691889026, and 5 parts in one 75-min piece in run 52861970745); the app build keeps no finished steps (938 of 938 run).
@@ -840,3 +846,4 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - 30 Dec 2026, run 52744726869 (safe buying, piece 5-uat-b): APP_BUG TF-619, small. A small save at the second of the join met a big save and was refused. No data lost. Price: 25 machine minutes to run that part again. Repair: card R-1407.
 - TF-613, run 52727885051 (quick check of the guard for changed words): PROCESS. The rule for test lines was not run on the laptop first. Repaired; the look before a push runs it now. Price: 9 minutes of cloud machines.
 - TF-628, run 52860788250 (quick check of the phone repairs, 31 Dec): PROCESS. The check of this log was red on row TF-618, which came from main with the join. No app fault. Main repaired the row. Price: 7 minutes of cloud machines.
+- TF-671, run 53080389076 (quick check of the app package, 1 January 2027): PROCESS. Two repaired phone tests broke three rules for the writing of tests. No app fault. The small check before a push knows these rules now. Price: 7 minutes of cloud machines, and about 30 minutes of waiting, because my script did not see the red.

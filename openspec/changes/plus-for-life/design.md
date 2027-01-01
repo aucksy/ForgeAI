@@ -87,7 +87,7 @@ One ask at a time; a finish during an ask asks once more after it. Limit 8 secon
 
 **D11. The quiet lines (MAIN 7, and MAIN after the plan).** One line on the finish page under the orange card, in the secondary ink colour, no card, no button. The page listens to the kept record, because the answer can
 come after the page was drawn.
-- **Promise:** "3 more workouts and MettleUp Plus is yours, free for life. First 200 members only." (2 more workouts, 1 more workout.) Shows when this workout counts, 1 to 3 workouts count, the kept answer is for this account,
+- **Promise:** "3 more workouts and MettleUp Plus is yours, free for life. 200 places." (2 more workouts, 1 more workout.) Shows when this workout counts, 1 to 3 workouts count, the kept answer is for this account,
   `open` with `promise: true` and less than 24 hours old, no gift is kept, and the member did not buy Plus for life. When it is drawn, `lifePromise = { by, told: false }` is kept.
 - **Taken:** "All 200 places for MettleUp Plus for life are taken." Shows when this workout counts (any number), the kept answer is `full` for this account, no gift is kept, and `lifePromise` is for this account with
   `told: false`. When it is drawn, `told` becomes true, and the line stays until the member leaves this page. So a member who saw the promise reads it one time; others never.
@@ -113,6 +113,11 @@ not a button), then "MettleUp Plus is yours." and "Free for life." as the title,
 "It stays yours when your gym plan ends." Then the folded row "What you get" (6 lines). "Done" is fixed at the bottom. Motion, once,
 under 2 seconds: the logo grows from 0.8 to 1, the pill fades in, and the app's own `Confetti` part (used for records) falls once. No new
 package. With less motion on: the still end picture. A screen reader hears the title first. The phone's back key = "Done".
+
+**D14b. The new page (R-1425, MAIN's list of 30 Dec 2026, about 23:27; it replaces the look in D14).** A closed gift box first, then the member card (orange with the hexagon,
+every word, the logo and the small PLUS in one dark ink: his word "orange", 31 Dec 2026 08:38), the title, the body line, "One-time price" crossed out next to "You pay" (only while it is on sale), 4 tiles, "See N more", "Done". The same card stands on Your plan, full width.
+His yes to the real pictures: 31 Dec 2026, 15:07 IST (proposal.md, Gate). On Your plan "Active" stands beside the plan name, because the round chat button covered it at the right edge.
+Code review, 31 Dec 2026: "Done" and "See N more" take no tap until they can be read (1.9 seconds after "Open your gift"). The page counts as shown when the gift is opened, not when the page is drawn; a gift that is left closed comes again at the next start of the app (not saved: `lifeLater`). The line about the gym plan is back.
 
 **D15. Plan page, Settings, pill, watch (MAIN 9).** Words in tasks 2.3. The gym card on the Plan page does not show for a gift member (as for gym and staff today),
 because it sells "Plus free". Gym join screens use their plain words for a gift member (they say "unlock MettleUp Plus free" today). The card "Link your membership" stays hidden too. The verify ask after a join stays for a gift member: its words do not

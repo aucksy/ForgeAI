@@ -36,6 +36,8 @@ import { setQaLife } from './plusForLifeQa';
 
 interface PlanState extends PlanBlob {
   setBlob: (b: Partial<PlanBlob>) => void;
+  /** R-1425: the member left the closed gift: not again until the next start of the app. Not saved. */
+  lifeLater: boolean;
 }
 
 export const useMemberPlan = create<PlanState>()(
@@ -43,6 +45,7 @@ export const useMemberPlan = create<PlanState>()(
     (set) => ({
       ...EMPTY_PLAN,
       setBlob: (b) => set(b),
+      lifeLater: false,
     }),
     {
       name: MEMBER_PLAN_STORAGE_KEY,
@@ -309,6 +312,7 @@ export function noteLifeAnswer(answer: LifeAnswer | null, by: string): void {
   const b = blob();
   if (answer.state === 'given') {
     const kept = b.gift?.by === by;
+    if (!kept) useMemberPlan.setState({ lifeLater: false });
     useMemberPlan.getState().setBlob({
       gift: { by, givenOn: answer.givenOn },
       giftShow: answer.show && (!kept || b.giftShow),
@@ -330,15 +334,20 @@ export function lifeLineDrawn(kind: 'promise' | 'taken', by: string): void {
   if (kind === 'taken' && !(mine && p?.told)) useMemberPlan.getState().setBlob({ lifePromise: { by, told: true } });
 }
 
-/** R-1405: the page "MettleUp Plus is yours." is on the screen: never again on this phone. The server is told by planSync. */
+/** R-1405: the gift is open, "MettleUp Plus is yours." is on the screen: never again on this phone. The server is told by planSync. */
 export function lifeShown(): void {
   if (blob().giftShow) useMemberPlan.getState().setBlob({ giftShow: false });
+}
+
+/** R-1425: the page is gone. A gift that is still closed comes again at the next start of the app, not in this run. */
+export function lifeLater(): void {
+  useMemberPlan.setState({ lifeLater: true });
 }
 
 /** R-1405: is the page still to be shown, on a phone that says the word Plus? */
 export function lifePageDue(): boolean {
   const b = blob();
-  return b.gift !== null && b.giftShow && memberAccessNow().why !== 'off';
+  return b.gift !== null && b.giftShow && !useMemberPlan.getState().lifeLater && memberAccessNow().why !== 'off';
 }
 
 /**

@@ -3,7 +3,8 @@
  *
  *   Pull 1
  *   Saturday, Oct 10, 2026 · 07:02
- *   Time 53 min   Kg lifted 3,611   Sets 14   Records 2
+ *   Time 53 min   Total kg lifted 3,611   Sets 14   Records 2
+ *   (how the total is made)
  *   (the note)
  *   Muscle split
  *   (o) Chin Up                                   (tap → its page)
@@ -13,14 +14,14 @@
  *       1     60 kg × 8  @8
  *       2     62.5 kg × 6   (medal: a record)
  *
- * The stats follow the Profile feed's rule (`feedCardFacts`): Kg lifted — or Reps when nothing
+ * The stats follow the Profile feed's rule (`feedCardFacts`): Total kg lifted — or Reps when nothing
  * was lifted, or the distance for a run — and Records only when any. Set numbers count the
  * normal sets; a warm-up, drop or failure set shows its letter instead (W, D, F), as in Hevy.
  * A record is marked on the set that holds it (best workout belongs to no one set, so it shows
  * on the exercise only).
  */
 import { trimNum, fmtInt } from '@/lib/format';
-import { kgToShown, weightUnitOf, type UnitSystem } from '@/lib/units';
+import { kgToShown, weightUnitOf, workoutLiftedWords, type UnitSystem } from '@/lib/units';
 import type { SetEntry } from '@/types/models';
 
 import type { TrackedSetEntry } from '../db/exerciseHistory';
@@ -28,7 +29,7 @@ import type { SetMeta } from '../db/trackerSets';
 import type { TrackerExercise } from '../db/exerciseInfo';
 import { machineText } from '../engine/cardioMachine';
 import { recordsTotal } from '../engine/headline';
-import { fmtSetCompact, fmtTotalDistance, typedWeight } from '../engine/logTypes';
+import { fmtSetCompact, fmtTotalDistance, isBodyweightFamily, isLoadMode, repsPerSide, typedWeight, weightIsEach } from '../engine/logTypes';
 import type { RecordKind, RecordSet } from '../engine/records';
 import { durationText } from './finishCheck';
 import { feedDate } from './feedCard';
@@ -49,7 +50,7 @@ export function detailWhen(dateISO: string, startedAt: number): string {
   return `${feedDate(dateISO)} · ${clock}`;
 }
 
-/** Time · Kg lifted (or Reps, or Distance — the feed card's order) · Sets · Records. PURE. */
+/** Time · Total kg lifted (or Reps, or Distance — the feed card's order) · Sets · Records. PURE. */
 export function detailStats(
   data: Pick<SessionSummaryData, 'session' | 'setMeta' | 'durationSec' | 'totalVolumeKg' | 'workingSetCount'> & { records?: readonly { exerciseId?: string }[] },
   units: UnitSystem,
@@ -58,8 +59,8 @@ export function detailStats(
   if (data.durationSec > 0) out.push({ label: 'Time', value: durationText(data.durationSec * 1000) });
   const reps = data.session.exercises.reduce((n, g) => n + g.sets.filter((s) => !s.isWarmup).reduce((r, s) => r + Math.max(0, s.reps), 0), 0);
   const distance = workoutDistanceM(data);
-  if (data.totalVolumeKg > 0.5) out.push({ label: `${units === 'imperial' ? 'Lb' : 'Kg'} lifted`, value: fmtInt(kgToShown(data.totalVolumeKg, units)) });
-  // Review fix: the feed card's order (Kg lifted → Reps → Distance), so a workout shows the same
+  if (data.totalVolumeKg > 0.5) out.push({ label: workoutLiftedWords(units, true), value: fmtInt(kgToShown(data.totalVolumeKg, units)) });
+  // Review fix: the feed card's order (Total kg lifted → Reps → Distance), so a workout shows the same
   // number on its card and on its page.
   else if (reps > 0) out.push({ label: 'Reps', value: fmtInt(reps) });
   else if (distance > 0) out.push({ label: 'Distance', value: fmtTotalDistance(distance) });
@@ -70,6 +71,58 @@ export function detailStats(
   const records = recordsTotal(data.records ?? []);
   if (records > 0) out.push({ label: 'Records', value: fmtInt(records) });
   return out;
+}
+
+type HelpKind = Pick<TrackerExercise, 'logType' | 'loadMode' | 'bwShare'>;
+
+/**
+ * F680: how "Total kg lifted" of this workout is made: weight × reps with an example, then only what is true for this
+ * workout, by the rule of `setVolumeKg` (engine/volume.ts). null when the page shows no kg. PURE.
+ */
+export function liftedHelp(
+  data: Pick<SessionSummaryData, 'session' | 'totalVolumeKg' | 'needsBodyweight'> & {
+    setMeta: Readonly<Record<string, Pick<SetMeta, 'loadMode'> | undefined>>;
+    kinds: Readonly<Record<string, HelpKind | undefined>>;
+  },
+  units: UnitSystem,
+): string | null {
+  if (!(data.totalVolumeKg > 0.5)) return null;
+  const lb = units === 'imperial';
+  let warmup = false;
+  let both = false;
+  let side = false;
+  let body = false;
+  let assisted = false;
+  for (const g of data.session.exercises) {
+    const kind = data.kinds[g.exercise.id];
+    const logType = kind?.logType ?? 'weight_reps';
+    const usesBody = isBodyweightFamily(logType) && (kind?.bwShare ?? 0) > 0 && !data.needsBodyweight;
+    for (const s of g.sets) {
+      if (s.isWarmup) {
+        warmup = true;
+        continue;
+      }
+      // Counted = it adds kg to the total. A set with no weight adds 0, so the first sentence stays true for it.
+      const counts = s.reps > 0 && (usesBody || ((logType === 'weight_reps' || isBodyweightFamily(logType)) && s.weightKg > 0));
+      if (!counts) continue;
+      const own = data.setMeta[s.id]?.loadMode;
+      const mode = isLoadMode(own) ? own : kind?.loadMode ?? 'one';
+      both ||= weightIsEach(mode);
+      side ||= repsPerSide(mode);
+      body ||= usesBody;
+      assisted ||= usesBody && logType === 'assisted';
+    }
+  }
+  return [
+    `${workoutLiftedWords(units, true)} is weight × reps, all sets added up. Example: ${lb ? '135 lb × 10 reps = 1,350 lb' : '60 kg × 10 reps = 600 kg'}.`,
+    both && `Both dumbbells count: two of ${lb ? '45 lb are 90 lb' : '20 kg are 40 kg'}.`,
+    side && 'With one side at a time, both sides count.',
+    body && 'Exercises like pull-ups and dips also count your body weight.',
+    assisted && 'The help of an assisted machine is taken off.',
+    warmup && 'Warm-up sets do not count.',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /**

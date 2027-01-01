@@ -314,6 +314,22 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   );
 }
 
+/** The page's own ground as it looks `y` below the top of the screen: under a row that stays while the page moves (F671). */
+export function ScreenGround({ y }: { y: number }) {
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, overflow: 'hidden', backgroundColor: color.bg }}
+    >
+      <View style={{ position: 'absolute', top: -y, left: 0, right: 0, height: 340 }}>
+        <Backdrop />
+      </View>
+    </View>
+  );
+}
+
 /** The page wash + ember glow, pinned to the top of the screen. */
 function Backdrop() {
   return (

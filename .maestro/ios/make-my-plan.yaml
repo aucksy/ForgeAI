@@ -1,6 +1,6 @@
 # iPhone, F649 (R-1406, OpenSpec make-my-plan, task 4.3): "We make your workout plan" on an empty app (a fresh install, the
 # welcome with no account: Build muscle, "New to lifting"). The Android flow is apps/mobile/qa/uat-rel-f649-make-my-plan.yaml.
-#  (a) the card on the Workout tab, its line, and "Or pick the body parts to train" under it
+#  (a) the card on the Workout tab, its line, and "Or pick body parts" under it
 #  (b) "How many days a week?": 3 days has "Good for a start"; 3; "Where do you train?"; the page's Back once: the days again
 #  (c) 3 days, Gym: "Your plan is ready" with workout 1, Full Body A
 #  (d) "Save, start later": the Workout tab says "Up next: Full Body A" and the plan card is gone
@@ -34,7 +34,7 @@ appId: com.mettleup.app
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
-      FIND: '^Or pick the body parts to train$'
+      FIND: '^Or pick body parts$'
 - runFlow:
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:

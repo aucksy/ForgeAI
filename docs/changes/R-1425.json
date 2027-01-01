@@ -1,0 +1,178 @@
+{
+  "id": "R-1425",
+  "title": "The gift page of MettleUp Plus for life feels like a reward and shows what it is worth",
+  "lane": "standard",
+  "family": "F666 (gift page)",
+  "findings": [
+    "F666",
+    "docs/changes/R-1405.json"
+  ],
+  "approved_by": "Owner, 30 Dec 2026 about 14:00 IST: \"for the next app release, design a much better looking gift page.\" Two designs with real phone pictures first; his choice opens the build. His choice of the colour: \"orange\" (31 Dec 2026 08:38:15 IST, chat Needs you, question 95); his yes to the new pictures: \"And yes, all three, yes, the features that I've already said yes to, yes again.\" (31 Dec 2026 15:07 IST, MAIN chat), question 108.",
+  "status": "active",
+  "session_id": "f53e6344-7efc-43bd-8093-a9f1de8f4dfd",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/plus-for-life.tsx",
+    "apps/mobile/src/app/plus.tsx",
+    "apps/mobile/src/plan/life/",
+    "apps/mobile/src/plan/planWords.ts",
+    "apps/mobile/src/plan/memberPlanStore.ts",
+    "apps/mobile/src/lib/haptics.ts",
+    "apps/mobile/test/plan/",
+    "apps/mobile/qa/",
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/src/components/brand/",
+    "apps/mobile/ios-storekit/",
+    "packages/theme/src/memberPlan.ts",
+    "openspec/changes/plus-for-life/",
+    ".maestro/ios/plus-life.yaml"
+  ],
+  "screens": [
+    "Plus for life",
+    "Your plan"
+  ],
+  "neighbour_screens": [
+    "Finish"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; the page stays closed on iPhone, as today",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/plus-for-life/design.md, D14b: the gift page and the card on \"Your plan\" are the only two places of the card."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Real phone pictures (D:/Brain mobile-pics-31dec/orange-card, 1 to 8). Colour \"orange\" (31 Dec 2026 08:38:15 IST); the pictures: \"And yes, all three, yes, the features that I've already said yes to, yes again.\" (31 Dec 2026 15:07 IST, MAIN chat)"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Not asked in the Standard lane; the plan of the page was read by a critic with plus-for-life (review.md)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "31 Dec 2026: the new plusLifeHostDrawn.test.ts on the old page of 361041447: 19 of 24 red, on purpose; green on the new page."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Quick check with all app tests and types green on 737d44fdb (53025848977); it runs again on the commit of the landing before land/."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the pictures 31 Dec 2026: nothing must be fixed before the release, 23 remarks for three cards, each answered. Fresh code review 31 Dec 2026 of all four parts of this landing: 7 faults, no crash and no lost data; all 7 repaired the same day, each with a test that is red on the old code.",
+      "feel_findings": [
+        {
+          "screen": "Your plan",
+          "what": "The round chat button covered the word \"Active\" (MAIN, picture 4)",
+          "status": "fixed",
+          "fix": "\"Active\" stands beside the plan name now (f3802dd22)"
+        },
+        {
+          "screen": "Your plan",
+          "what": "The Basic box stands first, so its limits read as if they were mine",
+          "status": "not_a_problem",
+          "why": "The Plus box starts with \"Everything in Basic\", so Basic must stand above it; the line under the card says that every feature is open, and only Plus says \"Active\". He said yes to this picture."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "\"You finished 4 workouts.\" does not say that it is the reason",
+          "status": "not_a_problem",
+          "why": "The page before it says the same sentence over the closed gift, with \"Open your gift\" under it; the two read as cause and gift."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "\"One-time price\" and \"You pay\" read like a checkout",
+          "status": "not_a_problem",
+          "why": "A zero in rupees stands beside \"You pay\", the price is crossed out, and the only button is \"Done\". MAIN chose the words on 31 Dec."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "\"Since\" and \"One of our first members\" do not say of what",
+          "status": "not_a_problem",
+          "why": "The words stand on a card with the MettleUp name and the PLUS label."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "A gym member has Plus free already",
+          "status": "not_a_problem",
+          "why": "The headline says free for life; the plan of the gym ends with the membership."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "\"See 2 more\" is an extra tap, and its 2 lines look like another list",
+          "status": "not_a_problem",
+          "why": "MAIN's final list of 30 Dec 2026: 4 tiles and one line for the rest, so that \"Done\" stays in view. He said yes to the pictures."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "Nothing says where to find the card again",
+          "status": "not_a_problem",
+          "why": "Settings has the row \"Plan\" with \"free for life\", and it opens the card."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "\"Full chart history\" is not clear beside \"Your full workout history\"",
+          "status": "not_a_problem",
+          "why": "A tap is not needed to understand the gift; Basic says \"Charts of the last 3 months\" on the plan page."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "No \"Later\" on the closed gift",
+          "status": "not_a_problem",
+          "why": "The phone's back key leaves the page and the gift stays (test \"the back key of the phone\"); a tap on the box opens it too (test \"a tap on the box opens it too\")."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "With no name a slogan stands in the place of the name",
+          "status": "not_a_problem",
+          "why": "Asking for a name on a gift is work; MAIN chose this line for a person without a name."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "A name of three lines comes near the small line",
+          "status": "not_a_problem",
+          "why": "Picture 7 is a name of 60 letters; nothing is cut or covered."
+        },
+        {
+          "screen": "Your plan",
+          "what": "The title sits lower than the back arrow",
+          "status": "not_a_problem",
+          "why": "The same title row as on every page of the app."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "A second quick tap on \"Open your gift\" fell on \"Done\", which was there but not seen yet, and closed the page",
+          "status": "fixed",
+          "fix": "\"Done\" and \"See 2 more\" take no tap for the first 1.9 seconds (plusLifeHostDrawn.test.ts)"
+        },
+        {
+          "screen": "Plus for life",
+          "what": "The back key on the closed gift: the page never came again",
+          "status": "fixed",
+          "fix": "The page counts as shown when the gift is opened; a closed one comes again at the next start of the app"
+        },
+        {
+          "screen": "Plus for life",
+          "what": "A gym member did not read that the gift stays when the gym plan ends",
+          "status": "fixed",
+          "fix": "The line \"It stays yours when your gym plan ends.\" is back"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Android 52922060639 and iPhone 52922171239 green on d633c4cdd, each picture read. Whole Android rounds of the app package, 31 Dec 2026: owner's phone settings 53009111586 (red only U727 and UK5, two tests that did not know the new year, TF-659, repaired d02e5545f) and default phone 53009045093 (red only group 9-uat-f after a PIN of the test stayed on the phone, TF-657, repaired and green in 53030166287; the same group is green on the owner's phone). iPhone 53009454984 and 53027569334 (first screens, gym page, plan page, save to gallery) green. The landing robot runs the phones once more on the landing commit."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

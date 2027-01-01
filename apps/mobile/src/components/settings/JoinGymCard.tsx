@@ -15,6 +15,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { GhostButton, GlassCard, Icon, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { useAboveKeyboard } from '@/components/ui/useAboveKeyboard';
@@ -28,8 +29,11 @@ import { shopInputStyle } from '@/shop/ShopParts';
 import { color, space, type } from '@/theme/tokens';
 import { WholeWordsText } from '@/components/WholeWordsText';
 
-/** `onCodeBox`: this card opened its code box because another screen asked for it; the Gym tab door then keeps it shown. */
-export function JoinGymCard({ scan = false, onCodeBox }: { scan?: boolean; onCodeBox?: () => void }) {
+/**
+ * `onCodeBox`: this card opened its code box because another screen asked for it; the Gym tab door then keeps it shown.
+ * `help` (R-1428): the small video button beside the title; off where another card on the same page has it.
+ */
+export function JoinGymCard({ scan = false, onCodeBox, help = false }: { scan?: boolean; onCodeBox?: () => void; help?: boolean }) {
   const router = useRouter();
   // R-1405: with Plus for life a gym unlocks nothing and nothing ends with its plan, so the line says neither.
   const gift = useMemberAccess().why === 'gift';
@@ -120,7 +124,7 @@ export function JoinGymCard({ scan = false, onCodeBox }: { scan?: boolean; onCod
   // its small line, the scan button, then "Type a gym code".
   return (
     <GlassCard style={{ gap: space.lg, backgroundColor: color.surface }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: help ? space.sm : space.md }}>
         <View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -131,6 +135,7 @@ export function JoinGymCard({ scan = false, onCodeBox }: { scan?: boolean; onCod
         <WholeWordsText accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: 20, lineHeight: 26, color: color.ink }}>
           {GYM_DOOR.title}
         </WholeWordsText>
+        {help ? <HelpVideoButton kind="join" spot="door" /> : null}
       </View>
       <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
         {gymDoorLine(onIphone(), iphonePaymentsLiveHere(), gift)}

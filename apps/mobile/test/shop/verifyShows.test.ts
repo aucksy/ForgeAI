@@ -87,6 +87,13 @@ describe('one wait, one title: the invite page says "Join <gym>" as the welcome 
     expect(invite).toContain("const heldTitle = shownProgress && !switching && look.state === 'found' ? JOIN_QUIET_WORDS.title(look.gym.gymName) : undefined;");
   });
   it('the header "Join your gym" goes when the page below has the title "Join <gym>"', () => {
-    expect(invite).toContain("<Screen title={(quietVerified || quietFresh || heldTitle) && look.state === 'found' ? undefined : 'Join your gym'} onBack={onBackPress}>");
+    expect(invite).toContain("title={(quietVerified || quietFresh || heldTitle) && look.state === 'found' ? undefined : 'Join your gym'}");
+  });
+  it('R-1428: the join page has its video button on the row of the back arrow, and only once', () => {
+    expect(invite).toContain('const quietShows = look.state === \'found\' && hydrated && !opening && !heldTitle && !quietVerified && quietFresh && Boolean(code);');
+    expect(invite).toMatch(/right=\{\s*quietShows \? \(/);
+    expect(invite).toContain('busy={quietWaits}');
+    const quiet = readFileSync(resolve(__dirname, '../../src/onboarding/components/JoinQuiet.tsx'), 'utf8');
+    expect(quiet).toContain("{verified || host === 'app' ? null : (");
   });
 });

@@ -1015,6 +1015,11 @@ def dispatch(workflow, ref, inputs=None):
 # below it. Only the fix-me list: fix-me.yml writes it with scripts/ci/fix_me.py and pushes it with the workflow key,
 # which starts no check. Not docs/release/store-truth.json: the store-claims check on every push reads it.
 WALK_PAST = ("docs/qa/fix-me.json",)
+# landing-tested-again-for-paper (31 Dec 2026): also a commit of papers only that says "[skip ci]". GitHub starts no
+# check for it, so the tip of main had no verdict and a green branch was tested again 3 times in one hour (22 minutes
+# each). The papers named here stay out: a check on every push reads them. main gets its own check after the landing.
+SKIP_CI_WORDS = ("[skip ci]", "[ci skip]", "[no ci]", "[skip actions]", "[actions skip]")
+NEVER_PAST = ("docs/release/store-truth.json",)
 MAX_PAPER_WALK = 25
 _MAIN_CHECK = {}
 
@@ -1024,19 +1029,28 @@ def walk_past(files):
     return bool(files) and all(f in WALK_PAST for f in files)
 
 
+def skipped_paper(message, files):
+    """PURE. True when a commit asked for no check ("[skip ci]") and holds papers only, none of NEVER_PAST."""
+    return (any(w in (message or "") for w in SKIP_CI_WORDS) and bool(files)
+            and all(ci_scope.is_paper(f) and f not in NEVER_PAST for f in files))
+
+
 def fix_list_parent(sha):
-    """R-1076. The first parent of `sha` when that commit only saves the fix-me list, else None."""
+    """R-1076. The first parent of `sha` when that commit only saves the fix-me list, or only papers with
+    "[skip ci]" in its message (skipped_paper), else None."""
     parent = git("rev-parse", "-q", "--verify", f"{sha}^", check=False)
     if not parent:
         return None
     files = git("diff", "--no-renames", "--name-only", parent, sha, check=False).split()
-    return parent if walk_past(files) else None
+    if walk_past(files) or skipped_paper(git("log", "-1", "--format=%B", sha, check=False), files):
+        return parent
+    return None
 
 
 def main_check(main_sha, runs_of=None, parent_of=None):
     """R-1076. 'pass' | 'wait' | 'no': the build check of main's tip. A tip with no check (or only cancelled ones)
-    that only saves the fix-me list is as green as the commit below it. The walk stops at a verdict, at any other
-    commit with no verdict ('no') or after MAX_PAPER_WALK commits ('no')."""
+    that only saves the fix-me list, or papers with "[skip ci]", is as green as the commit below it. The walk stops at
+    a verdict, at any other commit with no verdict ('no') or after MAX_PAPER_WALK commits ('no')."""
     runs_of = runs_of or ci_runs
     parent_of = parent_of or fix_list_parent
     sha = main_sha

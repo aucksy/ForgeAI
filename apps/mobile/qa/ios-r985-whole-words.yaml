@@ -59,10 +59,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Edit profile"
     timeout: 20000
-- swipe:
-    start: "50%, 72%"
-    end: "50%, 32%"
-    duration: 600
+# TF-653: no swipe before it: since F679 a swipe takes the bar behind the title "Profile".
+- runFlow: sub-progress-open.yaml
+# below: the row stands under the bar, which the step above brought to the middle
 - scrollUntilVisible:
     element:
       id: "progress-row-Exercises"

@@ -17,7 +17,7 @@ import { answerConfirm, useConfirmStore } from '@/components/ui/confirmStore';
 import { tinyDateWithYear } from '@/lib/date';
 import { fmtTotalTime } from '@/lib/format';
 import { NOTICE_BUTTON, tell } from '@/lib/tell';
-import { liftedWords } from '@/lib/units';
+import { liftedWords, workoutLiftedWords } from '@/lib/units';
 
 import { FEATURES, type Features } from '@/lib/features';
 import { BANNED_MEMBER_WORDS, countWord } from '@/lib/words';
@@ -38,6 +38,8 @@ describe('the shared spellings', () => {
     expect(liftedWords('imperial')).toBe('lb lifted');
     expect(liftedWords('metric', true)).toBe('Kg lifted');
     expect(liftedWords('imperial', true)).toBe('Lb lifted');
+    // F680 (owner, 31 Dec 2026): the number of ONE workout is a total, and says so.
+    expect([workoutLiftedWords('metric'), workoutLiftedWords('metric', true), workoutLiftedWords('imperial'), workoutLiftedWords('imperial', true)]).toEqual(['total kg lifted', 'Total kg lifted', 'total lb lifted', 'Total lb lifted']);
   });
 
   it('a list date says its year only when it is not this year', () => {

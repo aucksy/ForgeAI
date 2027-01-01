@@ -21,3 +21,5 @@ or cdd399728, never the newest main. Order on their day: 0228 (live), 0231, then
 |---|---|---|---|
 | 4 | A refund of the first month can leave Plus open for 16 days at most | Aakash must know it before the first sale | open |
 | 5 | The link "Manage your plan in Google Play" and the line "cancel the paid plan" when a gym gives Plus are new on the page | His yes on the words | open |
+| 6 | The 3 products in Google Play are drafts (31 Dec 2026: 99 a month, 599 a year, 2,499 for life). Google sells only an active product, also to a test buyer | Before the first test purchase they must be active; that is a live step with the yes of Aakash | open |
+| 7 | iPhone: the 3 products in App Store Connect were made with the old prices (149, 999, 2,499) | The iPhone page shows the price of Apple, so it would show the old one. The new prices are 99, 599, 2,499 | open |

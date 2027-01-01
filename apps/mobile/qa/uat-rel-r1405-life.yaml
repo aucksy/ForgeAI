@@ -143,6 +143,7 @@ appId: com.mettleup.app
           visible:
             id: "life-page"
           timeout: 20000
+      - runFlow: sub-life-open.yaml
       - runFlow:
           file: sub-see.yaml
           env:
@@ -156,24 +157,26 @@ appId: com.mettleup.app
     when:
       true: ${STAGE == 'w4'}
     commands:
-      - runFlow:
-          file: sub-see-id.yaml
-          env:
-            FIND: "life-more"
+      # below: under the 4 tiles; the page is longer than a small screen
+      - scrollUntilVisible:
+          element:
+            id: "life-more"
+          timeout: 20000
       - tapOn:
           id: "life-more"
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: "^More than 7 exercises of your own$"
-      - runFlow:
-          file: sub-see-id.yaml
-          env:
-            FIND: "life-more"
+            FIND: "^As many exercises of your own as you like$"
+      # below: under the 2 things that are open now
+      - scrollUntilVisible:
+          element:
+            id: "life-more"
+          timeout: 20000
       - tapOn:
           id: "life-more"
       - extendedWaitUntil:
-          notVisible: "^More than 7 exercises of your own$"
+          notVisible: "^As many exercises of your own as you like$"
           timeout: 10000
 - runFlow:
     when:
@@ -220,6 +223,7 @@ appId: com.mettleup.app
           visible:
             id: "life-page"
           timeout: 30000
+      - runFlow: sub-life-open.yaml
       - takeScreenshot: rel-r1405-celebration-offline
       # in-view: fixed at the bottom of the page
       - tapOn:

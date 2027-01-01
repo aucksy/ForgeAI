@@ -21,6 +21,18 @@ export function rupees(n: number): string {
   return `₹${n.toLocaleString('en-IN')}`;
 }
 
+/** What Plus adds, one line for each thing. The page of the gift points at these, so it can never list one twice. */
+const PAID_LINE = {
+  routines: 'As many routines of your own as you like',
+  watch: 'MettleUp on your watch',
+  charts: `Charts older than ${FREE_CHART_MONTHS} months`,
+  // R-698 (owner yes, 5 Dec 2026 ~23:15 IST): "every exercise" was untrue (a move never done has nothing to suggest from).
+  weights: 'Suggested weight and reps, from your own past workouts',
+  calculators: 'The 1-rep max and plate calculators',
+  // Not "More than 7": on the page of the gift nobody has read of a limit yet (2 fresh readers, 30 and 31 Dec 2026).
+  exercises: 'As many exercises of your own as you like',
+} as const;
+
 export const PLUS_WORDS = {
   title: PLUS_NAME,
   freeTitle: BASIC_NAME,
@@ -36,13 +48,12 @@ export const PLUS_WORDS = {
   paidTitle: PLUS_NAME,
   paid: [
     'Everything in Basic',
-    'As many routines of your own as you like',
-    'MettleUp on your watch',
-    `Charts older than ${FREE_CHART_MONTHS} months`,
-    // R-698 (owner yes, 5 Dec 2026 ~23:15 IST): "every exercise" was untrue (a move never done has nothing to suggest from).
-    'Suggested weight and reps, from your own past workouts',
-    'The 1-rep max and plate calculators',
-    `More than ${FREE_OWN_EXERCISES} exercises of your own`,
+    PAID_LINE.routines,
+    PAID_LINE.watch,
+    PAID_LINE.charts,
+    PAID_LINE.weights,
+    PAID_LINE.calculators,
+    PAID_LINE.exercises,
   ],
   buyTitle: `Get ${PLUS_NAME}`,
   payNote: 'You pay through Google Play. You can cancel a monthly or yearly plan there any time.',
@@ -231,16 +242,58 @@ export const LIFE = {
   title2: 'Free for life.',
   body: 'You finished 4 workouts.',
   gym: 'It stays yours when your gym plan ends.',
-  more: 'What you get',
+  more: (n: number): string => `See ${n} more`,
+  less: 'See less',
   done: 'Done',
+  /** R-1425: the closed gift (design B). */
+  boxTitle: 'You have a gift',
+  open: 'Open your gift',
+  /** R-1425: what it is worth. Shown only with a price of the store or our own approved one (never typed here). */
+  worth: 'One-time price',
+  youPay: 'You pay',
+  zero: (price: string): string => (price.startsWith('₹') ? '₹0' : 'Nothing'),
+  worthSpoken: (price: string): string =>
+    price.startsWith('₹') ? `One-time price, ${price.slice(1).trim()} rupees. You pay 0 rupees.` : `One-time price, ${price}. You pay nothing.`,
 } as const;
 
-/** R-1405: "What you get": the Plus list without "Everything in Basic". */
-export const LIFE_GETS: readonly string[] = PLUS_WORDS.paid.slice(1);
+/**
+ * R-1425: the words on the member card (the page of the gift, and the Plan page). "First members" with no number: a place of
+ * a paused gift goes to a second member (plus-gift-two-pools), and the card stays for life. "Free for life" is not on it: the
+ * headline of the gift page and the line under the card on the Plan page say it. "Since", because a day alone on a bank card
+ * reads as the day it ends (fresh reader, 30 Dec 2026).
+ */
+export const LIFE_CARD = {
+  line: 'One of our first members',
+  since: (day: string): string => `Since ${day}`,
+  spoken: `Your ${PLUS_NAME} card`,
+} as const;
+
+/**
+ * R-1425: the 4 best things, open on the page of the gift; `line` = the line of the Plus list that says the same. iPhone has
+ * no watch app, so it names the calculators. PURE.
+ */
+export function lifeBest(iphone: boolean): readonly { icon: 'trend' | 'watch' | 'list' | 'chart' | 'scale'; text: string; line: string }[] {
+  return [
+    { icon: 'trend', text: 'Suggested weights', line: PAID_LINE.weights },
+    iphone
+      ? { icon: 'scale', text: '1-rep max and plate calculators', line: PAID_LINE.calculators }
+      : { icon: 'watch', text: 'MettleUp on your watch', line: PAID_LINE.watch },
+    { icon: 'list', text: 'Unlimited routines', line: PAID_LINE.routines },
+    { icon: 'chart', text: 'Full chart history', line: PAID_LINE.charts },
+  ];
+}
+
+/** R-1425: what "See 2 more" opens: the lines of the Plus list that the 4 best things do not say yet. PURE. */
+export function lifeMore(iphone: boolean): readonly string[] {
+  const said = lifeBest(iphone).map((b) => b.line);
+  return plusPaidLines(iphone)
+    .slice(1) // "Everything in Basic"
+    .filter((line) => !said.includes(line));
+}
 
 /** R-1405: the quiet line on the finish page; `n` = the workouts still to do (1 to 3). PURE. */
 export function lifeLine(n: number): string {
-  return `${n} more ${n === 1 ? 'workout' : 'workouts'} and ${PLUS_NAME} is yours, free for life. First 200 members only.`;
+  return `${n} more ${n === 1 ? 'workout' : 'workouts'} and ${PLUS_NAME} is yours, free for life. 200 places.`;
 }
 
 /** R-1405: one time, to a member who saw the line above. */

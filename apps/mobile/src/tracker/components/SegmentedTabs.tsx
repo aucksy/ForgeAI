@@ -11,10 +11,10 @@ import { useWholeWordsRow, WholeWordsText } from '@/components/WholeWordsText';
 import { tap } from '@/lib/haptics';
 import { color, space, type } from '@/theme/tokens';
 
-export function SegmentedTabs<T extends string>({ tabs, value, onChange }: { tabs: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
+export function SegmentedTabs<T extends string>({ tabs, value, onChange, flush }: { tabs: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void; /** No room under the row: it stays while the page moves (F671). */ flush?: boolean }) {
   const row = useWholeWordsRow(tabs.map((t) => t.label).join('|'), type.size.body);
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: color.border, marginBottom: space.lg }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: color.border, marginBottom: flush ? 0 : space.lg }}>
       {tabs.map((t) => {
         const on = t.id === value;
         return (

@@ -9,6 +9,11 @@ export const thud = () => {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 };
 
+/** R-1425: one strong knock, for the moment a gift lands. */
+export const strong = () => {
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+};
+
 export const success = () => {
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 };

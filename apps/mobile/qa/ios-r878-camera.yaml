@@ -69,7 +69,7 @@ appId: com.mettleup.app
 # TF-444 (small iPhone, run 51879628308): the look below swiped before the page was drawn, so its top was out of sight.
 # Wait for the page first.
 - extendedWaitUntil:
-    visible: "Which body parts do you want to train[?]|Or pick the body parts to train|Start empty workout|Train by body part|Up next: .*|^Join your gym$"
+    visible: "Which body parts do you want to train[?]|Or pick body parts|Start empty workout|Train by body part|Up next: .*|^Join your gym$"
     timeout: 30000
     optional: true
 # in-view: the top of the first page after the welcome. Prototype (setup step 2): "Start training" opens the Gym tab

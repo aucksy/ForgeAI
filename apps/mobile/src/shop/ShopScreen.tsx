@@ -15,7 +15,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { StaffDoorCard } from '@/shop/StaffDoorCard';
 import { STAFF_DOOR_ON } from '@/shop/staffDoor';
@@ -36,7 +36,6 @@ import { shareOnce } from '@/lib/shareOnce';
 import { useGymTheme } from '@/theme/gymTheme';
 import { color, radius, space, type } from '@/theme/tokens';
 import { hasFeature, isBranded } from '@forgeai/theme';
-import { SegmentedTabs } from '@/tracker/components/SegmentedTabs';
 
 import { SHOP_CATEGORIES } from './catalog';
 import { listAgeText } from './gym';
@@ -47,6 +46,7 @@ import { readGymDiets, syncGymDiets, syncGymMeasures } from '@/tracker/services/
 import { useGymSectionRequest } from './gymSectionRequest';
 import { useRenewRequest } from './renewRequest';
 import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, type GymSection } from './gymTab';
+import { GYM_TABS_HEIGHT, GymTabsRow, useStickyTabs } from './GymTabsRow';
 import { GymHeaderMark } from './GymHeaderMark';
 import { GymReadyGate, ReportReady } from './gymSectionReady';
 import { GymHoursRow } from './GymHoursRow';
@@ -129,7 +129,10 @@ function JoinGymDoor() {
   const addedYou = useGymAddedYou((s) => s.shown.length > 0);
   const parts = doorParts({ remembered: remembered != null, otherOpen, addedYou });
   return (
-    <Screen title="Gym" right={<BrandCorner />}>
+    <Screen
+      title="Gym"
+      right={<BrandCorner />}
+    >
       <View style={{ gap: space.lg, paddingBottom: space.xl }}>
         {parts.notice && notice ? <DemoNote text={notice} /> : null}
         {/* F239 (R-629): "Iron Gym added you as a member." Join and Not now, above the remembered gym and the code box. */}
@@ -141,9 +144,7 @@ function JoinGymDoor() {
         ) : null}
         {/* R-782 (owner, 2 Dec 2026: "One way in"): the join card is the only way in here. The R-721 "Connect your gym
             membership" card is gone; Find my gym still opens from the Plan page and the verify pop-up. */}
-        {parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} /> : null}
-        {/* R-1334: how to join, in Hindi: under the way in. */}
-        <HelpVideoRow kind="join" spot="door" />
+        {parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} help={!parts.pending} /> : null}
         {parts.perks ? (
           <View style={{ gap: space.md }}>
             <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
@@ -182,9 +183,13 @@ function PendingGymCard({ gym }: { gym: PendingGym }) {
   return (
     <Card style={{ gap: space.md, backgroundColor: color.surface }}>
       <View style={{ gap: space.xs }}>
-        <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
-          {w.title}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+            {w.title}
+          </Text>
+          {/* R-1428: the video button stands beside the title of the thing that it explains. */}
+          <HelpVideoButton kind="join" spot="door" />
+        </View>
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{w.body}</Text>
       </View>
       <PrimaryButton label={w.button} onPress={() => router.push(pendingGymPath(gym) as never)} testID="gym-door-pending-verify" />
@@ -220,15 +225,26 @@ function GymShop({ link }: { link: GymLink }) {
   // R-225: Shop (first when on) · My gym · Leaderboard. The member's pick holds while the tab is open.
   const [picked, setPicked] = useState<GymSection | null>(null);
   const section = gymSectionShown(picked, shopOn);
+  const sections = gymSections(shopOn);
+  // F671: the tabs stay under the title; another tab starts at its own top (GymTabsRow.tsx).
+  const sticky = useStickyTabs(section);
+  const openTab = (id: GymSection): void => {
+    if (id !== section) sticky.start();
+    setPicked(id);
+  };
+  const pageRef = useRef<View>(null);
+  // From the top of the screen, as the ground is drawn. measureInWindow leaves out the status bar on Android (seen 31 Dec 2026).
+  const [groundY, setGroundY] = useState(0);
   // A reminder tap or a What's new button asked for one part (also when the tab is already open).
   const asked = useGymSectionRequest((s) => s.n);
   useEffect(() => {
     const want = useGymSectionRequest.getState().want;
-    if (want) setPicked(want);
+    if (want) openTab(want);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request moves the tab
   }, [asked]);
   // R-505: "Renew my plan" under a locked "Ask a trainer": back to the top, where "My membership" is.
   const scrollRef = useRef<ScrollView>(null);
-  const typing = useTypingRoom(scrollRef);
+  const typing = useTypingRoom(scrollRef, sections.length > 1 ? GYM_TABS_HEIGHT : 0);
   const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const renewAsked = useRenewRequest((s) => s.at);
   useEffect(() => {
@@ -312,6 +328,33 @@ function GymShop({ link }: { link: GymLink }) {
   // UAT A-03 (30 Oct 2026): "shop" was said three times on one screen (this line, the tab, a heading).
   const tagline = shopOn ? 'Pay at the desk' : 'Your gym';
 
+  // Over each part: the gym (it moves away) and the tabs (they stay).
+  const head = (
+    <View onLayout={sticky.onHead} collapsable={false}>
+      {/* R-517 (owner, 14 Nov 2026): the gym's logo and name, bigger; the logo opens full size. */}
+      {branded ? (
+        <View style={{ marginBottom: space.md }}>
+          <GymHeaderMark tagline={tagline} />
+        </View>
+      ) : null}
+      {!hasList && loading ? (
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.lg }}>
+          <ActivityIndicator color={color.accent} />
+          <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary }}>Loading…</Text>
+        </View>
+      ) : null}
+      {!hasList && !loading && problem ? (
+        <View style={{ gap: space.md, paddingVertical: space.lg }}>
+          <InlineError message={problem} />
+          <GhostButton label="Try again" onPress={() => void refresh(false)} testID="gym-tab-try-again" />
+        </View>
+      ) : null}
+      {hasList && problem ? <QuietLine text={withListAge(problem, listAgeText(productsAt, Date.now()))} /> : null}
+    </View>
+  );
+  // One part only: no row of parts.
+  const tabs = sections.length > 1 ? <GymTabsRow tabs={sections.map((id) => ({ id, label: GYM_SECTION_LABELS[id] }))} value={section} onChange={openTab} stuck={sticky.stuck} groundY={groundY} /> : null;
+
   return (
     <Screen
       title={branded ? 'Gym' : link.gymName}
@@ -327,17 +370,24 @@ function GymShop({ link }: { link: GymLink }) {
         </View>
       }
     >
+      <View ref={pageRef} style={{ flex: 1 }} collapsable={false} onLayout={() => pageRef.current?.measure?.((_x, _y, _w, _h, _pageX, pageY) => setGroundY(pageY))}>
       <ScrollView
+        // Each tab is a page of its own, so it starts where `startAt` says.
+        key={section}
+        contentOffset={sticky.startAt}
+        // The first child is always the head, the second the tabs.
+        stickyHeaderIndices={tabs ? [1] : undefined}
         ref={scrollRef}
         // R-1156: the first tap on "Next" under the gym code box sends the code; it does not only close the keyboard.
         keyboardShouldPersistTaps="handled"
         // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
         {...typing}
         onScroll={(e) => {
+          sticky.onScroll(e);
           typing.onScroll?.(e);
           pageFill.onScroll(e);
         }}
-        scrollEventThrottle={pageFill.scrollEventThrottle}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
@@ -345,27 +395,9 @@ function GymShop({ link }: { link: GymLink }) {
           <RefreshControl refreshing={pulling} onRefresh={() => void refresh(true)} colors={[color.accent]} tintColor={color.accent} progressBackgroundColor={color.surfaceRaised} />
         }
       >
-        {/* R-517 (owner, 14 Nov 2026): the gym's logo and name, bigger; the logo opens full size. */}
-        {branded ? (
-          <View style={{ marginBottom: space.md }}>
-            <GymHeaderMark tagline={tagline} />
-          </View>
-        ) : null}
-        {!hasList && loading ? (
-          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.lg }}>
-            <ActivityIndicator color={color.accent} />
-            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary }}>Loading…</Text>
-          </View>
-        ) : null}
-        {!hasList && !loading && problem ? (
-          <View style={{ gap: space.md, paddingVertical: space.lg }}>
-            <InlineError message={problem} />
-            <GhostButton label="Try again" onPress={() => void refresh(false)} />
-          </View>
-        ) : null}
-        {hasList && problem ? <QuietLine text={withListAge(problem, listAgeText(productsAt, Date.now()))} /> : null}
-
-        <SegmentedTabs tabs={gymSections(shopOn).map((id) => ({ id, label: GYM_SECTION_LABELS[id] }))} value={section} onChange={setPicked} />
+        {head}
+        {tabs}
+        {tabs ? <View style={{ height: space.lg }} /> : null}
         {section === 'gym' ? (
           // D9 (F433): one "Loading your gym…" row until every part below has its first answer (or 4 seconds), then
           // all at once. Keyed by the gym: a new gym starts a new wait; a pull to refresh never hides them again.
@@ -455,6 +487,7 @@ function GymShop({ link }: { link: GymLink }) {
         ) : null}
         <BubbleRoom />
       </ScrollView>
+      </View>
     </Screen>
   );
 }

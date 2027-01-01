@@ -9,7 +9,7 @@ import { HBarList } from '@/components/charts';
 import { Card, FoldSection, StatTile } from '@/components/ui';
 import { Badge } from '@/components/LookBadge';
 import { trimNum } from '@/lib/format';
-import { kgToShown, liftedWords, weightUnitOf } from '@/lib/units';
+import { kgToShown, weightUnitOf, workoutLiftedWords } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -29,7 +29,7 @@ export function SessionSummary({
   exercisesOpen = false,
 }: {
   data: SessionSummaryData;
-  /** The four tiles (time, kg lifted, sets, exercises). Off where the screen already leads with them. */
+  /** The four tiles (time, total kg lifted, sets, exercises). Off where the screen already leads with them. */
   showTotals?: boolean;
   /** Start with the exercises open (a workout's own page, where they are the point). */
   exercisesOpen?: boolean;
@@ -53,7 +53,7 @@ export function SessionSummary({
           {totalVolumeKg <= 0 && workoutDistanceM(data) > 0 ? (
             <StatTile label="Distance" value={fmtTotalDistance(workoutDistanceM(data))} icon="route" />
           ) : (
-            <StatTile label={liftedWords(units, true)} value={Math.round(kgToShown(totalVolumeKg, units))} unit={wu} icon="dumbbell" />
+            <StatTile label={workoutLiftedWords(units, true)} value={Math.round(kgToShown(totalVolumeKg, units))} unit={wu} icon="dumbbell" />
           )}
         </View>
         <View style={{ flexBasis: '47%', flexGrow: 1 }}>
@@ -66,7 +66,7 @@ export function SessionSummary({
       ) : null}
       {needsBodyweight ? (
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, marginTop: -space.sm }}>
-          Log your body weight so pull-ups and dips count in your {liftedWords(units)}.
+          Log your body weight so pull-ups and dips count in your {workoutLiftedWords(units)}.
         </Text>
       ) : null}
 

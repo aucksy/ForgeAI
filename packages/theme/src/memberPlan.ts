@@ -112,16 +112,16 @@ export type PlusOption = 'monthly' | 'yearly' | 'lifetime';
 export const PLUS_OPTIONS: readonly PlusOption[] = ['monthly', 'yearly', 'lifetime'];
 
 /**
- * The approved prices (owner's yes, 31 Oct 2026, R-242), in whole rupees. Google Play shows and charges its own
+ * The approved prices (owner's words, 31 Dec 2026, F56; 149 and 999 before that), in whole rupees. Google Play shows and charges its own
  * price for each product (set in Play Console to these numbers); this list is only shown while Play has not
  * answered. Google keeps 15%.
  */
-export const PLUS_PRICES: Readonly<Record<PlusOption, number>> = { monthly: 149, yearly: 999, lifetime: 2_499 };
+export const PLUS_PRICES: Readonly<Record<PlusOption, number>> = { monthly: 99, yearly: 599, lifetime: 2_499 };
 
 /**
- * The Google Play products (to be made in Play Console, test mode first):
- *  - subscription `mettleup_plus` with two auto-renewing base plans: `monthly` (1 month, Rs 149) and
- *    `yearly` (1 year, Rs 999); no free trial offer in Play (the app's own free month needs no card);
+ * The Google Play products (made in Play Console on 31 Dec 2026, India only, as drafts):
+ *  - subscription `mettleup_plus` with two auto-renewing base plans: `monthly` (1 month, Rs 99) and
+ *    `yearly` (1 year, Rs 599); no free trial offer in Play (the app's own free month needs no card);
  *  - one-time product `mettleup_plus_lifetime` (Rs 2,499), not consumable.
  */
 export const PLAY_PLUS_SUBSCRIPTION = 'mettleup_plus';

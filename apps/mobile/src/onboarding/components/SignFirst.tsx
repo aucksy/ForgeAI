@@ -29,7 +29,7 @@ import { hasQaGoogleStandIn, QA_COPY_MS, qaAccount, qaGoogleAnswer, qaPhoneRefus
 import { unpackProfile } from '@/cloud/pack';
 import { welcomeRefusal } from '@/cloud/accountWords';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { Card } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { PressScale } from '@/components/ui/PressScale';
@@ -407,18 +407,19 @@ export function SignFirst({
 
   return (
     <View style={{ flexGrow: 1 }} testID="sign-first">
-      <View style={{ minHeight: 48, justifyContent: 'center' }}>
+      <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <MettleUpLogo height={26} />
       </View>
 
       <View style={{ paddingTop: face.gym ? space.xl : space.xxl, gap: space.sm }}>
         {face.gym && preview ? <GymFace gym={preview} codeLine={face.gym.codeLine} /> : null}
-        <WholeWordsText
-          accessibilityRole="header"
-          style={{ fontFamily: type.display, fontSize: 30, lineHeight: 36, color: color.ink, letterSpacing: -0.3, marginTop: face.gym ? space.lg : 0 }}
-        >
-          {shown.title}
-        </WholeWordsText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: face.gym ? space.lg : 0 }}>
+          <WholeWordsText accessibilityRole="header" style={{ flex: 1, fontFamily: type.display, fontSize: 30, lineHeight: 36, color: color.ink, letterSpacing: -0.3 }}>
+            {shown.title}
+          </WholeWordsText>
+          {/* R-1426 (F667): "how to join your gym" only for a person with a gym's code. R-1428: beside the title. */}
+          {code && !restore && !retry ? <HelpVideoButton kind="join" spot="first" firstPage busy={signing !== null} /> : null}
+        </View>
         <Text style={{ fontFamily: type.body, fontSize: 16, color: color.inkMuted, lineHeight: 23 }}>{shown.line}</Text>
         {face.finding ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="sign-first-finding">
@@ -540,8 +541,6 @@ export function SignFirst({
                 ) : null}
               </View>
             )}
-            {/* R-1334: how to join, in Hindi. Its place is kept from the first draw, so no button moves when the link comes. */}
-            {restore || retry ? null : <HelpVideoRow kind="join" spot="first" keepPlace busy={signing !== null} />}
           </View>
         )}
       </View>

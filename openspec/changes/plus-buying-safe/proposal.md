@@ -3,12 +3,12 @@
 ## Owner summary
 
 **What you asked (29 Dec 2026, 15:30).** "Yes, can you get that Google Payments started? And what were the pricing we
-decided? Monthly, yearly, and for life?" Prices: 149 rupees a month, 999 a year, 2,499 once for life (your yes, 31 Oct 2026).
+decided? Monthly, yearly, and for life?" Prices: 99 rupees a month, 599 a year, 2,499 once for life (your words, 31 Dec 2026; before that 149 and 999).
 
 **My view, in 3 lines.**
 1. Right order. Buying is built since November, but a second check found 5 faults. We repair them before anybody can pay.
 2. Each fault is about one thing: a person paid, and the app does not know it, or gives it to the wrong account.
-3. Buying stays off. No price, no button and no product changes with this work.
+3. Buying stays off. No button changes with this work. On 31 Dec 2026 you gave new prices; they came in with task 5.7.
 
 **What changes for each role.** Nobody sees anything until you say "payments live". From that day:
 - Member who paid, with a slow Google Play: Plus stays open. Today Plus would close.
@@ -113,7 +113,7 @@ No gap reached a member or Aakash: buying was never on.
 
 | # | Agreed | Where | Requirement |
 |---|---|---|---|
-| L1 | Prices 149, 999, 2,499 | Aakash, 31 Oct 2026, R-242 | still works: prices |
+| L1 | Prices 99, 599, 2,499 (CHANGED from 149, 999, 2,499) | Aakash, 31 Dec 2026, 10:14 IST: "Price A: 99/599/1,999"; for life 2,499, the price on the poster for the first 200 (10:18 IST); before that R-242, 31 Oct 2026 | still works: prices |
 | L2 | One purchase = one MettleUp account; the second gets a clear message and a way out | Order of 29 Dec 2026, google-payments START | A purchase of another account |
 | L3 | A server that is away never closes Plus of a paying member | R-633 A4 | Store answer and server answer together |
 | L4 | A refund closes Plus at the next check | R-633 A9 | still works: a refund |

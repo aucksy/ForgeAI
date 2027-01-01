@@ -22,6 +22,7 @@ appId: com.mettleup.app
           visible:
             id: "life-page"
           timeout: 30000
+      - runFlow: sub-life-open.yaml
       # in-view: fixed at the bottom of the page
       - tapOn:
           id: "life-done"
@@ -177,6 +178,7 @@ appId: com.mettleup.app
           optional: true
       # in-view: a sheet over the app
       - assertNotVisible: "^Put ${GYM} on your home screen$"
+      - runFlow: sub-life-open.yaml
       - runFlow:
           file: sub-see.yaml
           env:
