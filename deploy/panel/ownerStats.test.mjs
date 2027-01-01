@@ -1,7 +1,7 @@
 // node --test deploy/panel  (CI: ci.yml "Panel Worker tests"). F689 (R-1435): the public stats page mettleup.fit/@aucksy.
 // EXAMPLES ONLY: the numbers, days and kinds here are made up (this repository is public).
 import assert from 'node:assert/strict';
-import { afterEach, beforeEach, test } from 'node:test';
+import { afterEach, beforeEach, mock, test } from 'node:test';
 
 import { PAGE_CSP } from './gymPageServe.js';
 import { checkStats, didNotOpen, handleOwnerStats, notHere, renderStatsPage } from './ownerStats.js';
@@ -27,6 +27,7 @@ let reply;
 const ctx = { waitUntil: (p) => jobs.push(p) };
 
 beforeEach(() => {
+  mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-29T12:00:00+05:30') }); // the page is drawn on this day
   store = new Map();
   calls = [];
   jobs = [];
@@ -54,6 +55,7 @@ beforeEach(() => {
   };
 });
 afterEach(() => {
+  mock.timers.reset();
   globalThis.caches = real.caches;
   globalThis.fetch = real.fetch;
   console.warn = real.warn;
@@ -84,7 +86,7 @@ test('the page: every number with its label, our headers, and one question to th
   const html = await res.text();
   for (const want of ['Aakash Pahuja', 'Lifting since May 2022.', '<b>2,700,000</b><span>kg lifted in total</span>', '<dt>workouts</dt><dd>540</dd>', '<dt>hours of training</dt><dd>700</dd>',
     '<dt>weeks in a row, his best streak</dt><dd>60</dd>', '<span>Leg press</span><b>120 kg x 12 reps</b>', '<span>Sumo deadlift</span><b>92.5 kg x 1 rep</b>', '<span>Push</span><span class="soft">28 Dec 2026</span>',
-    '<span>Workout</span><span class="soft">26 Dec 2026</span>', 'Updated 29 Dec 2026.', 'Get the app, free', '<link rel="canonical" href="https://mettleup.fit/@aucksy">']) assert.ok(html.includes(want), want);
+    '<span>Workout</span><span class="soft">26 Dec 2026</span>', 'Updated 29 Dec 2026.', '2026 so far', 'Get the app, free', '<link rel="canonical" href="https://mettleup.fit/@aucksy">']) assert.ok(html.includes(want), want);
   assert.doesNotMatch(html, /<script|noindex|utm=x/);
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /\/rest\/v1\/rpc\/public_stats_page$/);
