@@ -37,7 +37,7 @@ import { errorWords } from '../../shop/logic';
 import { Avatar, Button, Card, EmptyState, ErrorBanner, PageHeader, Pill, SectionTitle, Sheet, TextField, Toast, color, font, radius, space } from '../kit';
 import { useOffline } from '../offlineContext';
 
-type Load = { state: 'loading' } | { state: 'missing' | 'refused' } | { state: 'error'; message: string } | { state: 'ready'; feed: FeedAnswer };
+type Load = { state: 'loading' } | { state: 'missing' } | { state: 'refused' } | { state: 'error'; message: string } | { state: 'ready'; feed: FeedAnswer };
 type Who = { gym: string; roster: string; name: string };
 /** The question that stands open. */
 type Ask =
@@ -208,7 +208,7 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
     }
   };
 
-  const switchTo = (on: boolean) =>
+  const turnFeed = (on: boolean) =>
     act('switching', async () => (await feedApi.switchFeed(ownerKey, on), true), on ? t('The Gym feed is on.') : t('The Gym feed is off.'));
   const typed = stopReason(reason);
   const openReports = feed.reports.filter((r) => r.state === 'open');
@@ -244,7 +244,7 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
             {feed.offAt &&
               (feed.canStop ? (
                 <div style={buttons}>
-                  <Button data-testid="feed-turn-on" disabled={locked} onClick={() => switchTo(true)}>
+                  <Button data-testid="feed-turn-on" disabled={locked} onClick={() => turnFeed(true)}>
                     {t('Turn on')}
                   </Button>
                 </div>
@@ -460,7 +460,7 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
         </Question>
       )}
       {ask?.what === 'off' && (
-        <Question title={t('Turn the Gym feed off?')} error={error} yes={t('Turn off')} no={t('Keep it on')} locked={locked} onYes={() => switchTo(false)} onClose={close}>
+        <Question title={t('Turn the Gym feed off?')} error={error} yes={t('Turn off')} no={t('Keep it on')} locked={locked} onYes={() => turnFeed(false)} onClose={close}>
           {ranking ? t('Members will not see each other’s workouts or the ranking any more.') : t('Members will not see each other’s workouts any more.')}{' '}
           {t('You can turn it on again within 30 days and all posts come back. After that they are deleted.')}
         </Question>

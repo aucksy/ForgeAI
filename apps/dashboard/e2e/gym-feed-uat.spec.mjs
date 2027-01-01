@@ -133,6 +133,29 @@ test('the owner: the alert opens the page; reports, workouts, remove and put bac
   await part(page, 'feed-turn-on').click();
   await see(part(page, 'feed-posts'));
 
+  // No answer: the page says so, and "Try again" reads it. "Refresh" shows what is new.
+  server.offline.add('owner_feed');
+  await show(page, PHONE);
+  await see(part(page, 'feed-again'), { timeout: 15_000 });
+  await expect(main(page)).toContainText('Couldn’t load the Gym feed.');
+  await shot(page, 'gym-feed-no-answer-phone');
+  server.offline.delete('owner_feed');
+  await part(page, 'feed-again').click();
+  await see(part(page, 'feed-posts'));
+  st.posts[1].removed = { on: '2026-10-17', by: 'gym', who: 'Sunita Verma' };
+  await part(page, 'feed-refresh').click();
+  await expect(part(page, 'feed-removed')).toContainText('Removed by Sunita Verma on 17 Oct');
+
+  // Without internet: what is there stays, every button is off, and the page says why.
+  await page.context().setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await see(part(page, 'feed-offline'), { timeout: 30_000 });
+  await expect(part(page, 'feed-offline')).toHaveText('You need internet for this.');
+  await expect(part(page, 'feed-refresh')).toBeDisabled();
+  await expect(part(page, 'feed-posts').getByTestId('post-menu').first()).toBeDisabled();
+  await shot(page, 'gym-feed-offline-phone');
+  await page.context().setOffline(false);
+
   // The same page in Hinglish.
   await show(page, { ...PHONE, lang: 'hi' });
   await see(part(page, 'feed-posts'), { timeout: 15_000 });
@@ -152,7 +175,7 @@ test('nobody shares yet: what to do; a server without the feed has no menu line'
   await show(page, COMPUTER);
   await see(part(page, 'feed-app-waits'), { timeout: 15_000 });
   await expect(main(page)).toContainText('No member shares yet.');
-  await expect(page.getByRole('link', { name: 'Gym feed' }).first()).toBeVisible();
+  await see(page.getByRole('link', { name: 'Gym feed' }).first());
   await shot(page, 'gym-feed-empty-wide');
   await show(page, PHONE);
   await see(part(page, 'feed-app-waits'), { timeout: 15_000 });
