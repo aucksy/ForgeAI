@@ -76,8 +76,8 @@ Numbers stand as 2,691,645 (the same form as on the portfolio).
 ## Impact map
 | Touched part | Also used by | Still-works scenario | Test that proves it |
 |---|---|---|---|
-| hosts.js `routeFor`, mettleup.fit | member website, legal pages, demo form, every other path to the panel | still works: the other addresses of mettleup.fit | hosts.test.mjs (all present cases) + live read |
-| hosts.js | gyms., app., join. and the old address | still works: the other hosts | hosts.test.mjs |
+| hosts.js `routeFor`, mettleup.fit | member website, legal pages, demo form, every other path to the panel | still works: the member website; still works: the legal pages; still works: the demo form; still works: every other path to the panel | hosts.test.mjs: '/' stays 'members', /privacy /terms /refund /about and POST /api/lead stay 'app', /start /demo /j/CODE move to app.mettleup.fit + live read |
+| hosts.js | gyms., app., join. and the old address | still works: gyms., app., join. and the old address | hosts.test.mjs: '/@aucksy' and '/aucksy' on each of these hosts give what they give today |
 | worker.js order of routes | gym links that start on mettleup.fit | still works: a gym link on mettleup.fit | hosts.test.mjs, linkPages.test.mjs |
 | the list anon_ok | the safety check of the whole database | still works: the database safety check | supabase/tests/security.sql |
 | a new table | nightly backup, clean-up job (keep_rules) | still works: the nightly backup and the clean-up | supabase/tests/0136 and 0179 |

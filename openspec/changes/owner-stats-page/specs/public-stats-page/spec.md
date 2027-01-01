@@ -85,11 +85,23 @@ The summary MUST NOT hold email, phone, gym, body weight, photos, notes, typed t
 - THEN the function says off, and no number of the account is kept in the table
 
 ### Requirement: Everything around it stays the same
-#### Scenario: still works: the other addresses of mettleup.fit
-- WHEN somebody opens /, /gyms, /privacy, /start or /members on mettleup.fit
-- THEN each goes where it goes today
+#### Scenario: still works: the member website
+- WHEN somebody opens / or /gyms on mettleup.fit
+- THEN / is the member website and /gyms goes to gyms.mettleup.fit, as today
 
-#### Scenario: still works: the other hosts
+#### Scenario: still works: the legal pages
+- WHEN somebody opens /privacy, /terms, /refund, /delivery, /contact, /about, /data-agreement or /delete-account on mettleup.fit
+- THEN the same page opens as today
+
+#### Scenario: still works: the demo form
+- WHEN a gym owner sends the free demo form (POST /api/lead)
+- THEN it arrives as today
+
+#### Scenario: still works: every other path to the panel
+- WHEN somebody opens /start, /demo or any other path that does not start with /@ and is not /aucksy on mettleup.fit
+- THEN it moves to the same path on app.mettleup.fit, as today
+
+#### Scenario: still works: gyms., app., join. and the old address
 - WHEN somebody opens a path on gyms., app., join. or the old address
 - THEN nothing changed, also for a path that starts with /@
 

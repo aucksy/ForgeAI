@@ -12,17 +12,17 @@
 
 ## 3. Pictures
 - [ ] 3.1 `apps/dashboard/e2e/owner-stats-page.spec.mjs`: the real page with the real public numbers, at 360 x 800, at his phone (412 wide, text 1.3) and at 1280 x 800; "not here"; "did not open"; no sideways scroll; the button's address. Proof: pictures of the cloud run, read one by one.
-- [ ] 3.2 BEFORE everything else: the page code of 2.2 and the pictures of 3.1 on the branch `try/owner-stats-page`, with made-up words nowhere and his real public numbers. He sees the pictures at 360, at his phone and on a computer. His yes to the look goes in the Gate. Only then 1, 2 and 4.
+- [ ] 3.2 BEFORE everything else: the page code of 2.2 and the pictures of 3.1 on the branch `try/owner-stats-page`, with the numbers he agreed to show. The days and kinds of the 5 previous workouts and the reps of the best lifts are examples there, because the repository is public; the live page shows the real ones. He sees the pictures at 360, at his phone and on a computer. His yes to the look goes in the Gate. Only then 1, 2 and 4.
 
 ## 4. Papers and landing
 - [ ] 4.1 `docs/system-map/features.json`: one new row for the page, and hosts.js in F-server-100. `docs/OWNER-INBOX.md` row F689. Proof: `scripts/ci/test_system_map.py`.
-- [ ] 4.2 Tell the chats MAIN and Websites before the push. Push to `land/owner-stats-page`, read the GitHub Actions result.
+- [ ] 4.2 Tell the chats MAIN and Websites that `deploy/panel/hosts.js` and `deploy/panel/worker.js` change. Then push to `land/owner-stats-page`. Proof: the run id of the green GitHub Actions run, written under this task.
 - [ ] 4.3 A fresh agent runs openspec-verify-change and writes `verify.md`, one row for each scenario.
 
 ## 5. Live, each step only with his yes that names it
-- [ ] 5.1 Database: apply 0241 in the Supabase SQL editor, then find the account: the one that is not the first Google sign-in and holds 400 or more of the same workout ids (the query of 1 Jan 2027). It must be exactly one, with 535 or more workouts, and `_public_stats_make` must give 2,691,645 kg or more. Only then add the row. To point the page to another account later: the same steps, with `data` and `made_at` set to null. Proof: dated live read of `public_stats_page()`, as anon through the public address, kilos next to the count from his sets.
+- [ ] 5.1 Database: apply `supabase/migrations/0241_public_stats_page.sql` in the Supabase SQL editor, then find the account: the one that is not the first Google sign-in and holds 400 or more of the same workout ids (the query of 1 Jan 2027). It must be exactly one, with 535 or more workouts, and `_public_stats_make` must give 2,691,645 kg or more. Only then add the row. To point the page to another account later: the same steps, with `data` and `made_at` set to null. Proof: dated live read of `public_stats_page()`, as anon through the public address, kilos next to the count from his sets.
 - [ ] 5.2 Panel deploy (the website server). Proof: dated live reads of /@aucksy, /aucksy, /@aucksy.json, /@someone, /, /privacy, /j/CODE.
-- [ ] 5.3 He looks at the page. The app shows more kilos for "All time", because it adds his body weight for pull-ups and dips; the page does not. Then the portfolio chat gets the final address.
+- [ ] 5.3 He opens https://mettleup.fit/@aucksy, drawn by `deploy/panel/ownerStats.js`. Tell him: the app shows more kilos for "All time", because it adds his body weight for pull-ups and dips; the page does not. Then the portfolio chat gets the final address. Proof: his words, and a picture of the live page on his phone size.
 - [ ] 5.4 After 5.2 is proven: one line in `scripts/watch/outage.mjs` for https://mettleup.fit/@aucksy.json (200 and a kg above 0), with its case in `watch.test.mjs`.
 
 ## Open from build
