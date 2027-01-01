@@ -562,6 +562,19 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
   {
+    // R-1402: true from 0239 and the panel deploy with the page on; the `unreleased` line goes in the commit of that live day.
+    id: 'gym-feed-owner',
+    who: 'owner',
+    title: 'The Gym feed: see and remove what members post',
+    unreleased: 'db 0239: the page Gym feed in the gym panel',
+    text:
+      'Members who share see each other’s workouts in the MettleUp app. Each member turns it on under Gym, then Feed. Only members of your gym can see it. ' +
+      'Open "Gym feed" (on a phone, under More). To remove a workout, tap the three dots, then "Remove from the feed". You can put it back within 30 days. ' +
+      'Reports stand at the top. Please answer each one within 24 hours. MettleUp sees them too. ' +
+      'Only the owner can tap "Stop this member", or switch the feed off for everyone. Switched off, the posts are kept for 30 days.',
+    screens: ['apps/dashboard/src/crm/ui/screens/GymFeed.tsx'],
+  },
+  {
     // F673: true from 0236 and 0237 on; its `unreleased` line goes in the commit of the live day (openspec challenge-days-right).
     id: 'challenge-winners-and-free-days',
     who: 'owner',

@@ -167,6 +167,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-1402: the page Gym feed; waits for 0239 and its own panel deploy.
+      'pending-gym-feed-page',
       // R-1424, R-1208: waits for app 0.89.0 on Google Play (HQ: "Start the offer") and the panel deploy after it.
       'pending-checkin-by-location',
       // R-1360: waits for JOIN_PAY.

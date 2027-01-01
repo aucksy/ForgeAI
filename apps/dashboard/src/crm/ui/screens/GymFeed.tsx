@@ -139,7 +139,7 @@ export function GymFeedScreen() {
       ) : load.state === 'loading' ? (
         <p style={quiet}>{t('Loading…')}</p>
       ) : (
-        <Ready ownerKey={key} feed={load.feed} off={offline} read={read} flash={flash} />
+        <FeedPage ownerKey={key} feed={load.feed} off={offline} read={read} flash={flash} />
       )}
       {toast && <Toast message={toast} />}
     </>
@@ -166,7 +166,8 @@ const list = { listStyle: 'none', margin: 0, padding: 0 } as const;
 const buttons = { display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm } as const;
 const dot = (...parts: (string | null)[]): string => parts.filter(Boolean).join(' · ');
 
-function Ready({ ownerKey, feed, off, read, flash }: { ownerKey: string; feed: FeedAnswer; off: boolean; read: (atLeast?: number) => Promise<void>; flash: (m: string) => void }) {
+/** The page with the answer on it. */
+export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: string; feed: FeedAnswer; off: boolean; read: (atLeast?: number) => Promise<void>; flash: (m: string) => void }) {
   const ranking = useFeatureCheck()('challenge');
   const [ask, setAsk] = useState<Ask | null>(null);
   const [error, setError] = useState<string | null>(null);

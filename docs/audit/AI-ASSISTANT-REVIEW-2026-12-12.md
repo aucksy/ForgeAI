@@ -222,3 +222,5 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 29 Dec 2026, F658: a new help article tells the owner about the daily alert "Members who stopped coming" and how to change it, so the AI can answer
   that question. The alert itself is made by a rule in the database, not by an AI. The AI's tools and the credits are the same. No new data goes to
   any AI.
+- 1 Jan 2027, R-1402: the AI Assistant knows one more page, "Gym feed", and a new help article tells the owner how to use it. Both go live with that page.
+  The AI cannot read the feed, its photos or its reports, and has no tool for them. The credits are the same. No new data goes to any AI.
