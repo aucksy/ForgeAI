@@ -1,0 +1,13 @@
+// R-1348 (F598): clips.mettleup.fit, the exercise clips. Files only: there is no "main", so no request counts as a
+// server call, and a panel deploy can never lose a clip. How to publish and the way back: README.md.
+{
+  "name": "mettleup-clips",
+  "compatibility_date": "2026-10-01",
+  // `wrangler deploy` runs this first and stops when it fails. No skip switch. `verify`: public/ is the site of this
+  // commit. Then the deploy gate (R-931, scripts/ci/deploy_gate.py). `&&` works in cmd and in sh.
+  "build": { "command": "python ../../scripts/clips_site.py verify && python ../../scripts/ci/deploy_gate.py clips" },
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "clips.mettleup.fit", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
