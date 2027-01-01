@@ -9,7 +9,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - FAULTY TESTS, in time-lost-to-faulty-tests.md: TF-684 (run 53182107269, 30 minutes) and TF-686 (run 53182409729, 5 minutes). Run 53183510023 (10 minutes) had one more wrong step of the same picture script; its row comes with its repair. TF-681 (run 53156861534, 293 minutes) began on 1 January and is counted there.
 - PROCESS, no red run: the plan for one test report of the Gym feed had a gap. A member can share only with a plan at the gym and a proven number, and the plan did not say so. The test report waits for the owner's answer.
 - PROCESS, no cost: a chat wrote a file into the folder of the live gym guard with a shell command, and the guard did not stop that write. The live tool was not changed. It goes to the weekly review of 5 January.
-- CAUSE NOT PROVEN, 22 minutes: run 53195145073, the landing of the system map (TF-685). One test of "Plus stays" was red in New York time only. It is likely that a busy machine was too slow for the test. The system map is not on main yet.
+- FAULTY TEST, 22 minutes: run 53195145073, the landing of the system map (TF-685). The cause is proven now (Mobile chat, 03:49): a fixed wait was too short on a slow machine. Three tests are repaired (6125b7465); the repair lands with the Gym feed. The system map is not on main yet.
 - REAL BUG: F690, small and old. After a wait ends, the big orange button tells a screen reader only "busy" and not its name.
 - Stops next time: a test that waits for the app waits until the loading parts are in, and not for a number of turns (as the repair of TF-527). A plan for a live test names what the server asks first.
 
