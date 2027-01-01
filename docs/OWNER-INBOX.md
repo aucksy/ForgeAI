@@ -1101,6 +1101,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F277 A 20 to 30 second promo video | Planned | Your list, 27 Nov 2026 (O-30). | A short lifestyle video about what the app does for you, for the Play listing and ads. |
 | F278 Link with calorie apps like Lose It | Idea | Your list, 27 Nov 2026 (O-33): research. | Research whether protein intake and sleep can come in from calorie apps. |
 | F279 Research TLA+ for finding logic bugs | Idea | Your list, 27 Nov 2026 (O-35): research. | Find out whether TLA+ (a way to prove logic correct) would catch real bugs for its cost. |
+| F689 A public page with your training numbers on mettleup.fit, only for you | Planned | Your words, 1 Jan 2027: "just for me and my profile, I wonder if there's a way to put my stats on the metal-up.fit website / my username there, and then replace it on the website. I don't want it done for other users yet". The plan is written (R-1434); it waits for your yes. | mettleup.fit/@aucksy shows your total kilos, workouts, hours, best lifts and previous workouts from your MettleUp account. It updates by itself. Every other name says "not here". Your portfolio then links to this page in place of Hevy. |
 
 ---
 
