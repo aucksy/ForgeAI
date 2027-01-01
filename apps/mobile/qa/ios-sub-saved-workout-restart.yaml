@@ -4,6 +4,7 @@
 # workout is saved". No `env:` here (trap 22).
 appId: com.mettleup.app
 ---
+# saved-by: two evalScript lines wait a full 10 s before the stop (the rule reads only the other pauses), and the card proves it after the start
 - openLink: "mettleup://qa-draft?reads=fail"
 # removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
 # TF-251, TF-402: iOS can ask "Open in MettleUp?" many seconds after the link. The link has no page of its own (it goes
@@ -50,6 +51,7 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "Minimise workout. It keeps running."
           timeout: 30000
+      # saved-by: two evalScript lines wait a full 10 s before the stop (the rule reads only the other pauses), and the card proves it after the start
       - openLink: "mettleup://qa-draft?reads=fail"
       - runFlow:
           file: ios-sub-open-prompt.yaml
