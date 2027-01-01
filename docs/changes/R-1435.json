@@ -5,7 +5,7 @@
   "family": "A public page with one person's training numbers (F689)",
   "findings": [
     "F689",
-    "openspec/changes/owner-stats-page"
+    "openspec/changes/archive/2027-01-01-owner-stats-page"
   ],
   "approved_by": "Owner, 01 Jan 2027 14:10 IST (chat 860e4894), typed: \"I am happy with the look of my stats page, build it\" = the look and the build. NOT the database step 0241 and NOT the deploy. Then in the build chat fd15d206, 01 Jan 2027: about 14:55 IST, typed: \"It's fine, just put it live, bro.\" = this page goes live; about 15:03 IST, typed: \"yes\" = database step 0241.",
   "status": "active",
@@ -15,7 +15,7 @@
   "file_boundary": [
     "deploy/panel/ownerStats.js",
     "apps/dashboard/e2e/owner-stats-page.spec.mjs",
-    "openspec/changes/owner-stats-page/",
+    "openspec/changes/archive/2027-01-01-owner-stats-page/",
     "deploy/panel/ownerStats.test.mjs",
     "deploy/panel/hosts.js",
     "deploy/panel/hosts.test.mjs",
@@ -45,7 +45,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/owner-stats-page/proposal.md: no public page or user name exists in the product today."
+      "evidence": "openspec/changes/archive/2027-01-01-owner-stats-page/proposal.md: no public page or user name exists in the product today."
     },
     "G1_design": {
       "done": true,
@@ -53,7 +53,7 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/owner-stats-page/review.md: 15 findings, all repaired in the plan."
+      "evidence": "openspec/changes/archive/2027-01-01-owner-stats-page/review.md: 15 findings, all repaired in the plan."
     },
     "G3_tests_first": {
       "done": true,
@@ -143,7 +143,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/owner-stats-page/verify.md: 24 scenarios PASS, 3 NOT PROVEN with the reason (the live page, which comes with the deploy; a test that runs the app's count and the server's count on the same sets: the live total is equal to the known 2,691,645 kg; two visitors at the first count). Cloud run 53123587932 on 065311246: all jobs green, 0241 24 checks, security 15 checks; landed as 374632672. Database step 0241 is live and was read as a visitor: state ok, 535 workouts."
+      "evidence": "openspec/changes/archive/2027-01-01-owner-stats-page/verify.md: 27 scenarios, 27 PASS, graded by two fresh checkers. Whole runs 53123587932 (landed as 374632672) and 53165400598 (landed as d5b311e3a), every job green. Database step 0241 is live. The outage watch reads the page (run 53168122769: OK)."
     },
     "G7_delivered": {
       "done": true,
