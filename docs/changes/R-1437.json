@@ -1,0 +1,122 @@
+{
+  "id": "R-1437",
+  "title": "A help video button beside each page title of the gym panel (F685)",
+  "lane": "standard",
+  "family": "People look for help on the page where they are stuck, and find none there",
+  "findings": [
+    "F685",
+    "openspec/changes/panel-page-videos"
+  ],
+  "approved_by": "\"Look is good\" (Aakash, MAIN chat, 1 Jan 2027, 18:50 IST, after the picture sheets of phone and computer). It covers the look and the build. NOT the deploy: MAIN asks one question that names it, for 2 January 2027 after 20:00.",
+  "status": "active",
+  "waiting_for": "The owner's yes to the panel deploy of 2 January 2027.",
+  "session_id": "e2744821-a99c-4af6-b39c-9b21261fe330",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/page-videos-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/CrmApp.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/pageVideos.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/AllVideosCard.tsx",
+    "apps/dashboard/src/crm/ui/PageVideos.tsx",
+    "apps/dashboard/src/crm/ui/kit.tsx",
+    "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
+    "apps/dashboard/test/crm/hinglish.test.ts",
+    "apps/dashboard/test/crm/pageVideos.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/hq/english.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "deploy/panel/hosts.test.mjs",
+    "deploy/panel/panelVideos.js",
+    "deploy/panel/panelVideos.test.mjs",
+    "deploy/panel/worker.js",
+    "docs/changes/R-1437.json",
+    "docs/system-map/**",
+    "docs/legal/data-flows.json",
+    "docs/TIME-LOST/other-time-lost.md",
+    "docs/qa/test-faults.jsonl",
+    "openspec/changes/panel-page-videos/**"
+  ],
+  "screens": [
+    "Every page of the gym panel that has a video: Today, Members, one member, Visits, Money, Enquiries, Plans, Messages & offers",
+    "Help and feedback",
+    "AI Assistant"
+  ],
+  "neighbour_screens": [
+    "Pages with no video",
+    "Demo gym",
+    "What's new"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "the gym panel is a web page; nothing in the apps changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, mentor view; one shared title bar, so all pages get it at once"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Real pictures of the build, run 53142902424 on try/f685-design; his yes \"Look is good\""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, 1 Jan 2027: 3 A, 8 B, 1 C, all answered in review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "pageVideos.test.ts, panelVideos.test.mjs and page-videos-uat.spec.mjs: the address, the button and the lists do not exist on the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Quick cloud check 53165901600 on 9ab7e3c45, green: 13 browser tests of this change, all unit tests of the panel, the panel server, HQ and the member app"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "A fresh helper proved 29 scenarios with the pictures of run 53160533904 (28 PASS, 0 FAIL, 1 waits for the whole round) and found 6 weak points: 5 repaired, 1 kept with its reason (review.md). The repaired screens were read again in the pictures of rounds 3 and 4",
+      "feel_findings": [
+        {
+          "screen": "Help and feedback",
+          "what": "See all help videos landed at the top of the page, far from the videos",
+          "status": "fixed",
+          "fix": "c939f17e9: the link opens the page at the videos"
+        },
+        {
+          "screen": "AI Assistant",
+          "what": "The page had no button, because it draws its own title",
+          "status": "fixed",
+          "fix": "c939f17e9: the button stands beside its own title"
+        },
+        {
+          "screen": "Every page of the gym panel that has a video: Today, Members, one member, Visits, Money, Enquiries, Plans, Messages & offers",
+          "what": "The wide button could push the buttons of the page",
+          "status": "fixed",
+          "fix": "c939f17e9: round button up to 1279 px"
+        },
+        {
+          "screen": "Every page of the gym panel that has a video: Today, Members, one member, Visits, Money, Enquiries, Plans, Messages & offers",
+          "what": "One video, but words for many",
+          "status": "fixed",
+          "fix": "c939f17e9: words for one video"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "On main ec56a4ace since 2 Jan 2027, 01:57. CI 53170753976 on 0716105f1: every job green, 1,388 browser tests passed, 1 skipped. Android 53170855544, owner phone 53170858195 and iPhone 53170860594, 53170872590, 53170874949 green on the same commit. verify.md: 31 scenarios PASS. The live reads come after the deploy (that is G7)."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

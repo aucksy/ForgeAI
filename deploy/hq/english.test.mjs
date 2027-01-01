@@ -350,7 +350,8 @@ test('pure parts: free-tier reading, tags kept out, cost, words', () => {
   // Raised 9,000 -> 9,500 (R-1248, 24 Dec 2026): 2 owner articles came out of hiding, their names add about 270 letters.
   // Raised 9,500 -> 9,600 (0.89.0, 29 Dec 2026): the owner page about check-in by location is shown; its title and 4 names add about 100.
   // Raised 9,600 -> 9,700 (1 Jan 2027): three help pages are shown (two about free days in a challenge, one about the Gym feed).
-  assert.ok(systemText('admin').length < 9700 && systemText('member').length < 9700, 'the instructions stay small');
+  // Raised 9,700 -> 9,800 (F685, 2 Jan 2027): one help page about the help videos of the pages; its title and a button name add 50.
+  assert.ok(systemText('admin').length < 9800 && systemText('member').length < 9800, 'the instructions stay small');
   for (const code of ['GEMINI_KEY_MISSING', 'GEMINI_FREE_TIER', 'GEMINI_KEY_BAD', 'GEMINI_TIER_UNKNOWN', 'GEMINI_BUSY', 'GEMINI_FAILED', 'DRAFT_EMPTY']) {
     assert.notEqual(errorWords(code), errorWords('SOMETHING_ELSE'), `${code} has its own words`);
     assert.ok(!/[A-Z]{2,}_/.test(errorWords(code)), `${code} words show no code`);

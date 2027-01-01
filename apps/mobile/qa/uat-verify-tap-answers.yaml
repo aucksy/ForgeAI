@@ -138,8 +138,6 @@ appId: com.mettleup.app
       # As the iPhone's sister (ios-verify-tap-answers.yaml): the card still waits, and from now on this test build answers
       # "another number" to its check. No second tap on the button: the live server takes one number only once a minute
       # ("You asked a moment ago", TF-684).
-      # removed-check: the second way to this card (Back, the number, the button) is gone; its looks at the join screen stand in
-      # STEP=tap, and the card itself is still looked at strictly in sub-verify-other-number.yaml (TF-684).
       - openLink: "mettleup://qa-plan?slow=off&find=other"
       - runFlow:
           file: sub-verify-other-number.yaml
@@ -235,6 +233,8 @@ appId: com.mettleup.app
     commands:
       # The case of this name stands at the end of STEP=main now (TF-683): it asks the server, and the runner calls this step
       # after the internet was off, when the app can wait on its dead connection (F686). The runner still calls it last.
+      # removed-check: "the join screen leaves after the tap" stood here a second time. STEP=main has it, strict. The second tap is
+      # gone, because the server takes one number once a minute (TF-684). The card is looked at in sub-verify-other-number.yaml.
       # in-view: the same page as at the end of STEP=online, with the button in view
       - assertVisible:
           id: "join-quiet-go"

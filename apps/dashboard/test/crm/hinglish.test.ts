@@ -30,6 +30,7 @@ import { CHECKIN_SPOT_WORDS } from '../../src/crm/logic/checkinSpot';
 import { DESK_PHONE_WORDS } from '../../src/crm/logic/deskPhone';
 import { FORGE_ACCESS_WORDS } from '../../src/crm/ui/ForgeAccessCard';
 import { HELP_VIDEO_LINES } from '../../src/crm/logic/helpVideos';
+import { PAGE_VIDEO_GROUPS } from '../../src/crm/logic/pageVideos';
 import { ENQUIRY_PAY_WORDS, JOIN_MONEY_WORDS } from '../../src/crm/logic/joinPay';
 import { PHONE_EMPTY } from '../../src/crm/ui/screens/GymPhoneStep';
 
@@ -185,6 +186,8 @@ describe('the translated screens are complete', () => {
       ...Object.values(CHECKIN_SPOT_WORDS),
       // R-1212: the small lines of the Hindi help videos.
       ...HELP_VIDEO_LINES,
+      // F685: the page names over the list of all videos.
+      ...PAGE_VIDEO_GROUPS,
       // R-1392: "their app sends this too".
       ...Object.values(APP_SENDS_WORDS),
       // R-1250: the MettleUp access card (its title is a name and stays).
