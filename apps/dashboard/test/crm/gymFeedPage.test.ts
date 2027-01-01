@@ -34,10 +34,13 @@ afterEach(() => {
 });
 
 describe('the page "Gym feed"', () => {
-  it('the owner sees all six parts, the reports before the workouts', () => {
+  it('the owner sees all six parts, the open reports first', () => {
     const p = page({});
     for (const id of ['feed-sharing', 'feed-switch', 'feed-reports', 'feed-posts', 'feed-removed', 'feed-stopped', 'report-stop', 'feed-more']) expect(p.has(id), id).toBe(true);
-    expect(p.html.indexOf('feed-reports')).toBeLessThan(p.html.indexOf('feed-posts'));
+    expect(p.html.indexOf('feed-reports')).toBeLessThan(p.html.indexOf('feed-sharing'));
+    expect(p.html.indexOf('feed-sharing')).toBeLessThan(p.html.indexOf('feed-posts'));
+    const calm = page({ reports: [{ ...report, state: 'hq', decision: 'kept' }] }).html;
+    expect(calm.indexOf('feed-sharing')).toBeLessThan(calm.indexOf('feed-reports'));
   });
 
   it('the desk can answer, remove and put back, and has no switch and no "Stop this member"', () => {
@@ -50,9 +53,15 @@ describe('the page "Gym feed"', () => {
   it('what MettleUp decided has no button for the gym', () => {
     const p = page({ posts: [], reports: [{ ...report, state: 'hq', decision: 'removed' }], removed: [{ ...post, by: 'hq' }], stopped: [{ ...who, by: 'hq', reason: 'x' }] });
     expect(p.html).toContain('Decided by MettleUp: removed');
+    expect(p.has('report-by')).toBe(false);
     expect(p.html).toContain('Removed by MettleUp');
     expect(p.html).toContain('Stopped by MettleUp');
     for (const id of ['report-remove', 'report-keep', 'post-back', 'member-allow']) expect(p.has(id), id).toBe(false);
+  });
+
+  it('a reported photo stands there large enough to judge; a reported workout has none', () => {
+    expect(page({ reports: [{ ...report, kind: 'person', reason: 'photo', photo: '/9j/AAAA' }] }).has('report-photo')).toBe(true);
+    expect(page({ reports: [{ ...report, photo: '/9j/AAAA' }] }).has('report-photo')).toBe(false);
   });
 
   it('without internet every button and the switch are off', () => {

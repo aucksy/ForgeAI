@@ -51,14 +51,28 @@ test('the owner: the alert opens the page; reports, workouts, remove and put bac
   await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/feed');
 
   await see(part(page, 'feed-sharing'), { timeout: 15_000 });
-  await expect(part(page, 'feed-sharing')).toHaveText('8 of 42 members in the app share');
+  await expect(part(page, 'feed-sharing')).toHaveText('8 of 42 members in the app share their workouts');
   await expect(main(page).getByRole('heading', { level: 2 }).first()).toHaveText('Reports');
   await expect(part(page, 'feed-posts').getByRole('listitem')).toHaveCount(30);
+  await expect(part(page, 'report-by')).toHaveText(['Please answer now.', 'The 24 hours are over. Please answer now.']);
+  await expect.poll(() => part(page, 'report-photo').evaluate((i) => i.naturalWidth)).toBeGreaterThan(50);
   await shot(page, 'gym-feed-owner-phone');
   await shot(page, 'gym-feed-owner-phone-whole', { full: true });
   await show(page, COMPUTER);
   await see(part(page, 'feed-posts'), { timeout: 15_000 });
   await shot(page, 'gym-feed-owner-wide');
+
+  // The same page in Hinglish, with the reports and a question.
+  for (const [name, view] of [['wide', COMPUTER], ['phone', PHONE]]) {
+    await show(page, { ...view, lang: 'hinglish' });
+    await see(part(page, 'feed-posts'), { timeout: 15_000 });
+    await expect(part(page, 'feed-sharing')).toHaveText('App ke 42 members mein se 8 apne workouts share karte hain');
+    await shot(page, `gym-feed-hinglish-${name}`, { full: name === 'phone' });
+  }
+  await part(page, 'report-stop').first().click();
+  await expect(page.getByRole('dialog')).toContainText('Unki membership nahi badlegi.');
+  await shot(page, 'gym-feed-hinglish-stop');
+  await page.getByTestId('feed-no').click();
   await show(page, PHONE);
 
   // A page of 30, then the rest; what was shown stays after a change.
@@ -112,6 +126,9 @@ test('the owner: the alert opens the page; reports, workouts, remove and put bac
   const stopped = part(page, 'feed-stopped').getByRole('listitem');
   await expect(stopped).toContainText('Rude words, two times');
   await expect(part(page, 'feed-posts')).not.toContainText('Aditi Rao');
+  await wait(page, 6_000); // the message of the step before is gone
+  await stopped.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${DIR}/gym-feed-owner-stopped.png`, animations: 'disabled' });
   await stopped.getByTestId('member-allow').click();
   await see(said(page, 'Aditi Rao can use the Gym feed again.'));
   await expect(part(page, 'feed-stopped')).toHaveCount(0);
@@ -131,7 +148,7 @@ test('the owner: the alert opens the page; reports, workouts, remove and put bac
   await expect(part(page, 'feed-switch')).toBeChecked();
   await part(page, 'feed-switch').click();
   await page.getByTestId('feed-yes').click();
-  await expect(part(page, 'feed-off')).toHaveText('The Gym feed is off. Posts are deleted on 16 Nov.');
+  await expect(part(page, 'feed-off')).toHaveText('The Gym feed is off. Posts will be deleted on 16 Nov.');
   await expect(part(page, 'feed-posts')).toHaveCount(0);
   await shot(page, 'gym-feed-off-phone');
   await show(page, COMPUTER);
@@ -161,15 +178,6 @@ test('the owner: the alert opens the page; reports, workouts, remove and put bac
   await expect(part(page, 'feed-posts').getByTestId('post-menu').first()).toBeDisabled();
   await shot(page, 'gym-feed-offline-phone');
   for (const url of NET) await page.unroute(url, drop);
-
-  // The same page in Hinglish.
-  await show(page, { ...PHONE, lang: 'hinglish' });
-  await see(part(page, 'feed-posts'), { timeout: 15_000 });
-  await expect(part(page, 'feed-sharing')).toHaveText(/^App ke 42 members mein se \d+ share karte hain$/);
-  await shot(page, 'gym-feed-hinglish-phone');
-  await show(page, { ...COMPUTER, lang: 'hinglish' });
-  await see(part(page, 'feed-posts'), { timeout: 15_000 });
-  await shot(page, 'gym-feed-hinglish-wide');
 });
 
 test('nobody shares yet: what to do; a server without the feed has no menu line', async ({ page }) => {
@@ -222,7 +230,7 @@ test('the demo gym: made-up people, a report and a removed workout; nothing goes
     await page.setViewportSize({ width, height });
     await page.goto('/demo#/feed');
     await see(part(page, 'feed-posts'), { timeout: 20_000 });
-    await expect(part(page, 'feed-sharing')).toContainText(/^14 of \d+ members in the app share$/);
+    await expect(part(page, 'feed-sharing')).toContainText(/^14 of \d+ members in the app share their workouts$/);
     await expect(part(page, 'feed-reports').getByRole('listitem')).toHaveCount(1);
     await expect(part(page, 'feed-removed').getByRole('listitem')).toHaveCount(1);
     await shot(page, `gym-feed-demo-${name}`);
@@ -243,7 +251,7 @@ async function hqFeed(page) {
     many: [{ gymId: 'g1', gym: 'Shakti Gym', name: 'Vikram Shah', count: 3 }],
     reports: [
       report(3, 25, { copy: { name: 'Vikram Shah', workout: 'Losers of this gym', ex: ['Show-off curl'] }, blockedBy: 3 }),
-      report(4, 20.5, { kind: 'person', reason: 'photo', name: 'Karan Malhotra', copy: { name: 'Karan Malhotra', line: 'Best body in town, call me' }, hasPhoto: true, onlyHq: true }),
+      report(4, 20.5, { kind: 'person', reason: 'photo', name: 'Imran Qureshi', copy: { name: 'Imran Qureshi', line: 'Personal training, call me' }, hasPhoto: true, onlyHq: true }),
       report(1, 60, { name: 'Sneha Kulkarni', copy: { workout: 'Leg day', ex: [] }, reason: 'other', decidedBy: 'gym', decision: 'kept', decidedName: 'Sunita', decidedAt: ago(50) }),
     ],
   };
@@ -282,7 +290,7 @@ test('HQ: the line in Needs you, the reports with their time, the photo, and eac
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(`${HQ}/#needs`);
-  const line = hq.getByRole('link', { name: '2 reports in the Gym feed, the 24 hours are over' });
+  const line = hq.getByRole('link', { name: '2 reports in the Gym feed, the oldest is late' });
   await see(line);
   await expect(hq).toContainText('3 things to do.');
   await expect(hq).toContainText('1 new lead to call');
@@ -291,9 +299,9 @@ test('HQ: the line in Needs you, the reports with their time, the photo, and eac
   await see(card('Vikram Shah').first());
   await expect(card('Losers of this gym')).toContainText('The 24 hours are over');
   await expect(card('Losers of this gym')).toContainText('Blocked by 3 people');
-  await expect(card('Best body in town')).toContainText('3 hours left');
-  await expect(card('Best body in town')).toContainText('The gym does not see this report: only you can answer it.');
-  await expect.poll(() => card('Best body in town').getByRole('img', { name: 'The reported photo' }).evaluate((i) => i.naturalWidth)).toBeGreaterThan(50);
+  await expect(card('Personal training')).toContainText('3 hours left');
+  await expect(card('Personal training')).toContainText('The gym does not see this report: only you can answer it.');
+  await expect.poll(() => card('Personal training').getByRole('img', { name: 'The reported photo' }).evaluate((i) => i.naturalWidth)).toBeGreaterThan(50);
   await shot(page, 'hq-feed-report-phone', { full: true });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ colorScheme: 'light' });
@@ -313,7 +321,7 @@ test('HQ: the line in Needs you, the reports with their time, the photo, and eac
   expect(st.sent).toEqual([]);
   await card('Losers of this gym').getByRole('button', { name: 'Remove' }).click();
   await see(hq.getByRole('status').filter({ hasText: 'The workout is removed from the feed.' }));
-  await card('Best body in town').getByRole('button', { name: 'Keep' }).click();
+  await card('Personal training').getByRole('button', { name: 'Keep' }).click();
   await see(hq.getByRole('heading', { name: 'No open reports' }));
   expect(st.sent).toEqual([{ report: 3, remove: true, stop: true }, { report: 4, remove: false, stop: false }]);
   await hq.getByText('Answered reports (3)').click();

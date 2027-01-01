@@ -201,7 +201,7 @@ export const keep = (s: string): string => s.replace(/ /g, '\u00a0');
 export function sharingWords(a: Pick<FeedAnswer, 'sharing' | 'members'>): string {
   // A person can share and have left the app's member list a moment ago: never "13 of 12".
   const members = Math.max(a.members, a.sharing);
-  return a.sharing === 1 ? t('1 of {members} members in the app shares', { members }) : t('{n} of {members} members in the app share', { n: a.sharing, members });
+  return a.sharing === 1 ? t('1 of {members} members in the app shares their workouts', { members }) : t('{n} of {members} members in the app share their workouts', { n: a.sharing, members });
 }
 
 export function reasonWords(r: FeedReason): string {
@@ -215,6 +215,14 @@ export function reasonWords(r: FeedReason): string {
 export function reportedLines(r: FeedReport): string[] {
   if (r.kind === 'person') return [r.photo ? t('Profile photo and name') : t('Profile name'), ...(r.line ? [t('Profile line: “{line}”', { line: r.line })] : [])];
   return [t('Workout: “{name}”', { name: r.workout ?? 'Workout' }), ...(r.exercises.length ? [t('Exercise names that the member wrote: {names}', { names: r.exercises.join(', ') })] : [])];
+}
+
+/** When an open report must be answered: the app promises 24 hours, and the server gives the day. '' for an answered one. */
+export function answerBy(r: Pick<FeedReport, 'state' | 'on'>, today: DateISO): string {
+  if (r.state !== 'open' || !r.on) return '';
+  const end = addDays(r.on, 1);
+  if (today < end) return t('Please answer by {day}.', { day: keep(formatDayShort(end)) });
+  return today === end ? t('Please answer now.') : t('The 24 hours are over. Please answer now.');
 }
 
 /** "1 h 5 min", "45 min"; '' for 0. */
@@ -239,14 +247,14 @@ export function postNumbers(p: Pick<FeedPost, 'min' | 'kg' | 'likes'>): string {
 
 /** "Removed by MettleUp" / "Removed by Sunita on 28 Dec". */
 export function removedWords(r: Pick<FeedRemoved, 'by' | 'who' | 'on'>): string {
-  if (r.by === 'hq') return t('Removed by MettleUp');
+  if (r.by === 'hq') return t('Removed by MettleUp. Only MettleUp can put it back.');
   const day = r.on ? keep(formatDayShort(r.on)) : '';
   if (r.who && day) return t('Removed by {who} on {day}', { who: r.who, day });
   return day ? t('Removed on {day}', { day }) : t('Removed');
 }
 
 export function stoppedWords(s: Pick<FeedStopped, 'by' | 'who' | 'on'>): string {
-  if (s.by === 'hq') return t('Stopped by MettleUp');
+  if (s.by === 'hq') return t('Stopped by MettleUp. Only MettleUp can allow them again.');
   const day = s.on ? keep(formatDayShort(s.on)) : '';
   if (s.who && day) return t('Stopped by {who} on {day}', { who: s.who, day });
   return day ? t('Stopped on {day}', { day }) : t('Stopped');
@@ -255,7 +263,7 @@ export function stoppedWords(s: Pick<FeedStopped, 'by' | 'who' | 'on'>): string 
 /** The line of the card while the feed is off. */
 export function offWords(a: Pick<FeedAnswer, 'offAt'>): string {
   if (!a.offAt) return t('MettleUp has closed the Gym feed for all gyms for now. Members do not see it.');
-  return t('The Gym feed is off. Posts are deleted on {day}.', { day: keep(formatDayShort(addDays(a.offAt, FEED_KEEP_DAYS))) });
+  return t('The Gym feed is off. Posts will be deleted on {day}.', { day: keep(formatDayShort(addDays(a.offAt, FEED_KEEP_DAYS))) });
 }
 
 export const inviteMessage = (): string =>

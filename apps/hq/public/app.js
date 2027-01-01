@@ -1595,8 +1595,9 @@ function feedReportCard(r) {
     void refreshNeeds();
     await feedReportsPage(note(!remove ? 'Kept. The report is closed.' : r.kind === 'person' ? 'The photo and the line are deleted.' : 'The workout is removed from the feed.', 'good'));
   }, { out, tone, sure: () => feedSure(r, remove, !w.answered && stop.checked) });
+  const take = r.kind === 'person' ? 'Remove photo and line' : 'Remove';
   // What HQ removed can come back; what the gym removed is the gym's to put back. A deleted photo or line is gone.
-  const again = !w.answered ? null : r.decision === 'kept' ? answer('Remove', true, 'danger') : r.decidedBy === 'hq' && r.kind === 'post' ? answer('Put it back', false) : null;
+  const again = !w.answered ? null : r.decision === 'kept' ? answer(take, true, 'danger') : r.decidedBy === 'hq' && r.kind === 'post' ? answer('Put it back', false) : null;
   return h('div', { class: `card ${!w.answered && w.over ? 'bad' : ''}`, 'data-testid': 'feed-report' },
     h('div', { class: 'row between' }, h('strong', {}, w.title), w.answered ? null : h('span', { class: `flag ${w.over ? 'bad' : 'warn'}` }, w.left)),
     h('p', { class: 'meta' }, r.gym || 'A gym that is not there any more', ' · ', w.from),
@@ -1605,8 +1606,8 @@ function feedReportCard(r) {
     r.hasPhoto ? feedPhoto(r) : null,
     w.blocked ? h('p', {}, w.blocked) : null,
     w.note ? note(w.note, 'warn') : null,
-    w.answered ? h('p', {}, h('strong', {}, w.answered)) : h('label', { class: 'check' }, stop, ' Also stop this member'),
-    w.answered ? (again ? h('div', { class: 'row wrap' }, again) : null) : h('div', { class: 'row wrap' }, answer('Remove', true, 'danger'), answer('Keep', false)),
+    w.answered ? h('p', {}, h('strong', {}, w.answered)) : h('label', { class: 'check' }, stop, ' Also stop this member in the Gym feed'),
+    w.answered ? (again ? h('div', { class: 'row wrap' }, again) : null) : h('div', { class: 'row wrap' }, answer(take, true, 'danger'), answer('Keep', false)),
     out);
 }
 

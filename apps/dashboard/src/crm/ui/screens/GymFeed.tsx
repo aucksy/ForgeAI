@@ -8,10 +8,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { useAuth } from '../../auth/AuthProvider';
 import { t } from '../../lang/lang';
-import { formatDayShort } from '../../logic/dates';
+import { formatDayShort, todayISO } from '../../logic/dates';
 import {
   FEED_APP_OUT,
   STOP_REASON,
+  answerBy,
   beforeOf,
   feedErrorWords,
   inviteMessage,
@@ -210,52 +211,58 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
   const turnFeed = (on: boolean) =>
     act('switching', async () => (await feedApi.switchFeed(ownerKey, on), true), on ? t('The Gym feed is on.') : t('The Gym feed is off.'));
   const typed = stopReason(reason);
+  const today = todayISO();
   const openReports = feed.reports.filter((r) => r.state === 'open');
+
+  /** How many share, and the switch. */
+  const numbers = (
+    <Card>
+      {feed.on ? (
+        <>
+          <p data-testid="feed-sharing" style={{ ...name, fontSize: 18 }}>
+            {sharingWords(feed)}
+          </p>
+          {feed.canStop && (
+            <label style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: 44, marginTop: space.sm, cursor: locked ? 'default' : 'pointer' }}>
+              <input
+                type="checkbox"
+                role="switch"
+                data-testid="feed-switch"
+                checked
+                disabled={locked}
+                onChange={() => open({ what: 'off' })}
+                style={{ width: 20, height: 20, margin: 0, accentColor: color.accent, flexShrink: 0 }}
+              />
+              <span style={words}>{t('Gym feed for my members')}</span>
+            </label>
+          )}
+        </>
+      ) : (
+        <>
+          <p data-testid="feed-off" style={name}>
+            {offWords(feed)}
+          </p>
+          {feed.offAt &&
+            (feed.canStop ? (
+              <>
+                <p style={{ ...quiet, marginTop: space.xs }}>{t('Turn it on before that day, and all posts come back.')}</p>
+                <div style={buttons}>
+                  <Button data-testid="feed-turn-on" disabled={locked} onClick={() => turnFeed(true)}>
+                    {t('Turn on')}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <p style={{ ...quiet, marginTop: space.xs }}>{t('Only the owner can turn it on again.')}</p>
+            ))}
+        </>
+      )}
+    </Card>
+  );
 
   return (
     <div style={{ display: 'grid', gap: space.lg }}>
-      <Card>
-        {feed.on ? (
-          <>
-            <p data-testid="feed-sharing" style={{ ...name, fontSize: 18 }}>
-              {sharingWords(feed)}
-            </p>
-            {feed.canStop && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: 44, marginTop: space.sm, cursor: locked ? 'default' : 'pointer' }}>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  data-testid="feed-switch"
-                  checked
-                  disabled={locked}
-                  onChange={() => open({ what: 'off' })}
-                  style={{ width: 20, height: 20, margin: 0, accentColor: color.accent, flexShrink: 0 }}
-                />
-                <span style={words}>{t('Gym feed for my members')}</span>
-              </label>
-            )}
-          </>
-        ) : (
-          <>
-            <p data-testid="feed-off" style={name}>
-              {offWords(feed)}
-            </p>
-            {feed.offAt &&
-              (feed.canStop ? (
-                <>
-                  <p style={{ ...quiet, marginTop: space.xs }}>{t('Turn it on before that day, and all posts come back.')}</p>
-                  <div style={buttons}>
-                    <Button data-testid="feed-turn-on" disabled={locked} onClick={() => turnFeed(true)}>
-                      {t('Turn on')}
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <p style={{ ...quiet, marginTop: space.xs }}>{t('Only the owner can turn it on again.')}</p>
-              ))}
-          </>
-        )}
-      </Card>
+      {openReports.length === 0 && numbers}
 
       {feed.reports.length > 0 && (
         <Card>
@@ -274,6 +281,12 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
                   </p>
                 ))}
                 <p style={small}>{dot(r.branch, r.on && t('Reported on {day}', { day: shortDay(r.on) }))}</p>
+                {r.kind === 'person' && r.photo && <img data-testid="report-photo" src={r.photo} alt={t('The reported photo')} width={160} height={160} style={{ width: 160, height: 160, borderRadius: radius.md, objectFit: 'cover', margin: `${space.xs}px 0` }} />}
+                {answerBy(r, today) && (
+                  <p data-testid="report-by" style={{ ...words, fontWeight: 700 }}>
+                    {answerBy(r, today)}
+                  </p>
+                )}
                 {r.state === 'hq' ? (
                   <p style={small}>{r.decision === 'removed' ? t('Decided by MettleUp: removed') : t('Decided by MettleUp: kept')}</p>
                 ) : (
@@ -296,6 +309,7 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
           </ul>
         </Card>
       )}
+      {openReports.length > 0 && numbers}
 
       {feed.on && (
         <Card>
@@ -451,13 +465,13 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
             />
           }
         >
-          {t('Gym mates will not see this member’s workouts and profile, and this member will not see the feed. You can allow them again at any time.')}
+          {t('Gym mates will not see this member’s workouts and profile, and this member will not see the feed. You can allow them again at any time.')} {t('Their membership does not change.')}
         </Question>
       )}
       {ask?.what === 'off' && (
         <Question title={t('Turn the Gym feed off?')} error={error} yes={t('Turn off')} no={t('Keep it on')} locked={locked} onYes={() => turnFeed(false)} onClose={close}>
           {ranking ? t('Members will not see each other’s workouts or the ranking any more.') : t('Members will not see each other’s workouts any more.')}{' '}
-          {t('You can turn it on again within 30 days and all posts come back. After that they are deleted.')}
+          {t('You can turn it on again within 30 days and all posts come back. After that they are deleted.')} {t('Members keep their workouts in their own app.')}
         </Question>
       )}
     </div>

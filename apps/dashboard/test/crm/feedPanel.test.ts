@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  answerBy,
   beforeOf,
   feedErrorWords,
   feedFrom,
@@ -84,9 +85,9 @@ describe('the words of each state', () => {
   const r = (more: object): FeedReport => feedFrom(answer({ reports: [report(more)] }))!.reports[0]!;
 
   it('how many share', () => {
-    expect(sharingWords({ sharing: 14, members: 120 })).toBe('14 of 120 members in the app share');
-    expect(sharingWords({ sharing: 1, members: 120 })).toBe('1 of 120 members in the app shares');
-    expect(sharingWords({ sharing: 13, members: 12 })).toBe('13 of 13 members in the app share');
+    expect(sharingWords({ sharing: 14, members: 120 })).toBe('14 of 120 members in the app share their workouts');
+    expect(sharingWords({ sharing: 1, members: 120 })).toBe('1 of 120 members in the app shares their workouts');
+    expect(sharingWords({ sharing: 13, members: 12 })).toBe('13 of 13 members in the app share their workouts');
   });
 
   it('a report: the reason and what was reported, for a workout and for a person', () => {
@@ -94,6 +95,12 @@ describe('the words of each state', () => {
     expect(reportedLines(r({}))).toEqual(['Workout: “Push day”', 'Exercise names that the member wrote: My curl']);
     expect(reportedLines(r({ kind: 'person', copy: { line: 'Call me' }, photo: '/9j/AAAA' }))).toEqual(['Profile photo and name', 'Profile line: “Call me”']);
     expect(reportedLines(r({ kind: 'person', copy: {} }))).toEqual(['Profile name']);
+  });
+
+  it('until when to answer: the next day, now, and late; nothing for an answered one', () => {
+    const by = (on: string | null, state: 'open' | 'hq' = 'open') => answerBy({ on, state }, '2026-12-31');
+    expect(by('2026-12-31')).toBe(`Please answer by ${keep('1 Jan')}.`);
+    expect([by('2026-12-30'), by('2026-12-29'), by('2026-12-29', 'hq'), by(null)]).toEqual(['Please answer now.', 'The 24 hours are over. Please answer now.', '', '']);
   });
 
   it('a workout: time, kilos and likes; a 0 is left out; a narrow phone breaks it only after a dot', () => {
@@ -107,13 +114,13 @@ describe('the words of each state', () => {
     expect(removedWords({ by: 'gym', who: 'Sunita', on: '2026-12-28' })).toBe(`Removed by Sunita on ${keep('28 Dec')}`);
     expect(removedWords({ by: 'gym', who: null, on: '2026-12-28' })).toBe(`Removed on ${keep('28 Dec')}`);
     expect(removedWords({ by: 'gym', who: null, on: null })).toBe('Removed');
-    expect(removedWords({ by: 'hq', who: 'MettleUp', on: '2026-12-28' })).toBe('Removed by MettleUp');
+    expect(removedWords({ by: 'hq', who: 'MettleUp', on: '2026-12-28' })).toBe('Removed by MettleUp. Only MettleUp can put it back.');
     expect(stoppedWords({ by: 'gym', who: 'Ramesh', on: '2026-12-28' })).toBe(`Stopped by Ramesh on ${keep('28 Dec')}`);
-    expect(stoppedWords({ by: 'hq', who: 'MettleUp', on: null })).toBe('Stopped by MettleUp');
+    expect(stoppedWords({ by: 'hq', who: 'MettleUp', on: null })).toBe('Stopped by MettleUp. Only MettleUp can allow them again.');
   });
 
   it('off: the day when the posts go, 30 days on; closed by MettleUp has its own words', () => {
-    expect(offWords({ offAt: '2026-12-15' })).toBe(`The Gym feed is off. Posts are deleted on ${keep('14 Jan')}.`);
+    expect(offWords({ offAt: '2026-12-15' })).toBe(`The Gym feed is off. Posts will be deleted on ${keep('14 Jan')}.`);
     expect(offWords({ offAt: null })).toMatch(/^MettleUp has closed the Gym feed for all gyms/);
   });
 

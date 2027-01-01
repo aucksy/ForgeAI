@@ -84,7 +84,7 @@ export function feedWaits(d, nowMs) {
 export function feedUrgentLine(f, nowMs) {
   const what = f.urgent === 1 ? 'A report' : `${f.urgent} reports`;
   const words = f.until <= nowMs
-    ? `${what} in the Gym feed must be answered now: the 24 hours are over`
+    ? `${what} in the Gym feed must be answered now: ${f.urgent === 1 ? 'the 24 hours are over' : 'the oldest is late'}`
     : `${what} in the Gym feed must be answered${f.urgent === 1 ? '' : ', the first'} by ${clock(new Date(f.until).toISOString())}`;
   return { key: 'feed-urgent', n: f.urgent, words, href: '#feedreports', tone: 'bad' };
 }

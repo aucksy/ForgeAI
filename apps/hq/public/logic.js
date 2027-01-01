@@ -956,7 +956,8 @@ const feedEnd = (f) => (Number.isFinite(Date.parse(f?.oldest)) ? new Date(Date.p
 const feedOver = (f, now) => Number(f?.open) > 0 && Date.parse(feedEnd(f)) <= now;
 function feedOldestWords(f, now) {
   const left = timeLeft(feedEnd(f), now);
-  return left ? `, ${left}` : '';
+  if (!left || Number(f.open) === 1) return left ? `, ${left}` : '';
+  return feedOver(f, now) ? ', the oldest is late' : `, ${left} for the oldest`;
 }
 
 const FEED_REASON = { rude: 'Rude or sexual', photo: 'The photo is not okay', pretend: 'Pretends to be someone else', other: 'Something else' };

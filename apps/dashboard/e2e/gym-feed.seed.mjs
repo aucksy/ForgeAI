@@ -28,8 +28,8 @@ export function feedServer(server, { posts = 34, reports = 'both', sharing = 8, 
   }
   const report = (id, n, more) => ({ ...who(n), id, kind: 'post', post: null, reason: 'rude', copy: {}, photo: null, on: TODAY, state: 'open', decision: null, ...more });
   st.reports = reports === 'none' ? [] : [
-    report(1, 4, { post: 898, copy: { name: PEOPLE[3], workout: 'Losers of this gym', ex: ['Show-off curl'] } }),
-    report(2, 2, { kind: 'person', reason: 'photo', copy: { name: PEOPLE[1], line: 'Best body in town, call me' }, photo: FACES[1], on: day(-1) }),
+    report(1, 4, { post: 898, copy: { name: PEOPLE[3], workout: 'Losers of this gym', ex: ['Show-off curl'] }, on: day(-1) }),
+    report(2, 2, { kind: 'person', reason: 'photo', copy: { name: PEOPLE[1], line: 'Best body in town, call me' }, photo: FACES[1], on: day(-2) }),
   ];
   const base = server.answer.bind(server);
   server.answer = (fn, args) => {

@@ -920,8 +920,8 @@ test('R-1402 Needs you: 0, 1 and 2 open reports with the time of the oldest; ove
   assert.deepEqual(line(null), [lead]);
   assert.deepEqual(line({ open: 0, oldest: null }), [lead]);
   assert.deepEqual(line({ open: 1, oldest: hoursAgo(23.5) }), [['feed-reports', '1 report in the Gym feed, less than 1 hour left', '#feedreports', undefined], lead]);
-  assert.deepEqual(line({ open: 2, oldest: hoursAgo(20.5) })[0], ['feed-reports', '2 reports in the Gym feed, 3 hours left', '#feedreports', undefined]);
-  assert.deepEqual(line({ open: 2, oldest: hoursAgo(24) })[0], ['feed-reports', '2 reports in the Gym feed, the 24 hours are over', '#feedreports', 'bad']);
+  assert.deepEqual(line({ open: 2, oldest: hoursAgo(20.5) })[0], ['feed-reports', '2 reports in the Gym feed, 3 hours left for the oldest', '#feedreports', undefined]);
+  assert.deepEqual(line({ open: 2, oldest: hoursAgo(24) })[0], ['feed-reports', '2 reports in the Gym feed, the oldest is late', '#feedreports', 'bad']);
   assert.equal(line({ open: 1, oldest: 'odd' })[0][1], '1 report in the Gym feed');
   assert.equal(needsTotal({ leadsNew: 1, feedReports: { open: 2, oldest: hoursAgo(1) } }, NOW), 3);
   assert.equal(needsTotal({ leadsNew: 1, feedReports: null }, NOW), 1);
