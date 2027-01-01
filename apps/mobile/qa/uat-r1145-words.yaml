@@ -217,6 +217,13 @@ appId: com.mettleup.app
       # in-view: the tab bar is pinned at the bottom of the tabs
       - tapOn:
           text: "^Gym$"
+      # R-1402 (L20): a member who never opened the Gym tab sees "Feed" first. "Message your gym" is on "My gym".
+      # in-view: the small tabs stand right under the gym's name, at the top of the page
+      - extendedWaitUntil:
+          visible: "^My gym$"
+          timeout: 30000
+      # in-view: the same row of tabs
+      - tapOn: "^My gym$"
       - runFlow:
           file: sub-find.yaml
           env:

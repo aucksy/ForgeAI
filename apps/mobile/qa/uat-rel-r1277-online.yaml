@@ -1,6 +1,7 @@
 # Part UAT, gym chain (after uatr1277): R-1277. The internet is back, and the app was started again. The gym answers, so
-# the page has all the switches again, and the trainers switch is as the member left it with no internet: off. It goes on
-# again here, so the later flows find it as before.
+# the page has the switch of Feed and the trainers switch, and the trainers switch is as the member left it with no internet:
+# off. It goes on again here, so the later flows find it as before. NEGATIVE: the runner put the gym's Busy machines off
+# before, and the gym says so now: no machines switch (with no internet the page had it, in case the gym has them on).
 appId: com.mettleup.app
 ---
 - launchApp
@@ -11,8 +12,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Share which machines I use$"
-# below: the trainers row stands lower on the page than the machines row; its title in the middle brings its switch in view
+      FIND: "^Share my workouts with gym mates$"
+# below: the trainers row stands lower on the page than the row of Feed; its title in the middle brings its switch in view
 - runFlow:
     file: sub-find.yaml
     env:
@@ -22,6 +23,8 @@ appId: com.mettleup.app
 - assertVisible:
     text: "^Share my workouts with my trainers$"
     index: 1
+# in-view: the machines row would stand right above the trainers row, which is in the middle now
+- assertNotVisible: "^Share which machines I use$"
 # in-view: the switch of the row in view: the choice made with no internet was kept
 - assertNotVisible:
     text: "^Share my workouts with my trainers$"
