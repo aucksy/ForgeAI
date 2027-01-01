@@ -2970,7 +2970,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'The reported photo': 'Report ki gayi photo',
   'Please answer by {day}.': '{day} tak jawab do.',
   'Please answer now.': 'Abhi jawab do.',
-  'The 24 hours are over. Please answer now.': '24 ghante ho gaye hain. Abhi jawab do.',
+  'The 24 hours are over. Please answer now.': '24 ghante khatam hue. Abhi jawab do.',
   'Their membership does not change.': 'Unki membership nahi badlegi.',
   'Members keep their workouts in their own app.': 'Members ke workouts unke app mein rahenge.',
   'Decided by MettleUp: removed': 'MettleUp ka faisla: hata diya',
