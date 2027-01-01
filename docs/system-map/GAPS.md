@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**2,138 app code files: 1,586 in the map, 478 linked, 74 need a person; 9 map entries name a file that is gone.**
+**2,141 app code files: 1,588 in the map, 478 linked, 75 need a person; 9 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -22,17 +22,17 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Website pages | 20 | 20 | 0 | 0 |
 | HQ | 8 | 7 | 1 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
-| Panel server | 53 | 43 | 10 | 0 |
+| Panel server | 54 | 44 | 10 | 0 |
 | HQ server | 35 | 31 | 4 | 0 |
 | Gate server | 2 | 2 | 0 | 0 |
 | Mail server | 3 | 2 | 0 | 1 |
-| Database changes (Supabase) | 204 | 119 | 75 | 10 |
+| Database changes (Supabase) | 205 | 120 | 75 | 10 |
 | Server functions (Supabase) | 8 | 0 | 8 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
-| Build and test robots | 45 | 27 | 0 | 18 |
-| All | 2138 | 1586 | 478 | 74 |
+| Build and test robots | 46 | 27 | 0 | 19 |
+| All | 2141 | 1588 | 478 | 75 |
 
-## Needs a person (74)
+## Needs a person (75)
 
 ### Member app (5)
 
@@ -114,12 +114,13 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0221_owner_sees_every_change.sql`: database change: no function or table shared with a database change the map knows.
 - `supabase/migrations/0225_names_for_verified.sql`: database change: no function or table shared with a database change the map knows. Touches: function _board_for, function _sees_gym_mates.
 
-### Build and test robots (18)
+### Build and test robots (19)
 
 - `.github/actions/exercise-pictures/action.yml`: build or test robot: a script cannot tell its features.
 - `.github/actions/install-maestro/action.yml`: build or test robot: a script cannot tell its features.
 - `.github/actions/own-server/action.yml`: build or test robot: a script cannot tell its features.
 - `.github/actions/update-proof/action.yml`: build or test robot: a script cannot tell its features.
+- `.github/workflows/clips-site.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/gym-feed-db-tryout.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/ios-beta-review.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/ios-key-check.yml`: build or test robot: a script cannot tell its features.
@@ -524,9 +525,9 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 ### Panel server (10)
 
 - `deploy/panel/assistCatalogue.d.ts`: F-server-119 Owner's AI Assistant: the owner's typed or spoken sentence…; F-web-124 AI Assistant for the gym owner: ask in words or by voice…. Named in their sources, not in their entry list.
-- `deploy/panel/callMe.js`: F-server-100 Send each web address to the right place: mettleup.fit…; F-server-101 Move a desk from the old admin address to app.mettleup.fit…; F-server-102 Block-proof gym server address: both apps reach the gym…; F-server-103 Phone pop-ups at once: after the admin app sends a message…; F-server-104 Gym invite link page (/j/CODE): shows "Join <gym>" with the…; and 57 more. Used by `deploy/panel/worker.js` (1 step away).
+- `deploy/panel/callMe.js`: F-server-100 Send each web address to the right place: mettleup.fit…; F-server-101 Move a desk from the old admin address to app.mettleup.fit…; F-server-102 Block-proof gym server address: both apps reach the gym…; F-server-103 Phone pop-ups at once: after the admin app sends a message…; F-server-104 Gym invite link page (/j/CODE): shows "Join <gym>" with the…; and 58 more. Used by `deploy/panel/worker.js` (1 step away).
 - `deploy/panel/gymPage.d.ts`: F-server-141 Gym's own free web page (join.mettleup.fit/<gym>): the…; F-web-113 A gym's own free web page (join.mettleup.fit/<gym>): plans…. Named in their sources, not in their entry list.
-- `deploy/panel/once.js`: F-server-112 Send feedback: both apps post a message; it is kept in…; F-web-117 Send feedback from the member app or the admin app; F-server-107 Join online: the gym's "Become a member" page (/m/CODE)…; F-web-111 Become a member online (/m/CODE): see the gym's plans and…; F-server-verify-busy-network Verify with WhatsApp limit per network address: 200 starts…; and 64 more. Used by `deploy/panel/feedback.js`, `deploy/panel/selfJoin.js`, `deploy/panel/gymPageServe.js` and 2 more (1 step away).
+- `deploy/panel/once.js`: F-server-112 Send feedback: both apps post a message; it is kept in…; F-web-117 Send feedback from the member app or the admin app; F-server-107 Join online: the gym's "Become a member" page (/m/CODE)…; F-web-111 Become a member online (/m/CODE): see the gym's plans and…; F-server-verify-busy-network Verify with WhatsApp limit per network address: 200 starts…; and 65 more. Used by `deploy/panel/feedback.js`, `deploy/panel/selfJoin.js`, `deploy/panel/gymPageServe.js` and 2 more (1 step away).
 - `deploy/panel/oneStep.js`: F-server-114 Spoken feedback: the member app sends a short voice clip…; F-server-115 Crash reports: both apps post an uncaught error with no…; F-web-120 Speak your feedback: the member app's voice clip is turned…; F-web-121 Crash reports from both apps, kept 90 days; F-server-verify-busy-network Verify with WhatsApp limit per network address: 200 starts…; and 18 more. Used by `deploy/panel/crash.js`, `deploy/panel/voice.js`, `deploy/panel/feedback.js` and 5 more (1 step away).
 - `deploy/panel/phoneVisitors.mjs`: F-server-109 Smart app link (/app): Android goes to Google Play, an…; F-server-624 Gym link /j/CODE and /app: Android Chrome 100 or newer (QR…; F-web-105 Get the app: one smart link (/app) sends Android to Play…; F-web-108 Join your gym by invite link (/j/CODE): a page with the…; F-web-109 Check in at the gym by link or QR (/c/CODE): a page that…. Named in their sources, not in their entry list.
 - `deploy/panel/plural.js`: F-server-122 AI workout plan writer: the assistant writes a plan for one…; F-web-125 AI writes a workout plan for a member from the gym's own…; F-server-108 Pay online on the join page: tells the page whether this…; F-web-112 Pay online on the join page: is online pay offered, pay…; F-server-119 Owner's AI Assistant: the owner's typed or spoken sentence…; and 2 more. Used by `deploy/panel/assistPlan.js`, `deploy/panel/joinPay.js`, `deploy/panel/assist.js` (1 step away).

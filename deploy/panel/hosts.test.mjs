@@ -40,6 +40,33 @@ test('mettleup.fit is the member page (F184); /gyms and the old /home go to gyms
   assert.deepEqual(go('mettleup.fit', '/sb/rest/v1/x', '', 'POST'), { kind: 'redirect', to: `${APP_ORIGIN}/sb/rest/v1/x`, status: 308 });
 });
 
+test('F689: mettleup.fit/@... is the public stats page, /aucksy goes there, and only on mettleup.fit', () => {
+  for (const p of ['/@aucksy', '/@AUCKSY', '/@aucksy/', '/@aucksy.json', '/@someone', '/@', '/@a/b', '/%40aucksy', '/%40aucksy.json', '/@%E0%A4%A']) {
+    assert.deepEqual(go('mettleup.fit', p), { kind: 'person' }, p);
+  }
+  assert.deepEqual(go('METTLEUP.FIT', '/@aucksy', '?utm=x'), { kind: 'person' });
+  assert.deepEqual(go('mettleup.fit', '/@aucksy', '', 'POST'), { kind: 'person' }); // the page itself says 405
+  for (const p of ['/aucksy', '/Aucksy', '/AUCKSY/']) {
+    assert.deepEqual(go('mettleup.fit', p), { kind: 'redirect', to: 'https://mettleup.fit/@aucksy', status: 301 }, p);
+  }
+  assert.deepEqual(go('mettleup.fit', '/aucksy', '?from=cv'), { kind: 'redirect', to: 'https://mettleup.fit/@aucksy?from=cv', status: 301 });
+  // A name that only looks like it goes where every other path goes.
+  for (const p of ['/aucksy2', '/aucksy/x', '/aucksy.json', '/x/@aucksy', '/start', '/j/ABC123']) {
+    assert.deepEqual(go('mettleup.fit', p), { kind: 'redirect', to: `${APP_ORIGIN}${p}`, status: 301 }, p);
+  }
+  // Every other address answers as it did before this page.
+  for (const p of ['/@aucksy', '/%40aucksy', '/aucksy']) {
+    assert.deepEqual(go('gyms.mettleup.fit', p), { kind: 'redirect', to: `${APP_ORIGIN}${p}`, status: 301 }, p);
+    assert.deepEqual(go('app.mettleup.fit', p), { kind: 'app' }, p);
+    assert.deepEqual(go('join.mettleup.fit', p), { kind: 'gympage' }, p);
+    assert.deepEqual(go(OLD_HOST, p), { kind: 'app' }, p);
+    assert.deepEqual(go('www.mettleup.fit', p), { kind: 'redirect', to: `https://mettleup.fit${p}`, status: 301 }, p);
+  }
+  // The legal pages and the demo form stay where they are.
+  for (const p of ['/privacy', '/terms', '/refund', '/delivery', '/contact', '/about', '/data-agreement', '/delete-account']) assert.deepEqual(go('mettleup.fit', p), { kind: 'app' }, p);
+  assert.deepEqual(go('mettleup.fit', '/api/lead', '', 'POST'), { kind: 'app' });
+});
+
 test('gyms.mettleup.fit is the gym landing page with its files and demo form (F184)', () => {
   assert.equal(GYMS_HOST, 'gyms.mettleup.fit');
   assert.deepEqual(go('gyms.mettleup.fit', '/'), { kind: 'landing' });

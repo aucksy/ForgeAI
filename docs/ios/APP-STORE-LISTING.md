@@ -154,6 +154,7 @@ MettleUp is for adults aged 18 and over. There are no in-app purchases on iPhone
 
 From the first build that sells MettleUp Plus (IPHONE_PAYMENTS_LIVE on; R-899), replace the last
 line of the notes with this, and submit the three in-app purchases with that build:
+(FIRST change the 3 products in App Store Connect to 99, 599 and 2,499. They still have the old prices, and the text below names the new ones.)
 ```
 MettleUp is for adults aged 18 and over. MettleUp Plus is optional: a monthly or yearly auto-renewable subscription, or a one-time purchase for life. In India the prices are Rs 99 a month, Rs 599 a year and Rs 2,499 once; Apple sets the price in other countries. To see it, open Settings > Plan. The buy buttons show during the free month too, so no waiting is needed. The page shows the price, the renewal terms, Restore purchases, and links to the Terms of Use and the privacy policy. Refunds are handled by Apple.
 ```
