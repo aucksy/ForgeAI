@@ -1,0 +1,70 @@
+{
+  "id": "R-1435",
+  "title": "A public stats page for the owner only, mettleup.fit/@aucksy",
+  "lane": "full",
+  "family": "A public page with one person's training numbers (F689)",
+  "findings": [
+    "F689",
+    "openspec/changes/owner-stats-page"
+  ],
+  "approved_by": "Owner, 1 Jan 2027 (chat 860e4894): \"Yes, make it and show me\" = pictures of the page on a try/ branch only. NOT a yes to the look, to the database step 0241 or to a deploy.",
+  "status": "active",
+  "waiting_for": "His yes to the look, then one yes for the database step 0241 and one for the website deploy.",
+  "session_id": "860e4894-ac85-4624-b399-b758ecdd01bb",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/ownerStats.js",
+    "apps/dashboard/e2e/owner-stats-page.spec.mjs",
+    "openspec/changes/owner-stats-page/"
+  ],
+  "screens": [
+    "Public stats page"
+  ],
+  "neighbour_screens": [
+    "Member website"
+  ],
+  "touches": [
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "a web page; nothing in the apps changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/owner-stats-page/proposal.md: no public page or user name exists in the product today."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/owner-stats-page/review.md: 15 findings, all repaired in the plan."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}
