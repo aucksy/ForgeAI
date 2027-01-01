@@ -17,11 +17,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Minimise workout. It keeps running."
     timeout: 20000
-# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
-- extendedWaitUntil:
-    visible: "^__never__$"
-    timeout: 5000
-    optional: true
+# TF-442, TF-672: a pause of 10 s before the app is closed; no page shows that the link came. On a slow Mac it came 11 s after the
+# tap on "Open" (run 53052492271), and the app was closed by then. evalScript waits the full time; a look for words that never
+# come had ended after 1.6 s.
+- evalScript: "${output.t0 = Date.now()}"
+- evalScript: "${(function () { while (Date.now() < output.t0 + 10000) {} return 1; })()}"
 - stopApp
 - launchApp
 # R-1060: the sign-in ask shows once after a restart on a phone with no account.
@@ -32,6 +32,45 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# in-view: the card of the workout, saved or running, is the first thing of the Workout tab
+- extendedWaitUntil:
+    visible: "^Your earlier workout is saved$|^Resume workout$"
+    timeout: 30000
+# TF-672: the workout runs on as always, so the link came too late and no read failed: the same again, 2 times more at most. iOS
+# asks its question once for each phone, so the link reaches the app at once now. The strict looks follow the loop: an app that
+# does not show the card after failed reads stays red.
+- repeat:
+    while:
+      visible: "^Resume workout$"
+    times: 2
+    commands:
+      # in-view: the button of the card that was just looked at
+      - tapOn: "^Resume workout$"
+      # in-view: the workout page's own top bar
+      - extendedWaitUntil:
+          visible: "Minimise workout. It keeps running."
+          timeout: 30000
+      - openLink: "mettleup://qa-draft?reads=fail"
+      - runFlow:
+          file: ios-sub-open-prompt.yaml
+          env:
+            WAIT: "Minimise workout. It keeps running."
+      - evalScript: "${output.t0 = Date.now()}"
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 10000) {} return 1; })()}"
+      - stopApp
+      - launchApp
+      - runFlow: ios-sub-not-now.yaml
+      # in-view: the app opens on its tabs; the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 60000
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # in-view: the card of the workout, saved or running, is the first thing of the Workout tab
+      - extendedWaitUntil:
+          visible: "^Your earlier workout is saved$|^Resume workout$"
+          timeout: 30000
 - runFlow:
     file: sub-see-id.yaml
     env:
