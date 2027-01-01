@@ -1,0 +1,51 @@
+{
+  "id": "R-1348",
+  "title": "The site of the exercise clips: list, film check, build (no app code)",
+  "lane": "standard",
+  "family": "the clips and their list were fixed to one app version and one personal download page",
+  "findings": [],
+  "approved_by": "\"I want that work to continue, and we need to keep creating these animations and complete them. We also have to think about where will we host those animations. We can't put them inside the app. The app will become too big. I may be wrong, you tell me. And if we cannot put them inside the app, where do we host it so that they will be loaded on the user's app fast enough?\" (25 Dec 2026, about 16:28 IST); \"yes, build it and make the film site live\" (1 Jan 2027, 13:35 IST, Exercise Animations chat)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/clips-from-our-own-site/proposal.md: the list of clips is fixed in the app and the films come from a personal GitHub page, so each new clip needs an app update (audit FN-L14-phone-tracker-engine-01, FN-L8-phone-tracker-engine-01, FN-L12-phone-tracker-services-1-01)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/clips-from-our-own-site/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/clips-from-our-own-site/review.md (goldfish-critic, 25 Dec 2026, 15 finds, all answered); second review 1 Jan 2027, 17 finds, all answered (review.md part 2)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_clips_site.py: 46 tests. Red first, then green: the corner rule (25 Dec 2026, 12 errors) and the 6 finds of the fresh review (11 failures, 25 errors). 7 wrong changes, tried in a temp copy, each turned a test red. Real bad films were refused: 720 px, with sound, wrong colours, dark corners, cut at 50, 90 and 99 percent. 1 Jan 2027: 23 new tests (the OK of a reader, the stop of a wrong older film, a clip that was taken away, fill, the start at rev 1000, drafts and merges in git, 950 files, an older copy of main)."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "deploy/clips, scripts/clips_site.py, clips-site.yml; 402 films on the list (rev 1000) and on the release exercise-films (804 files, all loaded back and compared, 1 Jan 2027)."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reviewer, 25 Dec 2026, commit 353d187bd: 6 finds (half a film passed, a number that was never uploaded blocked the build, the published folder was not checked, weak tests, a 404 kept for a year, an empty file after a broken upload). All repaired in 137d0d873. No screen in this card. Second fresh reviewer, 1 Jan 2027, commit fff0d9036: 9 finds (2 serious: the sparse checkout of the cloud build had no .github/workflows; a wrong film could come back with an older list), all repaired.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "test_clips_site.py: 69 tests, 1 skipped until the app part; 19 wrong changes of the tool, each caught; 804 files read back from the release with the right sha256 (openspec/changes/clips-from-our-own-site/verify.md). No screen in this card."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

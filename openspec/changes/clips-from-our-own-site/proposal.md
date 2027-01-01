@@ -1,56 +1,81 @@
-# Proposal: exercise clips come from our own site, as small films (F598, R-1295)
+# Proposal: the 402 exercise films come into the app, from our own site (F598, R-1295)
 
 ## Owner summary
-- **What:** you want a moving clip for each of our 422 exercises. All of them together are about 100 MB. That is too big for the app and too much for Supabase (free: 5 GB of downloads a month).
-- **How:** the clips live on our own address, clips.mettleup.fit, as plain files on Cloudflare. That costs Rs 0, has no download limit, and uses none of our 100,000 free server calls a day.
-- **What a member sees:** the still picture shows at once, and the film starts after it. One film is about 240 KB: about half a second on 4G. The phone keeps it, so the next time it plays with no internet.
-- **New clips appear with no app update.** We put the file on the site, and each phone sees it after 24 hours at the latest that it is used.
-- **Sound:** the clip has no sound, and the member's music goes on.
-- **What stays:** the place of the clip on the exercise page and in the how-to sheet, the member's own photo or video before our clip, and the still picture for people who switched off animations.
-- **Cost:** Rs 0. **Not in the coming release.** It needs one live step: the new address.
-- **NOT in this plan:** the making of the clips (goes on by itself), new words on the page, and loading the clips of a workout before the member opens them (it saves half a second for each clip; it comes only if the speed test 4.4 shows more than 3 seconds).
+- **You asked:** "host it so that they will be loaded on the user's app fast enough" (25 December) and "will those load fast" (1 January).
+- **What a member gets:** each of our 402 exercises shows a short film of the movement, at the place where the picture stands today. 175 of these exercises have no picture at all today.
+- **Where the films are:** on our own address, clips.mettleup.fit, as plain files at Cloudflare. They cost Rs 0, and there is no download limit. All films together are 103 MB, so they do not go inside the app.
+- **Will they load fast?** One film is about 0.26 MB. From India, Cloudflare sent a test file of that size in about 0.2 seconds on your internet line. On a weak gym line (1 megabit) one film needs about 2 seconds. The still picture shows first.
+- **Gyms with bad internet:** the phone loads the films before the member needs them. When a workout opens, it loads the films of that workout (about 8 films, 2 MB, one time). On Wi-Fi at home it also loads the films of the "Next" workout of a member who has a routine, so they play in a gym with no internet. A member with no routine gets this only when a workout opens.
+- **After the first time** a film plays with no internet. One exception: a full iPhone can delete it to make room, and then it loads again.
+- **Better how-to words:** 156 steps of 114 exercises change, so that words and film say the same. 101 of them make the exercise safer.
+- **Only checked films:** our tool refuses a film that has no OK from a reader who did not draw it. We can take a wrong film away with no app update. It then goes within a day from each phone that has internet. A phone with no internet keeps it until it is online again.
+- **First step after your yes:** a second copy of all 402 films goes to our GitHub page. Today they are only on this laptop. That page is public, as the films will be.
+- **When:** Android and iPhone together, in the version after the next one. You see the films on your phone before the release.
+- **Nothing goes away:** the member's own photo or video still comes before our film. The member's music goes on.
+- **NOT in this plan:** new small pictures in the exercise lists, films on the watches, and the man or woman choice (you stopped that film set on 28 December).
+
+### Who sees what
+| Who | What shows |
+|---|---|
+| Member with internet | the still picture, then the film |
+| Member with no internet, film loaded before | the film |
+| Member with no internet, film not loaded | the old start and end pictures where we have them; the steps always |
+| Member who switched off animations | only the still picture |
+| Member with an own photo or video | the own one |
+| Gym owner, staff, trainer, HQ | nothing new |
+
+### Other side
+| What happens | Who sees it | How fast |
+|---|---|---|
+| We add, change or take away a film | each member, with no message | at most 24 hours after it, at the next use of the app |
+| A member opens a film or a workout | nobody | - |
+
+### The one question
+**Shall we build this, and may the film site clips.mettleup.fit go live for it?** One yes covers both, and the public second copy. The release still waits for your word.
+
+## Mentor view
+- **Yes, build it.** The films are finished and help a member only inside the app. Beginners need them most, in the gym, where the internet is weak.
+- **Loading ahead is the important part.** Without it, the first film comes late exactly where it is needed.
+- **What I would not do:** put the films inside the app (103 MB more for everybody), pay for a video service, or add a setting for downloads. A workout costs about 2 MB one time.
+- **Recommendation:** one yes now, build after the present package.
 
 ## Why
-The app reads a list of two old clips that is fixed in the app, and downloads them from a personal GitHub page. So each new clip needs an app update, each file is 400 to 750 KB, and the notice must name GitHub. The audit already lists the GitHub address as a fault (FN-L14-phone-tracker-engine-01), the space on the phone that only grows (FN-L8-phone-tracker-engine-01), and the clips in the member's iCloud backup (FN-L12-phone-tracker-services-1-01).
+The app on main knows two old clips, fixed in the app, from a GitHub page. Each new clip needs an app update, each file is 400 to 750 KB, and the folder on the phone only grows (audit rows FN-L14-phone-tracker-engine-01, FN-L8-phone-tracker-engine-01, FN-L12-phone-tracker-services-1-01).
 
 ## What Changes
-- A new, separate Cloudflare site with files only (no program): `clips.mettleup.fit`.
-- The files: `<key>.v<N>.mp4` (720 px, no sound), `<key>.v<N>.still.webp` (the first frame), and one list, `list-1.json`.
-- The app shows the film with the video part that it already has, and no longer the animated picture.
-- The app's own sounds set their sound mode each time on the iPhone, because a film changes that mode for the whole app.
-- The app reads the list at most one time a day. A list inside the app is the start and the reserve.
-- The clips folder gets its limit (200 MB, oldest first) and stays out of the iCloud backup.
-- The privacy notice names our own site for clips.
+- A new Cloudflare site with files only: `clips.mettleup.fit`, with 402 films (`<key>.v<N>.mp4`, 960 px, no sound), 402 still pictures (`<key>.v<N>.still.webp`) and one list, `list-1.json`.
+- The tool of the site takes only films with an OK row (`deploy/clips/reviewed.json`).
+- The app plays the films with the video part that it already has. This part is BUILT (branch `build/clips-app`, 28 Dec 2026) and joins main in this plan.
+- NEW since 25 Dec: loading ahead, a way to stop an old wrong film (`from`), the size limit of 1.5 MB, the 156 steps, two exercises with new start and end pictures, and a frame that stays where no drawing exists.
+- The privacy notice names our own site and the loading ahead.
 
 ## Capabilities
 ### New Capabilities
-- `exercise-clips`: where a clip comes from, what shows while it loads, what the phone keeps.
+- `exercise-clips`: where a film comes from, when it loads, what shows until then, what the phone keeps.
 ### Modified Capabilities
 None. No spec names the clips today.
 
 ## Impact
-- App: `apps/mobile/src/tracker/clips/*`, `components/ExerciseClip.tsx`, `ExerciseDemoSheet.tsx`, `ExercisePictures.tsx`, `catalog/pictureChoice.ts`, `services/workoutSounds.ts`, `onboarding/eraseList.ts`, `src/app/exercise/[id].tsx`. No database change. No new package.
-- New: `deploy/clips/` (settings and list), `scripts/clips_site.py`.
-- Papers: `docs/legal/data-flows.json`, `docs/legal/privacy.body.html` (English and Hindi), date and fingerprint.
-- Panel, HQ, server: nothing but the notice text, which is a page of the panel.
-
-## Mentor view
-- **Good idea, with one change of the way.** Films inside the app would make it about 100 MB bigger for everybody, also for a member who opens five exercises in a month. One download for each opened exercise is cheaper for the member too: 8 exercises are about 2 MB.
-- **What I would not do:** a paid video service (Cloudflare Stream, Mux). We have no long films and no need for it.
-- **The real risk is the quality of 400 clips, not the hosting.** So the list makes it possible to take a bad clip away within a day, with no app update.
-- **How we see that it works:** the still picture shows in under 1 second on a normal 4G line, and the member's music never stops.
+- App: `apps/mobile/src/tracker/clips/*`, `components/ExerciseClip.tsx`, `ExerciseDemoSheet.tsx`, `ExercisePictures.tsx`, `services/workoutSounds.ts`, `onboarding/eraseList.ts`, `app/exercise/[id].tsx`, `app/session/active.tsx`, `app/(tabs)/workout.tsx`, `catalog/catalogData.ts`. No database change. No new package.
+- New: `deploy/clips/`, `scripts/clips_site.py`, `.github/workflows/clips-site.yml`.
+- Papers: data-flow list, privacy notice in English and Hindi, help article, What's new.
+- Panel, HQ, server: only the notice and the help article.
 
 ## Agreed-behaviour lock
 1. "I want that work to continue, and we need to keep creating these animations and complete them. We also have to think about where will we host those animations. We can't put them inside the app. The app will become too big. I may be wrong, you tell me. And if we cannot put them inside the app, where do we host it so that they will be loaded on the user's app fast enough?" (25 Dec 2026, about 16:28 IST, main chat)
 2. "I reckon all the animations together will be large size, right? Will Supabase store it with the limited storage we have?" (25 Dec 2026, about 20:00 IST, main chat). Answer given: not Supabase, our own site on Cloudflare.
 3. "The actual professional animations actually highlight the muscles with a color that will be activated" (24 Dec 2026, main chat). He picked orange.
 4. R-947 (clip folder limit, out of iCloud) was on hold since 10 Dec 2026; his start message of 23 Dec 2026, 17:23 IST, is the yes "to plan, build and put into the main code every fix for the audit list". Only the clip part is switched on here.
+5. "Someone needs to review all to correct the exercise movements...this is serious because some new comer can do things wrongly...we are responsible here" (27 Dec 2026, about 19:15 IST, main chat). So: no film reaches a member before an independent review of its movement says OK.
+6. "Discard everything that is new, like just put it in some folder and forget about it. Continue what you were making ... Let us stick to the previous approach." (28 Dec 2026, 20:59, Exercise Animations chat). So: our own drawn films, one body, no man or woman choice.
+7. "don't ask me about these things. You finalize. You're reviewing. ... Just finalize all the exercise animations with best quality and best accuracy" (31 Dec 2026, about 16:00, Exercise Animations chat). So: no question to him about a single film.
+8. "Yes to that too / Remind me where are we storing exercise animations and will those load fast" (1 Jan 2027, about 09:20, main chat) = write this plan. It is not a yes to build.
 
 ## Gate
-- Lane: Standard (no money, no member data, no login)
+- Lane: Standard (no money, no member data, no login; the workout page only starts downloads)
 - Source: new work
-- Chat: a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217
-- Critic review: goldfish-critic, 25 Dec 2026, 15 finds, all answered in review.md
-- Owner yes: the words in lock point 1; how we build it is ours since 25 Dec 2026, about 18:35 IST ("for implementation questions, you do not have to ask me"). The new address goes live only with his yes for that live step.
-- No new design: the clip stands in the same place and frame as today; the look of the clips has his yes (24 and 25 Dec 2026)
-- Preview: yes: he sees the first 24 clips in a Preview build before the release
+- Chat: dd039468-544a-4f6f-a0be-2c2e84273264 (Exercise Animations) wrote this version; ad838a12-23d2-4f33-8d21-6577c3d257a3 (Mobile Apps) builds
+- Critic review: goldfish-critic, 25 Dec 2026, 15 finds, all answered; 1 Jan 2027, 17 finds, all answered (review.md part 2)
+- Owner yes: "yes, build it and make the film site live" (01 Jan 2027 13:35 IST, Exercise Animations chat; his answer to "Shall we build the exercise films into the app, and may the film site go live for it?", which named the build, the live site and the public second copy). The release waits for his own word.
+- No new design: the film stands in the same place and frame as today's clip; the look of the films is decided (lock 3, 6, 7)
+- Preview: yes: he sees the films on his phone before the app part goes to land/. The site part (card R-1348, section 1) has no app code and no screen; it lands and goes live first, because the Preview build takes its films from the live site. His one yes names the site.
