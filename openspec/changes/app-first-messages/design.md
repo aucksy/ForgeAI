@@ -109,16 +109,19 @@ Panel words (English; each one also in lang/hinglish.ts):
 - Under the fee message: "The locked phone shows only “Your gym fee is due”. The amount shows inside the app."
 - After: "Sent to {n} members in the app." plus, when somebody fell out, "{n} did not get it: see who."
 - Nobody in the app: "None of these members gets it in the app. Send it on WhatsApp." and WhatsApp is the main button.
+- Another desk sent it already, and only others are left: "{n} members already got it in the app today. Send it to the others on WhatsApp." (for 1: "1 member already got it…") and the button "WhatsApp the other {n}, one by one". Never "None of these members gets it in the app" in this case.
+- After the send the list "See who" closes; its first group then reads "Sent in the app".
 - Limit: "Your gym sent 10 messages today. That is the most for one day. Send it on WhatsApp now, or in the app tomorrow."
 - No personal place: "{name} already got 2 messages in the app today. Send this one on WhatsApp." or "Your gym sent 50 single messages today. Send this one on WhatsApp."
 - Everybody needs no message: "Nobody on this list needs this message now." with "See who" and no send button.
 - No answer: "We could not confirm that it was sent. Tap “Try again”. Nobody gets it twice." Button "Try again" (same key).
-- One member: main "Send in the app", second "Send on WhatsApp instead". Reason line when the app does not reach them: "{name} does not get messages in the app: {reason}."
+- One member: main "Send in the app", second "Send on WhatsApp instead". Reason line when the app does not reach them: "{name} does not get messages in the app. Reason: {reason}."
 - Mark: "{name} told them in the app: “{kind}” ({when})", without a name "Told in the app: “{kind}” ({when})".
 - Sent list: "{kind} · each member got their own words" and "Sent by {name}".
 
 **D7. Screens.**
 - New `ui/AppNoticeSheet.tsx`, because a list with three numbers has no page today. It uses `Sheet`, `Button`, `LanguagePicker` and the fold row of kit.tsx. Order: numbers, "See who" (closed), the words of the first member, buttons. It opens WhatsAppQueue for the second button with the people in the order not in the app, then automatic. The group "need no message now" is never in "WhatsApp the other {n}", so a second desk one hour later does not tell everybody again. "WhatsApp all {n}" has everybody except paid, later, renewed, gone and not saved yet; people told today come last in it, with their line "Told in the app".
+- (Found in the pictures of 2 January 2027.) The text box for one member uses `autoGrow`: without it the last line (the UPI ID) is hidden. After the send the message chips go away.
 - New `ui/MessageSheet.tsx` for one member: it asks `desk_notice_look`, shows the app view when the state is 'app', and the present WhatsAppSheet when it is not (with the reason line) or when the person taps "Send on WhatsApp instead". The words can be changed for one member (400 letters at most); for a list they can not (the server refuses it, D3). Each opening of a page asks the server again, so two desks see the same.
 - MemberDetail's button "WhatsApp" and the link "WhatsApp" in Your numbers become "Message". Today and Stopped coming say "Message" already.
 - The Sent list: `whatsAppLeft` (shop/messages.ts) gives nothing for such a send, else the owner reads the wrong hint "Some members of this group may not have the app". `sentFromRow` reads `notice` and `byName`.
