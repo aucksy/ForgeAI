@@ -195,6 +195,9 @@ export const isStopped = (a: Pick<FeedAnswer, 'stopped'>, w: Pick<FeedWho, 'gym'
 
 // ---------------------------------------------------------------- words (in the owner's language)
 
+/** Short words that stay on one line together ("1 h 5 min", "17 Oct"). */
+export const keep = (s: string): string => s.replace(/ /g, '\u00a0');
+
 export function sharingWords(a: Pick<FeedAnswer, 'sharing' | 'members'>): string {
   // A person can share and have left the app's member list a moment ago: never "13 of 12".
   const members = Math.max(a.members, a.sharing);
@@ -211,7 +214,7 @@ export function reasonWords(r: FeedReason): string {
 /** What was reported, in one short line for each thing. */
 export function reportedLines(r: FeedReport): string[] {
   if (r.kind === 'person') return [r.photo ? t('Profile photo and name') : t('Profile name'), ...(r.line ? [t('Profile line: “{line}”', { line: r.line })] : [])];
-  return [t('Workout: “{name}”', { name: r.workout ?? 'Workout' }), ...(r.exercises.length ? [t('Exercises with their own name: {names}', { names: r.exercises.join(', ') })] : [])];
+  return [t('Workout: “{name}”', { name: r.workout ?? 'Workout' }), ...(r.exercises.length ? [t('Exercise names that the member wrote: {names}', { names: r.exercises.join(', ') })] : [])];
 }
 
 /** "1 h 5 min", "45 min"; '' for 0. */
@@ -222,7 +225,7 @@ export function timeWords(min: number): string {
   return m % 60 === 0 ? t('{h} h', { h: m / 60 }) : t('{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 });
 }
 
-/** "1 h 5 min · 4,250 kg lifted · 3 likes": a number that is 0 is left out. */
+/** "1 h 5 min · 4,250 kg lifted · 3 likes": a number that is 0 is left out; a narrow phone breaks it only after a dot. */
 export function postNumbers(p: Pick<FeedPost, 'min' | 'kg' | 'likes'>): string {
   return [
     timeWords(p.min),
@@ -230,20 +233,21 @@ export function postNumbers(p: Pick<FeedPost, 'min' | 'kg' | 'likes'>): string {
     p.likes === 1 ? t('1 like') : p.likes > 1 ? t('{n} likes', { n: p.likes }) : '',
   ]
     .filter(Boolean)
-    .join(' · ');
+    .map(keep)
+    .join('\u00a0· ');
 }
 
 /** "Removed by MettleUp" / "Removed by Sunita on 28 Dec". */
 export function removedWords(r: Pick<FeedRemoved, 'by' | 'who' | 'on'>): string {
   if (r.by === 'hq') return t('Removed by MettleUp');
-  const day = r.on ? formatDayShort(r.on) : '';
+  const day = r.on ? keep(formatDayShort(r.on)) : '';
   if (r.who && day) return t('Removed by {who} on {day}', { who: r.who, day });
   return day ? t('Removed on {day}', { day }) : t('Removed');
 }
 
 export function stoppedWords(s: Pick<FeedStopped, 'by' | 'who' | 'on'>): string {
   if (s.by === 'hq') return t('Stopped by MettleUp');
-  const day = s.on ? formatDayShort(s.on) : '';
+  const day = s.on ? keep(formatDayShort(s.on)) : '';
   if (s.who && day) return t('Stopped by {who} on {day}', { who: s.who, day });
   return day ? t('Stopped on {day}', { day }) : t('Stopped');
 }
@@ -251,7 +255,7 @@ export function stoppedWords(s: Pick<FeedStopped, 'by' | 'who' | 'on'>): string 
 /** The line of the card while the feed is off. */
 export function offWords(a: Pick<FeedAnswer, 'offAt'>): string {
   if (!a.offAt) return t('MettleUp has closed the Gym feed for all gyms for now. Members do not see it.');
-  return t('The Gym feed is off. Posts are deleted on {day}.', { day: formatDayShort(addDays(a.offAt, FEED_KEEP_DAYS)) });
+  return t('The Gym feed is off. Posts are deleted on {day}.', { day: keep(formatDayShort(addDays(a.offAt, FEED_KEEP_DAYS))) });
 }
 
 export const inviteMessage = (): string =>

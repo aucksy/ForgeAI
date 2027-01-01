@@ -8,6 +8,7 @@ import {
   isStopped,
   offWords,
   photoSrc,
+  keep,
   postNumbers,
   reasonWords,
   removedWords,
@@ -90,29 +91,29 @@ describe('the words of each state', () => {
 
   it('a report: the reason and what was reported, for a workout and for a person', () => {
     expect(['rude', 'photo', 'pretend', 'other'].map((x) => reasonWords(x as FeedReport['reason']))).toEqual(['Rude or sexual', 'The photo is not okay', 'Pretends to be someone else', 'Something else']);
-    expect(reportedLines(r({}))).toEqual(['Workout: “Push day”', 'Exercises with their own name: My curl']);
+    expect(reportedLines(r({}))).toEqual(['Workout: “Push day”', 'Exercise names that the member wrote: My curl']);
     expect(reportedLines(r({ kind: 'person', copy: { line: 'Call me' }, photo: '/9j/AAAA' }))).toEqual(['Profile photo and name', 'Profile line: “Call me”']);
     expect(reportedLines(r({ kind: 'person', copy: {} }))).toEqual(['Profile name']);
   });
 
-  it('a workout: time, kilos and likes; a 0 is left out', () => {
+  it('a workout: time, kilos and likes; a 0 is left out; a narrow phone breaks it only after a dot', () => {
     expect([timeWords(0), timeWords(45), timeWords(60), timeWords(65)]).toEqual(['', '45 min', '1 h', '1 h 5 min']);
-    expect(postNumbers({ min: 65, kg: 104250.4, likes: 3 })).toBe('1 h 5 min · 1,04,250 kg lifted · 3 likes');
-    expect(postNumbers({ min: 45, kg: 0, likes: 1 })).toBe('45 min · 1 like');
+    expect(postNumbers({ min: 65, kg: 104250.4, likes: 3 }).split(' ')).toEqual(['1 h 5 min ·', '1,04,250 kg lifted ·', '3 likes'].map(keep));
+    expect(postNumbers({ min: 45, kg: 0, likes: 1 })).toBe(`${keep('45 min ·')} ${keep('1 like')}`);
     expect(postNumbers({ min: 0, kg: 0, likes: 0 })).toBe('');
   });
 
   it('who removed or stopped, and when; never a person of MettleUp', () => {
-    expect(removedWords({ by: 'gym', who: 'Sunita', on: '2026-12-28' })).toBe('Removed by Sunita on 28 Dec');
-    expect(removedWords({ by: 'gym', who: null, on: '2026-12-28' })).toBe('Removed on 28 Dec');
+    expect(removedWords({ by: 'gym', who: 'Sunita', on: '2026-12-28' })).toBe(`Removed by Sunita on ${keep('28 Dec')}`);
+    expect(removedWords({ by: 'gym', who: null, on: '2026-12-28' })).toBe(`Removed on ${keep('28 Dec')}`);
     expect(removedWords({ by: 'gym', who: null, on: null })).toBe('Removed');
     expect(removedWords({ by: 'hq', who: 'MettleUp', on: '2026-12-28' })).toBe('Removed by MettleUp');
-    expect(stoppedWords({ by: 'gym', who: 'Ramesh', on: '2026-12-28' })).toBe('Stopped by Ramesh on 28 Dec');
+    expect(stoppedWords({ by: 'gym', who: 'Ramesh', on: '2026-12-28' })).toBe(`Stopped by Ramesh on ${keep('28 Dec')}`);
     expect(stoppedWords({ by: 'hq', who: 'MettleUp', on: null })).toBe('Stopped by MettleUp');
   });
 
   it('off: the day when the posts go, 30 days on; closed by MettleUp has its own words', () => {
-    expect(offWords({ offAt: '2026-12-15' })).toBe('The Gym feed is off. Posts are deleted on 14 Jan.');
+    expect(offWords({ offAt: '2026-12-15' })).toBe(`The Gym feed is off. Posts are deleted on ${keep('14 Jan')}.`);
     expect(offWords({ offAt: null })).toMatch(/^MettleUp has closed the Gym feed for all gyms/);
   });
 

@@ -23,7 +23,12 @@ const part = (page, id) => main(page).getByTestId(id);
 const said = (page, words) => page.getByRole('status').filter({ hasText: words });
 const changes = (st) => st.calls.filter(([fn]) => fn !== 'owner_feed');
 
+/** Each picture starts at the top of the page, without the message of the step before it. */
 async function shot(page, name, { full = false } = {}) {
+  const toast = page.locator('[data-floating="toast"]');
+  if (await toast.count()) await wait(page, 6_000);
+  await expect(toast).toHaveCount(0);
+  if (!(await page.getByRole('dialog').count())) await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(500);
   await expectFitsPhone(page, `(${name})`);
   if (await page.getByRole('dialog').count()) await expectNothingPastScreen(page, `(${name})`, { scope: '[role="dialog"]' });
@@ -135,7 +140,7 @@ test('the owner: the alert opens the page; reports, workouts, remove and put bac
   await part(page, 'feed-turn-on').click();
   await see(part(page, 'feed-posts'));
 
-  // No answer: the page says so, and "Try again" reads it. "Refresh" shows what is new.
+  // No answer: the page says so, and "Try again" reads it. The Refresh in the top bar shows what is new.
   server.offline.add('owner_feed');
   await show(page, PHONE);
   await see(part(page, 'feed-again'), { timeout: 15_000 });
@@ -145,7 +150,7 @@ test('the owner: the alert opens the page; reports, workouts, remove and put bac
   await part(page, 'feed-again').click();
   await see(part(page, 'feed-posts'));
   st.posts[1].removed = { on: '2026-10-17', by: 'gym', who: 'Sunita Verma' };
-  await part(page, 'feed-refresh').click();
+  await page.getByTestId('panel-refresh').getByRole('button', { name: /^Refresh/ }).click();
   await expect(part(page, 'feed-removed')).toContainText('Removed by Sunita Verma on 17 Oct');
 
   // Without internet: what is there stays, every button is off, and the page says why.
@@ -153,16 +158,16 @@ test('the owner: the alert opens the page; reports, workouts, remove and put bac
   await wait(page, 16_000); // the panel's own look every 15 seconds finds no internet
   await see(part(page, 'feed-offline'), { timeout: 15_000 });
   await expect(part(page, 'feed-offline')).toHaveText('You need internet for this.');
-  await expect(part(page, 'feed-refresh')).toBeDisabled();
   await expect(part(page, 'feed-posts').getByTestId('post-menu').first()).toBeDisabled();
   await shot(page, 'gym-feed-offline-phone');
   for (const url of NET) await page.unroute(url, drop);
 
   // The same page in Hinglish.
-  await show(page, { ...PHONE, lang: 'hi' });
+  await show(page, { ...PHONE, lang: 'hinglish' });
   await see(part(page, 'feed-posts'), { timeout: 15_000 });
+  await expect(part(page, 'feed-sharing')).toHaveText(/^App ke 42 members mein se \d+ share karte hain$/);
   await shot(page, 'gym-feed-hinglish-phone');
-  await show(page, { ...COMPUTER, lang: 'hi' });
+  await show(page, { ...COMPUTER, lang: 'hinglish' });
   await see(part(page, 'feed-posts'), { timeout: 15_000 });
   await shot(page, 'gym-feed-hinglish-wide');
 });
@@ -175,12 +180,12 @@ test('nobody shares yet: what to do; a server without the feed has no menu line'
 
   feedServer(server, { posts: 0, reports: 'none', sharing: 0 });
   await show(page, COMPUTER);
-  await see(part(page, 'feed-app-waits'), { timeout: 15_000 });
+  await see(main(page).getByText('Members can turn it on with the next app version: Gym, then Feed.'), { timeout: 15_000 });
   await expect(main(page)).toContainText('No member shares yet.');
   await see(page.getByRole('link', { name: 'Gym feed' }).first());
   await shot(page, 'gym-feed-empty-wide');
   await show(page, PHONE);
-  await see(part(page, 'feed-app-waits'), { timeout: 15_000 });
+  await see(main(page).getByText('No member shares yet.'), { timeout: 15_000 });
   await shot(page, 'gym-feed-empty-phone');
 });
 

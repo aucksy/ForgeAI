@@ -26,7 +26,7 @@ const full = {
 const page = (answer: object, off = false) => {
   const feed = feedFrom({ ...full, ...answer });
   if (!feed) throw new Error('the answer is not readable');
-  const html = renderToStaticMarkup(createElement(FeedPage, { ownerKey: 'k', feed, off, read: async () => {}, flash: () => {} }));
+  const html = renderToStaticMarkup(createElement(FeedPage, { ownerKey: 'k', feed, off, read: async () => true, flash: () => {} }));
   return { html, has: (id: string) => html.includes(`data-testid="${id}"`), buttons: html.match(/<button[^>]*>/g) ?? [] };
 };
 afterEach(() => {
@@ -65,11 +65,12 @@ describe('the page "Gym feed"', () => {
 
   it('nobody shares: before the app is out the page says so; after it there is a message to copy', () => {
     const empty = { sharing: 0, posts: [], reports: [], removed: [], stopped: [], more: false };
-    expect(page(empty).html).toContain('Members can turn it on with the next app version.');
+    expect(page(empty).html).toContain('Members can turn it on with the next app version: Gym, then Feed.');
     expect(page(empty).has('feed-copy')).toBe(false);
     app.out = true;
     expect(page(empty).has('feed-copy')).toBe(true);
-    expect(page(empty).has('feed-app-waits')).toBe(false);
+    expect(page(empty).html).toContain('Members turn it on in the MettleUp app: Gym, then Feed.');
+    expect(page(empty).html).not.toContain('next app version');
     expect(inviteMessage()).toBe('Hi everyone! Our gym has a feed in the MettleUp app now. Turn it on under Gym, then Feed, and we can see each other’s workouts. Only members of our gym can see it.');
   });
 
@@ -82,6 +83,7 @@ describe('the page "Gym feed"', () => {
   it('off: only the owner can turn it on again; closed by MettleUp: nobody here', () => {
     const off = { on: false, offAt: '2026-12-15', posts: [], reports: [], removed: [], more: false };
     expect(page(off).has('feed-turn-on')).toBe(true);
+    expect(page(off).html).toContain('Turn it on before that day, and all posts come back.');
     expect(page(off).html).not.toContain('>Workouts<');
     const desk = page({ ...off, canStop: false, stopped: [] });
     expect(desk.has('feed-turn-on')).toBe(false);

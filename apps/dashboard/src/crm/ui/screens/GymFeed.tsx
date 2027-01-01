@@ -16,6 +16,7 @@ import {
   feedErrorWords,
   inviteMessage,
   isStopped,
+  keep,
   offWords,
   postNumbers,
   reasonWords,
@@ -36,6 +37,7 @@ import { copyText } from '../../shop/JoinCode';
 import { errorWords } from '../../shop/logic';
 import { Avatar, Button, Card, EmptyState, ErrorBanner, PageHeader, Pill, SectionTitle, Sheet, TextField, Toast, color, font, radius, space } from '../kit';
 import { useOffline } from '../offlineContext';
+import { usePanelRefresh } from '../usePanelRefresh';
 
 type Load = { state: 'loading' } | { state: 'missing' } | { state: 'refused' } | { state: 'error'; message: string } | { state: 'ready'; feed: FeedAnswer };
 type Who = { gym: string; roster: string; name: string };
@@ -70,10 +72,10 @@ export function GymFeedScreen() {
 
   // Only the newest read draws: an older one that comes late would take a tap back on the screen.
   const turn = useRef(0);
-  /** Reads the page again, with as many workouts as were shown (`atLeast`). */
+  /** Reads the page again, with as many workouts as were shown (`atLeast`); false when there was no answer. */
   const read = useCallback(
-    async (atLeast = 0) => {
-      if (!key) return;
+    async (atLeast = 0): Promise<boolean> => {
+      if (!key) return true;
       const mine = (turn.current += 1);
       try {
         let feed = await feedApi.getFeed(key);
@@ -83,15 +85,18 @@ export function GymFeedScreen() {
           feed = withMore(feed, next);
         }
         if (mine === turn.current) setLoad(typeof feed === 'string' ? { state: feed } : { state: 'ready', feed });
+        return true;
       } catch (e) {
         console.warn('[ForgeErr] gym feed: reading', e);
         // What is on the screen stays there; only an empty page shows the error.
         if (mine === turn.current) setLoad((now) => (now.state === 'ready' ? now : { state: 'error', message: failWords(e) }));
-        if (atLeast > 0) flash(t('Couldn’t load the Gym feed.'));
+        return false;
       }
     },
-    [key, flash],
+    [key],
   );
+  // R-561: the Refresh in the top bar reads this page too, and says when that did not work.
+  usePanelRefresh(() => read(load.state === 'ready' ? Math.max(1, load.feed.posts.length) : 0));
   useEffect(() => {
     setLoad({ state: 'loading' });
     void read();
@@ -102,13 +107,6 @@ export function GymFeedScreen() {
       <PageHeader
         title={t('Gym feed')}
         subtitle={t('Members who switch it on see each other’s workouts.')}
-        actions={
-          load.state === 'ready' && (
-            <Button variant="ghost" data-testid="feed-refresh" disabled={offline} onClick={() => read(Math.max(1, load.feed.posts.length))}>
-              {t('Refresh')}
-            </Button>
-          )
-        }
       />
       {offline && (
         <p role="status" data-testid="feed-offline" style={{ ...quiet, marginBottom: space.lg }}>
@@ -151,23 +149,24 @@ function Face({ src, of }: { src: string | null | undefined; of: string }) {
   return <img src={src} alt="" width={44} height={44} style={{ width: 44, height: 44, borderRadius: radius.pill, objectFit: 'cover', flexShrink: 0 }} />;
 }
 
-/** One line of a list: the face, the words, and what can be done with it. */
-function Line({ first, face, children, side }: { first: boolean; face?: ReactNode; children: ReactNode; side?: ReactNode }) {
+/** One line of a list: the face and the words. */
+function Line({ first, face, children }: { first: boolean; face: ReactNode; children: ReactNode }) {
   return (
     <li style={{ display: 'flex', alignItems: 'flex-start', gap: space.md, padding: `${space.md}px 0`, borderTop: first ? 'none' : `1px solid ${color.border}` }}>
       {face}
       <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>{children}</div>
-      {side}
     </li>
   );
 }
 
 const list = { listStyle: 'none', margin: 0, padding: 0 } as const;
 const buttons = { display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm } as const;
-const dot = (...parts: (string | null)[]): string => parts.filter(Boolean).join(' · ');
+const shortDay = (d: string): string => keep(formatDayShort(d));
+/** A line that breaks only after a dot or inside a name. */
+const dot = (...parts: (string | null)[]): string => parts.filter(Boolean).join('\u00a0· ');
 
 /** The page with the answer on it. */
-export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: string; feed: FeedAnswer; off: boolean; read: (atLeast?: number) => Promise<void>; flash: (m: string) => void }) {
+export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: string; feed: FeedAnswer; off: boolean; read: (atLeast?: number) => Promise<boolean>; flash: (m: string) => void }) {
   const ranking = useFeatureCheck()('challenge');
   const [ask, setAsk] = useState<Ask | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -243,11 +242,14 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
             </p>
             {feed.offAt &&
               (feed.canStop ? (
-                <div style={buttons}>
-                  <Button data-testid="feed-turn-on" disabled={locked} onClick={() => turnFeed(true)}>
-                    {t('Turn on')}
-                  </Button>
-                </div>
+                <>
+                  <p style={{ ...quiet, marginTop: space.xs }}>{t('Turn it on before that day, and all posts come back.')}</p>
+                  <div style={buttons}>
+                    <Button data-testid="feed-turn-on" disabled={locked} onClick={() => turnFeed(true)}>
+                      {t('Turn on')}
+                    </Button>
+                  </div>
+                </>
               ) : (
                 <p style={{ ...quiet, marginTop: space.xs }}>{t('Only the owner can turn it on again.')}</p>
               ))}
@@ -263,7 +265,7 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
             {feed.reports.map((r, i) => (
               <Line key={r.id} first={i === 0} face={<Face src={r.photo} of={r.name} />}>
                 <p style={name}>{r.name}</p>
-                <div>
+                <div style={{ margin: `${space.xs}px 0` }}>
                   <Pill tone="warn">{reasonWords(r.reason)}</Pill>
                 </div>
                 {reportedLines(r).map((l) => (
@@ -271,7 +273,7 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
                     {l}
                   </p>
                 ))}
-                <p style={small}>{dot(r.branch, r.on && t('Reported on {day}', { day: formatDayShort(r.on) }))}</p>
+                <p style={small}>{dot(r.branch, r.on && t('Reported on {day}', { day: shortDay(r.on) }))}</p>
                 {r.state === 'hq' ? (
                   <p style={small}>{r.decision === 'removed' ? t('Decided by MettleUp: removed') : t('Decided by MettleUp: kept')}</p>
                 ) : (
@@ -302,26 +304,23 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
             <>
               <ul data-testid="feed-posts" style={list}>
                 {feed.posts.map((p, i) => (
-                  <Line
-                    key={p.id}
-                    first={i === 0}
-                    face={<Face src={feed.photos.get(p.person)} of={p.name} />}
-                    side={
+                  <Line key={p.id} first={i === 0} face={<Face src={feed.photos.get(p.person)} of={p.name} />}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: space.sm }}>
+                      <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
+                        <p style={name}>{p.name}</p>
+                        <p style={words}>{dot(p.workout, shortDay(p.day))}</p>
+                      </div>
                       <Button data-testid="post-menu" variant="quiet" disabled={locked} ariaLabel={t('More for {name}, {workout}', { name: p.name, workout: p.workout })} onClick={() => open({ what: 'post-menu', post: p })}>
                         <span aria-hidden>•••</span>
                       </Button>
-                    }
-                  >
-                    <p style={name}>{p.name}</p>
-                    <p style={small}>{dot(p.branch, formatDayShort(p.day))}</p>
-                    <p style={words}>{p.workout}</p>
-                    <p style={small}>{postNumbers(p)}</p>
+                    </div>
+                    <p style={small}>{dot(p.branch, postNumbers(p))}</p>
                   </Line>
                 ))}
               </ul>
               {feed.more && (
                 <div style={{ marginTop: space.md }}>
-                  <Button data-testid="feed-more" variant="ghost" full disabled={locked} onClick={() => read(feed.posts.length + 1)}>
+                  <Button data-testid="feed-more" variant="ghost" full disabled={locked} onClick={async () => void ((await read(feed.posts.length + 1)) || flash(t('Couldn’t load the Gym feed.')))}>
                     {t('Show more')}
                   </Button>
                 </div>
@@ -332,9 +331,9 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
           ) : (
             <EmptyState
               title={t('No member shares yet.')}
-              body={t('Members turn it on in the MettleUp app: Gym, then Feed.')}
+              body={FEED_APP_OUT ? t('Members turn it on in the MettleUp app: Gym, then Feed.') : t('Members can turn it on with the next app version: Gym, then Feed.')}
               action={
-                FEED_APP_OUT ? (
+                FEED_APP_OUT && (
                   <Button
                     data-testid="feed-copy"
                     wrap
@@ -342,10 +341,6 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
                   >
                     {t('Copy a message for your WhatsApp group')}
                   </Button>
-                ) : (
-                  <p data-testid="feed-app-waits" style={quiet}>
-                    {t('Members can turn it on with the next app version.')}
-                  </p>
                 )
               }
             />
@@ -360,7 +355,7 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
             {feed.removed.map((r, i) => (
               <Line key={r.id} first={i === 0} face={<Face src={feed.photos.get(r.person)} of={r.name} />}>
                 <p style={name}>{r.name}</p>
-                <p style={words}>{dot(r.workout, formatDayShort(r.day))}</p>
+                <p style={words}>{dot(r.workout, shortDay(r.day))}</p>
                 <p style={small}>{dot(r.branch, removedWords(r))}</p>
                 {r.by === 'gym' && (
                   <div style={buttons}>
@@ -399,7 +394,7 @@ export function FeedPage({ ownerKey, feed, off, read, flash }: { ownerKey: strin
 
       {ask?.what === 'post-menu' && (
         <Sheet title={ask.post.name} onClose={close}>
-          <p style={{ ...quiet, marginBottom: space.lg }}>{dot(ask.post.workout, formatDayShort(ask.post.day))}</p>
+          <p style={{ ...quiet, marginBottom: space.lg }}>{dot(ask.post.workout, shortDay(ask.post.day))}</p>
           <div style={{ display: 'grid', gap: space.sm }}>
             <Button data-testid="menu-remove" variant="ghost" tone="danger" full onClick={() => open({ what: 'remove-post', post: ask.post })}>
               {t('Remove from the feed')}
