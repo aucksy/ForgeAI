@@ -102,7 +102,7 @@ describe('days and times', () => {
 describe('names in a sentence', () => {
   it('a name with a full stop gets no second one', () => {
     expect(W.blockAsk('Asha R.')).toEqual({ title: 'Block Asha R.?', body: 'You will not see each other in Feed and in the ranking. We do not tell Asha R. You can unblock them in Gym feed settings.' });
-    expect(W.blockAsk('Asha').body).toMatch(/tell Asha\.$/);
+    expect(W.blockAsk('Asha').body).toContain('We do not tell Asha. You can unblock them');
   });
 });
 
