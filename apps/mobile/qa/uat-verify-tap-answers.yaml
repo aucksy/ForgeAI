@@ -233,8 +233,8 @@ appId: com.mettleup.app
     commands:
       # The case of this name stands at the end of STEP=main now (TF-683): it asks the server, and the runner calls this step
       # after the internet was off, when the app can wait on its dead connection (F686). The runner still calls it last.
-      # removed-check: "the join screen leaves after the tap" stood here a second time. STEP=main has it, strict. The second tap is
-      # gone, because the server takes one number once a minute (TF-684). The card is looked at in sub-verify-other-number.yaml.
       # in-view: the same page as at the end of STEP=online, with the button in view
       - assertVisible:
           id: "join-quiet-go"
+      # removed-check: "the join screen leaves after the tap" stood here a second time. STEP=main has it, strict. The second tap is
+      # gone, because the server takes one number once a minute (TF-684). The card is looked at in sub-verify-other-number.yaml.
