@@ -1,6 +1,6 @@
 # Design: app-first-messages
 
-Base: origin/main 09f034fc5. Version 2, after the critic's 14 finds (review.md). Next free migration number: 0242 (0240 waits on a branch, 0241 is live). The builder takes the next free number on the day and uses it everywhere this plan says 0242.
+Base: origin/main 09f034fc5. Version 3, after two critic looks (review.md). Next free migration number: 0242 (0240 waits on a branch, 0241 is live). The builder takes the next free number on the day and uses it everywhere this plan says 0242.
 
 ## How it works today (read in the code, 1 Jan 2027)
 
@@ -19,8 +19,9 @@ Base: origin/main 09f034fc5. Version 2, after the critic's 14 finds (review.md).
 - The title is the same for everybody in the send, so nothing personal stands on a lock screen. `member_messages` gives `coalesce(t.body, m.body)` as the body. Every member app of today reads it with no update.
 - `gym_messages.kind` is 'reminder' for fees, ending and ended, and 'announcement' for the other four, because the app knows only its old kinds.
 - `gym_messages.body` of such a row is "Ask at the front desk for the details." (Hindi: "ज़्यादा जानकारी के लिए फ्रंट डेस्क पर पूछें।"). A member reads it only after D9.
-- `recipients` of such a row = the number of list PERSONS. "Seen by x of y" counts different `roster_id`s, so two phones of one person count once.
+- `recipients` of such a row = the number of list PERSONS. "Seen by x of y" counts different `coalesce(roster_id, member_id::text)`, so two phones of one person count once, and the number stays right after the own words are emptied (D9).
 - **An old pop-up does not ring.** The phone looks every 15 minutes and rings for each unread message of the past 7 days. So `member_messages` answers `quiet: true` for a message with a notice when it is older than 24 hours, and for 'fees' also when nothing is due any more. The phone then only remembers it (noticeAlerts.ts, `m.quiet`); it stays in the inbox as not read.
+- **A paid fee message says so.** When nothing is due any more, `member_messages` answers for a fee message `seen: true` and the body "Your fees are paid. Thank you." (Hindi: "आपकी फ़ीस जमा हो गई है। धन्यवाद।"). So nobody reads an old amount.
 
 **D2. Who gets it: one rule on the server, `_notice_who(p_gym, p_kind, p_people text[])`.** It gives one state for each list person, the first that fits, in three groups:
 
@@ -28,7 +29,8 @@ Base: origin/main 09f034fc5. Version 2, after the critic's 14 finds (review.md).
 |---|---|---|
 | No message needed | gone | not on the gym's list, or deleted |
 | | paid | kind 'fees' and nothing is due now (the rule below) |
-| | renewed | kind 'ending' or 'ended' and the last day of all gym plans (not cancelled, no PT pack) is more than 15 days away; for 'ended' also: that day is today or later |
+| | later | kind 'fees', and for each unpaid plan the desk agreed a later day: the pay-by day, or the day of "remind later" (`dueSnoozeUntil`), is after today (the rule of logic/feeDue.ts). The answer carries `payBy` |
+| | renewed | kind 'ending': the last day is more than 15 days away, or has passed. Kind 'ended': the last day is today or later. Last day = D6 |
 | | told | a message of the same `notice` went to this `roster_id` on this India day and was not taken back |
 | Not in the app | archived | the person is archived ("Has dues" shows them; the app refuses them) |
 | | no_app | `_report_reach(gym, person)` (0205) is not 'ok' |
@@ -36,7 +38,7 @@ Base: origin/main 09f034fc5. Version 2, after the critic's 14 finds (review.md).
 | | not_seen | all app entries of that person have a `last_seen` older than 7 days |
 | In the app | app | all others |
 
-- **Whose app it is.** Both functions are live and are the rule of today's personal pop-ups. They ask for a proven number or the desk's yes, and a shared number counts only when the app entry is surely this person (`roster_id`). So nobody reads the fees of another person. Do not write a new match.
+- **Whose app it is.** Both functions are live and are the rule of today's personal pop-ups; the new code gives the same answer (D3, "Fast for a long list"). They ask for a proven number or the desk's yes, and a shared number counts only when the app entry is surely this person (`roster_id`). So nobody reads the fees of another person. Do not invent another rule.
 - **Due now** (`_notice_due_p(gym, person)`, in paise): the sum over the person's plans that are not cancelled and not booked, of greatest(0, price + joining fee − payments that count − `_paid_waiting_p(gym, plan)`). "Booked" = the first day is after today and the pay-by day is empty or after today (`owedSince` and `isBooked` in logic/membership.ts). Money paid online without a receipt (0210) counts as paid.
 - Two app entries of one person: both get it. The person counts once.
 - 7 days is the number of R-1392 (`APP_SEEN_MS`).
@@ -44,10 +46,11 @@ Base: origin/main 09f034fc5. Version 2, after the critic's 14 finds (review.md).
 - **Limit that stays, and the words respect it:** the server knows only what the app told it at its last opening. A member who switched pop-ups off in the phone's settings after that still counts as "in the app" until the app opens again or 7 days pass. They do get the message in the inbox, so "get it in the app" stays true; only the ring is missing. We never say "18 phones will ring".
 
 **D3. Calls. The server writes the words, not the browser.**
-- `desk_notice_look(p_key, p_kind, p_lang, p_people text[])` gives `{ok, left, place, people: [{id, state, body}]}`. `body` only for state 'app': the words this member will read (`_notice_words`, D6). `left` = how many of the 10 messages the gym still has on this day; `place` (only for 1 person) = a personal place is free.
-- `desk_notice_send(p_key, p_kind, p_lang, p_people text[], p_once text, p_text text default null)`, 1 to 1,000 people. It works out the states AND the words again under the gym's row lock, sends to 'app' only, and gives `{ok, messageId, sent, notSent: [{id, state}], again}`. So the amount is the amount of that second, not of the page. Nobody left: `{ok: true, sent: 0}` and no row.
+- `desk_notice_look(p_key, p_kind, p_lang, p_people text[])` gives `{ok, left, place, people: [{id, state, body}]}`. `body` only for state 'app': the words this member will read (`_notice_words`, D6). `payBy` (state later) = the agreed day. `left` = how many of the 10 messages the gym still has on this day; `place` (only for 1 person) = a personal place is free.
+- `desk_notice_send(p_key, p_kind, p_lang, p_people text[], p_once text, p_text text default null)`, 1 to 1,000 people. It works out the states AND the words again under the gym's row lock, sends to 'app' only, and gives `{ok, messageId, sent, notSent: [{id, state}], again}`. So the amount is the amount of that second, not of the page. Nobody left: `{ok: true, sent: 0}` and no row. For exactly one person the state 'later' is no stop: the message goes out with the words for a later day (D6).
 - `p_text` = the desk's own words, for exactly one person, 400 letters at most; with more people it is refused (INVALID). So nobody can send free text to a list, also not with a call from outside the panel.
 - `desk_notice_marks(p_key)` gives the newest such message of each list person in the past 3 days: `{memberId, kind, at, byName}`, `memberId` = `roster_id`. It reads the messages; no second table.
+- **Fast for a long list.** `_notice_who` reads the numbers, the sharing and the app entries one time for the whole list, not one time for each person (the two live functions count the gym again for each call). It must give the same answer as `_report_reach` and `_roster_app_members`; a test compares them for each person of a made-up gym with shared, unsure, archived and two-phone people. Limit: 1,000 people in less than 3 seconds, look and send.
 - Who may: owner and front desk (`_owner_gym`). A staff row with a line in `gym_trainers` gets NOT_ALLOWED. A gym on hold gets SUSPENDED for the send; the look and the marks work.
 - The title comes from the server's own fixed list (D6), so a fee title can never hold an amount.
 - Double tap and lost answer: `_once_begin('desk_notice_send', …)` and `_once_done`, as in 0140. The panel keeps one key for one opening of the page until an answer comes.
@@ -72,34 +75,36 @@ Base: origin/main 09f034fc5. Version 2, after the critic's 14 finds (review.md).
 | Kind | Title (English) | Title (Hindi) |
 |---|---|---|
 | fees | Your gym fee is due | आपकी जिम फ़ीस बाक़ी है |
-| ending | Your plan is ending soon | आपका प्लान ख़त्म होने वाला है |
+| ending | Time to renew your gym plan | जिम प्लान रिन्यू करने का समय |
 | ended | Your plan has ended | आपका प्लान ख़त्म हो गया है |
 | birthday | Happy birthday! | जन्मदिन की शुभकामनाएँ! |
 | welcome | Welcome to the gym! | जिम में आपका स्वागत है! |
-| away | How is your training going? | आपकी ट्रेनिंग कैसी चल रही है? |
+| away | We miss you at the gym | जिम में आपकी कमी महसूस हो रही है |
+| away, joined in the past 30 days | How is your training going? | आपकी ट्रेनिंग कैसी चल रही है? |
 | anniversary | Thank you for training with us | हमारे साथ ट्रेनिंग के लिए शुक्रिया |
 
 **Body, written by the server** (`_notice_words(gym, person, kind, lang)`). {n} = the first name without a title (Mr, Mrs, Ms, Dr, Shri, Smt, Sri); no name: "Hi," and "नमस्ते जी,". {gym} = the gym's name, or "the gym" / "जिम" while it is empty or "My gym". Dates as "5 Jan" / "5 जनवरी", with the year when it is not this year. Amounts as "₹1,23,456" (new helper `_notice_inr`), with paise only when there are some.
 
 | Kind | English | Hindi |
 |---|---|---|
-| fees | Hi {n}, {amount} of your fees is due. Please pay at the front desk. | नमस्ते {n} जी, आपकी {amount} फ़ीस बाक़ी है। कृपया डेस्क पर जमा करें। |
-| fees, with a UPI ID | Hi {n}, {amount} of your fees is due. Please pay at the front desk or on UPI. (next line) UPI ID: {id} | नमस्ते {n} जी, आपकी {amount} फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें। (next line) UPI ID: {id} |
-| ending | Hi {n}, your membership ends on {date}. Renew at the front desk to keep training without a break. | नमस्ते {n} जी, आपका प्लान {date} को ख़त्म हो रहा है। बिना ब्रेक ट्रेनिंग जारी रखने के लिए डेस्क पर रिन्यू करें। |
-| ending, last day today | Hi {n}, your membership ends today. Renew at the front desk to keep training without a break. | नमस्ते {n} जी, आपका प्लान आज ख़त्म हो रहा है। बिना ब्रेक ट्रेनिंग जारी रखने के लिए डेस्क पर रिन्यू करें। |
-| ended | Hi {n}, your membership ended on {date}. We miss you at the gym. Renew and come back any day. | नमस्ते {n} जी, आपका प्लान {date} को ख़त्म हो गया। जिम में आपकी कमी महसूस हो रही है। कभी भी रिन्यू करके वापस आइए। |
+| fees | Hi {n}, {amount} of your fees is due. Please pay at the front desk. If you have already paid, thank you. | नमस्ते {n} जी, आपकी {amount} फ़ीस बाक़ी है। कृपया डेस्क पर जमा करें। अगर जमा कर दी है, तो धन्यवाद। |
+| fees, with a UPI ID | Hi {n}, {amount} of your fees is due. Please pay at the front desk or on UPI. If you have already paid, thank you. (next line) UPI ID: {id} | नमस्ते {n} जी, आपकी {amount} फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें। अगर जमा कर दी है, तो धन्यवाद। (next line) UPI ID: {id} |
+| fees, one member with a later day | Hi {n}, please pay {amount} of your fees by {date}. (UPI line as above) | नमस्ते {n} जी, कृपया अपनी {amount} फ़ीस {date} तक जमा करें। (UPI line as above) |
+| ending | Hi {n}, your plan ends on {date}. Renew at the front desk to keep training without a break. | नमस्ते {n} जी, आपका प्लान {date} को ख़त्म हो रहा है। बिना ब्रेक ट्रेनिंग जारी रखने के लिए डेस्क पर रिन्यू करें। |
+| ending, last day today | Hi {n}, your plan ends today. Renew at the front desk to keep training without a break. | नमस्ते {n} जी, आपका प्लान आज ख़त्म हो रहा है। बिना ब्रेक ट्रेनिंग जारी रखने के लिए डेस्क पर रिन्यू करें। |
+| ended | Hi {n}, your plan ended on {date}. We miss you at the gym. Renew and come back any day. | नमस्ते {n} जी, आपका प्लान {date} को ख़त्म हो गया। जिम में आपकी कमी महसूस हो रही है। कभी भी रिन्यू करके वापस आइए। |
 | birthday | Happy birthday, {n}! Wishing you a great year and great workouts. | जन्मदिन की बहुत-बहुत शुभकामनाएँ, {n} जी! आपका साल शानदार रहे। |
 | welcome | Hi {n}, welcome to {gym}! See you at the gym. | नमस्ते {n} जी, {gym} में आपका स्वागत है! जिम में मिलते हैं। |
 | away | Hi {n}, we haven’t seen you at the gym for some time. All well? See you soon. | नमस्ते {n} जी, आप कुछ दिनों से जिम नहीं आए। सब ठीक है? जल्द मिलते हैं। |
 | away, joined in the past 30 days | Hi {n}, how is your training going? If you need help to start, ask us at the gym. | नमस्ते {n} जी, आपकी ट्रेनिंग कैसी चल रही है? शुरू करने में मदद चाहिए तो जिम में हमसे पूछिए। |
-| anniversary | Hi {n}, today you complete {years} with {gym}. Thank you for training with us! | नमस्ते {n} जी, आज {gym} के साथ आपके {years} साल पूरे हुए। हमारे साथ ट्रेनिंग के लिए शुक्रिया! |
+| anniversary | Hi {n}, today you complete {years} with {gym}. Thank you for training with us! (1 year: "1 year"; no gym name: "at the gym") | नमस्ते {n} जी, आज {gym} के साथ आपके {years} साल पूरे हुए। हमारे साथ ट्रेनिंग के लिए शुक्रिया! (1 year: "आपका 1 साल पूरा हुआ"; no gym name: "जिम में") |
 
-These are the first sentences of today's WhatsApp messages. The app message leaves out the plan's name, the longer-plan offer, the UPI pay link and the sign line (the gym's name stands above each message). Date in ending and ended = the last day of all gym plans, not cancelled, no PT pack. "30 days" = `SETTLING_IN_DAYS`. Language "Both": the English title, then the English and the Hindi body with an empty line between.
+These are the first sentences of today's WhatsApp messages. The app message leaves out the plan's name, the longer-plan offer, the UPI pay link and the sign line (the gym's name stands above each message). Date in ending and ended = the last day of all gym plans that are not cancelled; a member who has only PT packs: the last day of those (the rule `gymTerms` in logic/pt.ts). No day at all = state renewed, no message. "30 days" = `SETTLING_IN_DAYS`. Language "Both": the English title, then the English and the Hindi body with an empty line between.
 
 Panel words (English; each one also in lang/hinglish.ts):
 - Button on a list: "Message all {n}". Page title: "{kind} · {n} members".
 - "{n} get it in the app" / "{n} should get today’s automatic reminder" / "{n} do not get it in the app" / "{n} need no message now" (this line only when there is one). For 1: "1 gets it in the app" / "1 should get today’s automatic reminder" / "1 does not get it in the app" / "1 needs no message now".
-- Fold row: "See who". Reasons, not in the app: "No MettleUp app", "Pop-ups are off, or an iPhone", "App not opened for 7 days", "Archived member". Reasons, no message now: "Told in the app today", "Paid already", "Renewed already", "Payment not saved yet", "Not on the list any more".
+- Fold row: "See who". Reasons, not in the app: "No MettleUp app", "Pop-ups are off, or an iPhone", "App not opened for 7 days", "Archived member". Reasons, no message now: "Told in the app today", "Paid already", "Renewed already", "Pays by {date}", "Payment not saved yet", "Not on the list any more".
 - Main: "Send to {n} in the app" ("Send to 1 member in the app"). Sending: "Sending…". Second: "WhatsApp the other {n}, one by one". Quiet: "WhatsApp all {n}, one by one".
 - Under the fee message: "The locked phone shows only “Your gym fee is due”. The amount shows inside the app."
 - After: "Sent to {n} members in the app." plus, when somebody fell out, "{n} did not get it: see who."
@@ -113,16 +118,18 @@ Panel words (English; each one also in lang/hinglish.ts):
 - Sent list: "{kind} · each member got their own words" and "Sent by {name}".
 
 **D7. Screens.**
-- New `ui/AppNoticeSheet.tsx`, because a list with three numbers has no page today. It uses `Sheet`, `Button`, `LanguagePicker` and the fold row of kit.tsx. Order: numbers, "See who" (closed), the words of the first member, buttons. It opens WhatsAppQueue for the second button with the people in the order not in the app, then automatic. The group "need no message now" is never in "WhatsApp the other {n}", so a second desk one hour later does not tell everybody again. "WhatsApp all {n}" has everybody except paid, renewed, gone and not saved yet; people told today come last in it, with their line "Told in the app".
+- New `ui/AppNoticeSheet.tsx`, because a list with three numbers has no page today. It uses `Sheet`, `Button`, `LanguagePicker` and the fold row of kit.tsx. Order: numbers, "See who" (closed), the words of the first member, buttons. It opens WhatsAppQueue for the second button with the people in the order not in the app, then automatic. The group "need no message now" is never in "WhatsApp the other {n}", so a second desk one hour later does not tell everybody again. "WhatsApp all {n}" has everybody except paid, later, renewed, gone and not saved yet; people told today come last in it, with their line "Told in the app".
 - New `ui/MessageSheet.tsx` for one member: it asks `desk_notice_look`, shows the app view when the state is 'app', and the present WhatsAppSheet when it is not (with the reason line) or when the person taps "Send on WhatsApp instead". The words can be changed for one member (400 letters at most); for a list they can not (the server refuses it, D3). Each opening of a page asks the server again, so two desks see the same.
 - MemberDetail's button "WhatsApp" and the link "WhatsApp" in Your numbers become "Message". Today and Stopped coming say "Message" already.
+- The Sent list: `whatsAppLeft` (shop/messages.ts) gives nothing for such a send, else the owner reads the wrong hint "Some members of this group may not have the app". `sentFromRow` reads `notice` and `byName`.
+- The new marks have their own reading and their own "not on this server" switch in shop/messageMarks.ts. A server without them never hides or stops the WhatsApp marks.
 - `MessagedMark` shows the newer of the two marks (WhatsApp opened, told in the app).
 - The AI Assistant changes nothing: its messages to a group are one text for all, and it sends them in the app first today ("Send now to 2 members", then WhatsApp for those without the app). It has no personal fee list. Its help text that names the WhatsApp buttons is in task 3.2.
 - Design call: a new page, so pictures of the real build are needed (Gate).
 
 **D8. When the app part does not show.** Old server (no such function), offline, the member app not switched on for the gym, a trainer: the pages are as today. A failed look: "We could not see who has the app." with "Try again" and the WhatsApp button.
 
-**D9. How long the own words stay.** The fee amount is personal. `_notice_words_forget()` empties `gym_message_to.body` and `roster_id` 90 days after the send, run by the nightly keep rules ('gym_message_to' goes from 'linked' to 'gym_fn'). Taking a message back empties them at once.
+**D9. How long the own words stay.** The fee amount is personal. `_notice_words_forget(p_gym uuid)` empties `gym_message_to.body` and `roster_id` 90 days after the send, run by the nightly keep rules ('gym_message_to' goes from 'linked' to 'gym_fn'; the job of 0136 calls it with the gym). A gym on hold refuses changes (0027), so the function works with `forgeai.hq` on, as the other clean-ups do. Taking a message back empties them at once. So does deleting the person from the list (the same trigger that deletes the WhatsApp marks, 0196), "Remove test member", and a member who leaves the gym in the app.
 
 **D10. Money that waits on this device.** A member with a payment or plan that is not saved yet (R-1183, `heldMoney`) is left out of fees, ending and ended, with "Payment not saved yet" (group "need no message now"). On another device the server's state 'paid' covers it after the save.
 
@@ -161,6 +168,8 @@ The two tables in the owner summary are the same tables.
 | "WhatsApp" words | help articles, tutorials, Hinglish, phone-free e2e tests | still works: help names the real buttons | deploy/panel/helpArticles.test.mjs |
 
 ## Android and iPhone
+
+Accepted for now: the member can not copy the UPI ID from the inbox (InboxScreen.tsx shows plain text). The next app release makes the text selectable: one line for Mobile's list. The WhatsApp message keeps its pay link.
 
 The member app does not change. Android rings. iPhone: see D2.
 

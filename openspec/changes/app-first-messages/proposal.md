@@ -10,7 +10,7 @@
 3. Do not make it an automatic sender. The automatic reminders exist already. This button is for the day when the desk wants to speak up.
 
 **What changes**
-- Members page, lists "Has dues", "Expiring", "Expired" and the birthday list: the big button says "Message all 24". The page then shows three numbers: 18 get it in the app, 2 should get today's automatic reminder, 4 do not get it in the app. Members who paid, renewed or were told today need no message, and the page says so.
+- Members page, lists "Has dues", "Expiring", "Expired" and the birthday list: the big button says "Message all 24". The page then shows three numbers: 18 get it in the app, 2 should get today's automatic reminder, 4 do not get it in the app. Members who paid, renewed, agreed a later day or were told today need no message, and the page says so.
 - The main button is "Send to 18 in the app". The second button is "WhatsApp the other 6, one by one".
 - After the send: "Sent to 18 members in the app." Each member has the line "Told in the app" with the message and the time.
 - One member (their page, Today, Your numbers, Stopped coming): the same order. If the app does not reach this member, WhatsApp comes first, with the reason.
@@ -33,7 +33,7 @@
 
 | Action | Who must know | What they see | How they are told | How fast |
 |---|---|---|---|---|
-| The desk sends a list in the app | Each member it reaches | Title in the pop-up, own words in the inbox | Pop-up on Android | 5 seconds, 60 at most |
+| The desk sends a list in the app | Each member it reaches | Title in the pop-up, own words in the inbox | Pop-up on Android | Seconds for a short list, a few minutes for 200 members |
 | The desk sends a list in the app | The rest of the team | "Told in the app" on each member | On the page | When the page opens, 5 minutes at most |
 | The owner takes it back | The member | The message leaves the inbox | No notice | At the next opening of the app |
 
@@ -81,5 +81,5 @@ Lane: Full
 Chat: e2744821-a99c-4af6-b39c-9b21261fe330
 Source: his test
 Preview: no: the member app does not change
-Critic review: open
+Critic review: two looks on 1 January 2027, all finds answered in review.md
 Owner yes: open (after the real pictures, one question by MAIN)

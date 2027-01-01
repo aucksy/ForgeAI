@@ -7,7 +7,7 @@ The panel offers the seven ready personal messages (fees, plan ending, plan ende
 
 #### Scenario: the server of before
 - **WHEN** the new panel runs and the new database file is not live
-- **THEN** each page shows the WhatsApp buttons of before and no app button
+- **THEN** each page shows the WhatsApp buttons of before and no app button, and the lines "opened WhatsApp" stay and are still saved
 
 ### Requirement: A list goes to the app first
 On each list of members with a ready message, the panel SHALL offer the app as the main way and WhatsApp as the second way.
@@ -43,6 +43,14 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 #### Scenario: nobody has the app
 - **WHEN** the app reaches nobody on the list
 - **THEN** the page says so and WhatsApp is the main button
+
+#### Scenario: a member with only personal training
+- **WHEN** a member with no gym plan has a personal training pack that ends on 12 January
+- **THEN** the message names 12 January
+
+#### Scenario: the page stood open over midnight
+- **WHEN** the plan ended yesterday and the desk taps "Send" on the "Plan ending" page of yesterday
+- **THEN** that member gets nothing, with the reason in "See who"
 
 #### Scenario: birthdays and expired members
 - **WHEN** the desk opens the birthday list or the list "Expired"
@@ -149,6 +157,14 @@ The pop-up of a fee message SHALL never hold an amount.
 - **WHEN** the member paid all online and the receipt is not made yet
 - **THEN** no fee message goes out, with the reason "Paid already"
 
+#### Scenario: the desk agreed a later day
+- **WHEN** a member on "Has dues" may pay until 15 January and today is 10 January
+- **THEN** the list send leaves them out with the reason "Pays by 15 Jan", and a single message to them says "please pay ₹1,500 of your fees by 15 Jan"
+
+#### Scenario: the message of somebody who paid since
+- **WHEN** the member paid after the fee message and opens the inbox
+- **THEN** it says "Your fees are paid. Thank you." and no old amount
+
 #### Scenario: a phone that was off
 - **WHEN** the phone gets internet after the member paid, or more than 24 hours after the send
 - **THEN** no pop-up comes, and the message is in the inbox
@@ -162,8 +178,8 @@ The pop-up of a fee message SHALL never hold an amount.
 - **THEN** no message about fees or the plan goes out to them, with the reason "Payment not saved yet"
 
 #### Scenario: old words go away
-- **WHEN** 90 days passed since the send, or the owner took it back
-- **THEN** the server keeps no amount and no own words of it
+- **WHEN** 90 days passed since the send, the owner took it back, the person was deleted from the list, or the member left the gym in the app
+- **THEN** the server keeps no amount, no own words and no link to the person, also for a gym on hold, and "Seen by x of y" stays right
 
 ### Requirement: The limits of the gym hold
 A list SHALL use one of the gym's 10 messages of a day, and one member's message a personal place.

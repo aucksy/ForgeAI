@@ -80,3 +80,25 @@ panel), 6 (snooze, refund, discount), 8, 9 and 10. These parts need a second, sh
 | 12 | The server writes the words of a list; own words only for one person | D3 |
 | 13 | The calm line leaves these messages out; row in the impact map | D4, impact map |
 | 14 | Not a fault: the AI Assistant has no personal list, and its group messages go in the app first today. Written in D7 | D7 |
+
+# Second look, version 2 (fresh goldfish-critic, 1 January 2027)
+
+No serious fault in what is live today (not every path was read). Of the first 13 answers, 10 are solved and 3 were solved in part. 12 finds, all answered in version 3:
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | A member with an agreed later day reads "is due" | State "later" and own words (D2, D6) |
+| 2 | A member with only personal training gets no date; a passed day has no rule | The rule `gymTerms`; a passed day = no message (D2, D6) |
+| 3 | After paying, the inbox still shows the old amount | "Your fees are paid. Thank you." (D1) |
+| 4 | New panel, old server: the WhatsApp marks can vanish | Own reading, own switch (D7) |
+| 5 | The 90-day clean-up fails, and never works for a gym on hold | One function for each gym, with the right of HQ (D9) |
+| 6 | The words stay after the person is deleted or leaves | Emptied at once (D9) |
+| 7 | "Seen by 0 of 18" after the clean-up | Another count (D1) |
+| 8 | A wrong hint in the Sent list | Left out for these sends (D7) |
+| 9 | The UPI ID can not be copied in the app | Accepted now, one line for the next app release |
+| 10 | A long list may be slow under the gym's lock | One reading for the whole list; limit 3 seconds (D3) |
+| 11 | "60 seconds at most" is false for a long list | New words in the table |
+| 12 | 10 more test files name the buttons | Task 4.2 |
+| Words | Ending, ended, fees, away, 1 year in Hindi | Repaired in D6 |
+
+Still not read by a fresh reader: the iPhone code, refunds and discounts at the moment of saving, demoServer.ts, the help articles, the readers of `gym_messages` in HQ, the delete of a member under 18, 0189. The builder reads these first (task 1.0).
