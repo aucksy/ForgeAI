@@ -2729,8 +2729,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Help videos for this page': 'Is page ke help videos',
   'The videos are in Hindi and open on YouTube.': 'Videos Hindi mein hain aur YouTube par khulte hain.',
   'You are offline. Connect to the internet to watch a video.': 'Internet nahi hai. Video dekhne ke liye internet on karo.',
-  'Video not opening? Your Wi-Fi may block YouTube. Try mobile data.': 'Video nahi khul raha? Aapke Wi-Fi par YouTube band ho sakta hai. Mobile data try karo.',
+  'Video not opening? Your Wi-Fi may block YouTube. Try mobile data.': 'Video nahi khul raha? Ho sakta hai aapka Wi-Fi YouTube block karta hai. Mobile data try karo.',
   'See all help videos': 'Saare help videos dekho',
+  // F685: the card of all videos on Help and feedback (ui/AllVideosCard.tsx).
+  'Help videos for the admin app': 'Admin app ke help videos',
+  'Short Hindi videos show you how to use the pages.': 'Chhote Hindi videos dikhate hain ki pages kaise use karein.',
+  'Show all {n} videos': 'Saare {n} videos dikhao',
+  'Hide the videos': 'Videos hide karo',
+  'One member’s page': 'Ek member ka page',
+  'Automatic reminders': 'Automatic reminders',
   'Send to a member on WhatsApp': 'Member ko WhatsApp par bhejo',
   // R-1320: the bell's line about our reply (logic/helpHistory.ts HELP_HISTORY_WORDS).
   'The MettleUp team replied to your question': 'MettleUp team ne aapke sawal ka jawab diya hai',

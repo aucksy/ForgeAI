@@ -11,8 +11,8 @@
 import { expect, test } from '@playwright/test';
 
 /** The fixed "now" of every journey: Saturday 17 Oct 2026, 10:00 IST. */
-export const NOW = new Date('2027-01-02T10:00:00+05:30');
-export const TODAY = '2027-01-02';
+export const NOW = new Date('2026-10-17T10:00:00+05:30');
+export const TODAY = '2026-10-17';
 
 const DEMO_GYM = { gymId: 'g-qa', name: 'Iron Temple Fitness', joinCode: 'QA0001' };
 
@@ -126,7 +126,7 @@ export class FakeServer {
     this.version = 0;
     /** key `${k}:${id}` -> { k, id, d, x, ver } */
     this.records = new Map();
-    this.gym = { gymId: 'g-online', name: '', joinCode: 'IRON24', createdAt: NOW.toISOString() };
+    this.gym = { gymId: 'g-online', name: '', joinCode: 'QA0002', createdAt: NOW.toISOString() };
     /** The shop's gym (demo_start_gym: the demo, or a shop turned on), with its sample products. */
     this.shopGym = { ...DEMO_GYM };
     /** R-495: the gym's look (owner_set_brand, 0005), as owner_gym answers it; null = none. */
@@ -762,7 +762,7 @@ export class FakeServer {
         this.ownerOnly(args.p_key);
         return {
           ok: true, payTo: this.payTo, gymName: this.gym.name, gymCode: this.gym.joinCode,
-          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-04-02T04:30:00Z', halfPrice: this.halfPrice,
+          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-01-17T04:30:00Z', halfPrice: this.halfPrice,
           payments: this.mettlePayments.map((p) => ({ ...p })),
         };
       }
@@ -1471,6 +1471,9 @@ export class FakeServer {
     await context.route('**/api/videos', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ join: '', workout: '' }) }),
     );
+    // F685: the help videos about the panel's pages (deploy/panel/panelVideos.js): none by default, so no page has the play
+    // button; page-videos-uat.spec.mjs sets them.
+    await context.route('**/api/panel-videos', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"videos":[]}' }));
     // F187: WhatsApp codes live on the Worker too (deploy/panel/phoneCode.js): switched off by default;
     // whatsapp-code-uat.spec.mjs routes /api/phone-code/** on its page (a page route wins).
     await context.route('**/api/phone-code/**', (route) =>
@@ -2002,6 +2005,11 @@ export async function startOnlineGym(page, { gym = OWNER.gym, name = OWNER.name,
   const setUp = page.getByRole('button', { name: 'Set up a new gym', exact: true });
   if (await setUp.count()) await setUp.click();
   const start = page.locator('form').filter({ has: page.getByRole('button', { name: 'Create my gym' }) });
+  // TF-676: with the WhatsApp code on, the form's button is "Verify with WhatsApp", and this step waited 4 minutes for a form
+  // that never comes. Now it says at once what is wrong.
+  const verify = page.getByRole('button', { name: 'Verify with WhatsApp' });
+  await expect(start.or(verify).first()).toBeVisible({ timeout: 15_000 }); // in-view
+  if (await verify.count()) throw new Error('startOnlineGym: WhatsApp is on: verify first, or switch WhatsApp on after the gym is made');
   await start.getByLabel('Gym name').fill(gym);
   await start.getByLabel('Your name').fill(name);
   await start.getByLabel('Your mobile number').fill(phone);

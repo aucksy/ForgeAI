@@ -49,6 +49,8 @@ export function pageVideosFrom(raw: unknown): PageVideo[] | null {
 const OWN = ['/members/app', '/members/import', '/attendance/qr', '/messages/reminders', '/messages/offer'];
 /** Under /members these open the list, not one member (CrmApp Screen). */
 const MEMBER_LIST = new Set(['new', 'f', 'find']);
+/** Under /settings these are tabs of the page Settings, not pages of their own (ui/screens/Settings.tsx). */
+const SETTINGS_TABS = new Set(['app', 'data']);
 
 /**
  * The page an address opens: the same screen has many (a tab, a filter, a search, an alert's link). `/money/dues` -> `/money`,
@@ -61,7 +63,7 @@ export function pageKey(path: string): string {
   const [head, id] = p.slice(1).split('/');
   if (!head || head === 'request') return '/';
   if (head === 'members' && id && !MEMBER_LIST.has(id)) return '/members/:id';
-  if (head === 'settings' && id) return `/settings/${id}`;
+  if (head === 'settings' && id && !SETTINGS_TABS.has(id)) return `/settings/${id}`;
   return `/${head}`;
 }
 
@@ -70,6 +72,58 @@ export function videosFor(path: string, role: Role, videos: readonly PageVideo[]
   if (!canOpen(role, cleanPath(path))) return [];
   const here = pageKey(path);
   return videos.filter((v) => v.pages.includes(here) && (!v.owner || role === 'owner'));
+}
+
+/** The name of a page, as the menu says it, for the list of all videos. One that is not here stands under "More". */
+const PAGE_NAMES: Readonly<Record<string, string>> = {
+  '/': 'Today',
+  '/members': 'Members',
+  '/members/:id': 'One member’s page',
+  '/members/import': 'Members',
+  '/attendance': 'Visits',
+  '/money': 'Money',
+  '/enquiries': 'Enquiries',
+  '/member-messages': 'Member messages',
+  '/settings/invite': 'Invite members',
+  '/plans': 'Plans',
+  '/shop': 'Shop',
+  '/expenses': 'Expenses',
+  '/growth': 'Your growth',
+  '/trainers': 'Trainers',
+  '/workouts': 'Workout plans',
+  '/diet': 'Diet plans',
+  '/trainer': 'Training progress',
+  '/challenges': 'Challenges',
+  '/messages': 'Messages & offers',
+  '/messages/reminders': 'Automatic reminders',
+  '/messages/offer': 'Workout offer',
+  '/setup': 'Set up your gym',
+  '/settings/timings': 'Gym timings',
+  '/settings/branding': 'Branding',
+  '/settings/people': 'Staff & sign-in',
+  '/settings/mettleup': 'Pay MettleUp',
+  '/settings': 'Settings',
+  '/assistant': 'AI Assistant',
+  '/feedback': 'Help and feedback',
+};
+export const PAGE_VIDEO_GROUPS: readonly string[] = [...new Set(Object.values(PAGE_NAMES)), 'More'];
+
+export interface PageVideoGroup {
+  /** The page's name in English; t() says it in the panel's language. */
+  name: string;
+  videos: PageVideo[];
+}
+
+/** Every video this person may see, each one once under the name of its first page, in the order of the list. PURE. */
+export function allVideosFor(role: Role, videos: readonly PageVideo[]): PageVideoGroup[] {
+  const groups = new Map<string, PageVideo[]>();
+  for (const v of videos) {
+    const home = v.pages[0] ?? '';
+    if ((v.owner && role !== 'owner') || !canOpen(role, home)) continue;
+    const name = PAGE_NAMES[home] ?? 'More';
+    groups.set(name, [...(groups.get(name) ?? []), v]);
+  }
+  return [...groups].map(([name, list]) => ({ name, videos: list }));
 }
 
 /** 153 -> "2:33". PURE. */

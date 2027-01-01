@@ -35,7 +35,7 @@
 ## Mentor view
 
 - **Right problem?** Yes. New gyms ask how to do one job on one page. The video is about that job.
-- **Simpler way?** One link to a YouTube list for everything. It is cheaper, but the person must search in 26 videos. The button is better.
+- **Simpler way?** One link to a YouTube list for everything. It is cheaper, but the person must search in 36 videos. The button is better.
 - **What we do not build:** a player inside the panel (slower, needs a change of the security rules, and YouTube shows its own cookies); a form in HQ (see design D6).
 - **Cost:** about one day of build and test, no money. Risk: one shared title bar is on about 45 pages, so a fault there shows everywhere. The tests cover that.
 

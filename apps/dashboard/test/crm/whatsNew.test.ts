@@ -291,10 +291,20 @@ describe('F444: owners hear beforehand that Apple will carry their messages', ()
   });
 });
 
-describe('the deploy of 1 Jan 2027 (F673: free days in a challenge; R-1402: the page Gym feed)', () => {
-  it('stands on top: six lines about challenges, then the new page, which promises the feed only with the next app version', () => {
+describe('the deploy of 2 Jan 2027 (F685: help videos on the pages)', () => {
+  it('stands on top: one line, which says where the button is and opens a page that has it', () => {
     const entry = ADMIN_NEWS[0];
-    expect(entry.id).toBe('2027-01-01');
+    expect(entry.id).toBe('2027-01-02');
+    expect(entry.lines).toHaveLength(1);
+    for (const fact of ['short Hindi help video', 'the play button beside the page title', 'Help and feedback']) expect(entry.lines[0].text, fact).toContain(fact);
+    expect(entry.lines[0].go).toEqual({ label: 'Open Members', path: '/members' });
+    expect(entry.lines[0].feature).toBe(true);
+  });
+});
+
+describe('the deploy of 1 Jan 2027 (F673: free days in a challenge; R-1402: the page Gym feed)', () => {
+  it('six lines about challenges, then the new page, which promises the feed only with the next app version', () => {
+    const entry = newsOf('2027-01-01');
     expect(entry.lines).toHaveLength(7);
     for (const [i, fact] of ['0 to 365 free days', 'Replace this challenge', 'final at 12 noon', 'joins again on a new phone', 'names and results only', 'got days by hand already', 'New page: Gym feed'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
     expect(entry.lines[0].go?.path).toBe('/challenges');
@@ -436,8 +446,8 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2027-01-01', '2026-12-31', '2026-12-30']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2027-01-01', '2026-12-31', '2026-12-30']);
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2027-01-02', '2027-01-01', '2026-12-31']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2027-01-02', '2027-01-01', '2026-12-31']);
   });
 });
 

@@ -1,0 +1,93 @@
+{
+  "id": "R-1437",
+  "title": "A help video button beside each page title of the gym panel (F685)",
+  "lane": "standard",
+  "family": "People look for help on the page where they are stuck, and find none there",
+  "findings": [
+    "F685",
+    "openspec/changes/panel-page-videos"
+  ],
+  "approved_by": "\"Look is good\" (Aakash, MAIN chat, 1 Jan 2027, 18:50 IST, after the picture sheets of phone and computer). It covers the look and the build. NOT the deploy: MAIN asks one question that names it, for 2 January 2027 after 20:00.",
+  "status": "active",
+  "waiting_for": "The owner's yes to the panel deploy of 2 January 2027.",
+  "session_id": "e2744821-a99c-4af6-b39c-9b21261fe330",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/page-videos-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/CrmApp.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/pageVideos.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/AllVideosCard.tsx",
+    "apps/dashboard/src/crm/ui/PageVideos.tsx",
+    "apps/dashboard/src/crm/ui/kit.tsx",
+    "apps/dashboard/src/crm/ui/screens/Feedback.tsx",
+    "apps/dashboard/test/crm/hinglish.test.ts",
+    "apps/dashboard/test/crm/pageVideos.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "deploy/panel/hosts.test.mjs",
+    "deploy/panel/panelVideos.js",
+    "deploy/panel/panelVideos.test.mjs",
+    "deploy/panel/worker.js",
+    "docs/changes/R-1437.json",
+    "docs/system-map/**",
+    "docs/qa/test-faults.jsonl",
+    "openspec/changes/panel-page-videos/**"
+  ],
+  "screens": [
+    "Every page of the gym panel that has a video: Today, Members, one member, Visits, Money, Enquiries, Plans, Messages & offers",
+    "Help and feedback"
+  ],
+  "neighbour_screens": [
+    "Pages with no video",
+    "Demo gym",
+    "What's new"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "the gym panel is a web page; nothing in the apps changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, mentor view; one shared title bar, so all pages get it at once"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Real pictures of the build, run 53142902424 on try/f685-design; his yes \"Look is good\""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, 1 Jan 2027: 3 A, 8 B, 1 C, all answered in review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "pageVideos.test.ts, panelVideos.test.mjs and page-videos-uat.spec.mjs: the address, the button and the lists do not exist on the old code"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

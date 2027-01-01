@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import { APP_ORIGIN, GYMS_HOST, GYMS_ORIGIN, JOIN_LINK_PATHS, MOVE_KEYS, OLD_HOST, handleMove, joinOrigin, linksAnswer, routeFor, safePath } from './hosts.js';
 import { videosNow } from './helpVideos.js';
+import { panelVideosNow } from './panelVideos.js';
 import worker from './worker.js';
 import { STAMP } from './proxy.js';
 import { ASSET_LINKS, PLAY_PREVIOUS_SIGNING_SHA256, PLAY_SIGNING_SHA256, PREVIEW_KEY_SHA256, RELEASE_KEY_SHA256 } from './wellKnown.js';
@@ -303,6 +304,16 @@ test('Worker: /api/videos gives the two names with no sign-in, also with no link
   assert.equal((await worker.fetch(new Request('https://app.mettleup.fit/api/videos', { method: 'POST', body: '{}' }), env, ctx)).status, 405);
 });
 
+test('Worker: /api/panel-videos gives the videos of the panel with no sign-in, and only for a read (F685)', async () => {
+  const { env, seen } = fakeEnv();
+  const res = await worker.fetch(new Request('https://app.mettleup.fit/api/panel-videos'), env, ctx);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('X-Robots-Tag'), 'noindex');
+  assert.deepEqual(await res.json(), { videos: panelVideosNow() });
+  assert.equal((await worker.fetch(new Request('https://app.mettleup.fit/api/panel-videos', { method: 'POST', body: '{}' }), env, ctx)).status, 405);
+  assert.deepEqual(seen, [], 'it asks nobody else');
+});
+
 test('Worker: /api/links says where the links point; join.mettleup.fit refuses everything but its two pages', async () => {
   let { env, seen } = fakeEnv();
   assert.deepEqual(await (await linksAnswer(env)).json(), { join: APP_ORIGIN });
@@ -315,7 +326,7 @@ test('Worker: /api/links says where the links point; join.mettleup.fit refuses e
   assert.deepEqual(await (await worker.fetch(new Request('https://app.mettleup.fit/api/links'), env, ctx)).json(), { join: 'https://join.mettleup.fit' });
 
   // join.mettleup.fit with the gym pages off (today): the admin app, its gym server and its other calls are "not here".
-  for (const p of ['/', '/start', '/index.html', '/sw.js', '/sb/rest/v1/rpc/crm_pull', '/j/ABC123', '/c/ABC123', '/api/feedback', '/api/links', '/api/videos', '/api/moved']) {
+  for (const p of ['/', '/start', '/index.html', '/sw.js', '/sb/rest/v1/rpc/crm_pull', '/j/ABC123', '/c/ABC123', '/api/feedback', '/api/links', '/api/videos', '/api/panel-videos', '/api/moved']) {
     const res = await worker.fetch(new Request(`https://join.mettleup.fit${p}`), env, ctx);
     assert.equal(res.status, 404, p);
     assert.match(await res.text(), /This gym page is not here/, p);

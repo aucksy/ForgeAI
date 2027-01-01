@@ -51,6 +51,7 @@ Address: `GET /api/panel-videos` -> `{ "videos": [...] }`, no sign-in, `Cache-Co
 | `/enquiries`, `/enquiries/new`, `/enquiries/find/<name>` | `/enquiries` |
 | `/messages`, `/messages/<kind>` | `/messages` |
 | `/messages/reminders`, `/messages/offer` | each its own |
+| `/settings`, `/settings/app`, `/settings/data` (tabs of Settings) | `/settings` |
 | `/settings/<part>` | `/settings/<part>` |
 | all others | the first part of the address |
 
@@ -81,7 +82,7 @@ Unlisted means: not in the search of YouTube and not on our channel, but everybo
 
 ## D9. "Help and feedback"
 Under the card "Hindi videos for new members" comes a card "Help videos for the admin app". It shows one line and the button "Show all {n} videos". A tap opens the rows under it. With 3 videos or fewer the rows show at once, with no button. Each video stands once, under its first page. Only videos that this person may see. No video = no card.
-The name over each group is in the card's own list, drawn through `t()`, because the menu's names live inside `Routes`: `/` Today, `/members` Members, `/members/:id` One member's page ("Ek member ka page"), `/attendance` Visits, `/money` Money, `/enquiries` Enquiries, `/plans` Plans, `/messages` Messages & offers, `/messages/reminders` Automatic reminders, `/messages/offer` Workout offer, `/expenses` Expenses. A page that is not in this list: the group "More" ("Aur"). Words that are in `hinglish.ts` already keep their Hinglish.
+The name over each group is in the card's own list, drawn through `t()`, because the menu's names live inside `Routes`: `/` Today, `/members` Members, `/members/:id` One member's page ("Ek member ka page"), `/attendance` Visits, `/money` Money, `/enquiries` Enquiries, `/plans` Plans, `/messages` Messages & offers, `/messages/reminders` Automatic reminders, `/messages/offer` Workout offer, `/expenses` Expenses. Build, 1 Jan 2027: all other pages that have a film got their menu name too (`PAGE_NAMES` in `logic/pageVideos.ts`), and `/members/import` stands under Members. A page that is not in this list: the group "More" ("Aur"). Words that are in `hinglish.ts` already keep their Hinglish.
 
 ## D10. Words (English | Hinglish)
 | Place | English | Hinglish |
@@ -90,44 +91,20 @@ The name over each group is in the card's own list, drawn through `t()`, because
 | List title | Help videos for this page | Is page ke help videos |
 | Line 1 | The videos are in Hindi and open on YouTube. | Videos Hindi mein hain aur YouTube par khulte hain. |
 | No internet | You are offline. Connect to the internet to watch a video. | Internet nahi hai. Video dekhne ke liye internet on karo. |
-| Does not open | Video not opening? Your Wi-Fi may block YouTube. Try mobile data. | Video nahi khul raha? Aapke Wi-Fi par YouTube band ho sakta hai. Mobile data try karo. |
+| Does not open | Video not opening? Your Wi-Fi may block YouTube. Try mobile data. | Video nahi khul raha? Ho sakta hai aapka Wi-Fi YouTube block karta hai. Mobile data try karo. |
 | Link | See all help videos | Saare help videos dekho |
 | Card title | Help videos for the admin app | Admin app ke help videos |
 | Card line | Short Hindi videos show you how to use the pages. | Chhote Hindi videos dikhate hain ki pages kaise use karein. |
-| Card button | Show all {n} videos / Hide the videos | Saare {n} videos dikhao / Videos chhupao |
+| Card button | Show all {n} videos / Hide the videos | Saare {n} videos dikhao / Videos hide karo |
 | Row, screen reader | Watch on YouTube: {line} | YouTube par dekho: {line} |
-| addmember | Add a member, give a discount, or take only some of the money now | Naya member jodo, discount do, ya abhi thode paise lo |
-| dues | Collect dues and renew a plan | Baaki fees lo aur plan renew karo |
-| fixmember | Freeze a plan, or cancel a wrong receipt or plan | Plan freeze karo, ya galat receipt ya plan cancel karo |
-| visits | Check members in by name or by QR | Members ka check-in, naam se ya QR se |
-| money | See the money that came in, receipts and dues | Aaye hue paise, receipts aur baaki paise dekho |
-| enquiries | Add an enquiry as a member | Enquiry wale ko member banao |
-| plans | Make a plan and change its price | Plan banao aur uska daam badlo |
-| today | What to look at first in the morning | Subah sabse pehle kya dekhein |
-| messages | Send one message to all members | Saare members ko ek saath message bhejo |
-| reminders | Automatic reminders for plans, dues and birthdays | Plan, baaki paise aur birthday ke automatic reminders |
-| workoutoffer | Give free days to members who train often | Zyada aane wale members ko free days do |
-| expenses | Write down expenses and see the profit | Kharcha likho aur munaafa dekho |
-| What's new | Short Hindi videos show you how to use a page. Tap the play button beside the page title. | Chhote Hindi videos dikhate hain ki page kaise use karein. Page ke naam ke paas play button dabao. |
+| Each video | `line` in `deploy/panel/panelVideos.js` | `hinglish` in the same file |
+| What's new | New: many pages now have a short Hindi help video. Tap the play button beside the page title. All the videos are also in Help and feedback. | (What's new is in English only) |
 The Hindi titles stand in D11.
-A fresh reader checks these words before the live step.
+A fresh reader read all 45 items on 1 Jan 2027: 30 good, 15 repaired (shop, bell, money, plans, enquiries, friend, pass, invite, reminders, look, paymettleup, the line about Wi-Fi, "hide", the news line, the help article).
 
 ## D11. The first videos and their pages
-| key | pages | owner only | length | Hindi title |
-| --- | --- | --- | --- | --- |
-| today | `/` | no | 1:53 | सुबह जिम खोलकर सबसे पहले क्या देखें? Today पेज |
-| addmember | `/members` | no | 2:33 | नया मेंबर कैसे जोड़ें? डिस्काउंट, आधे पैसे, हर केस |
-| dues | `/members`, `/members/:id`, `/money` | no | 2:03 | बाकी पैसे कैसे लें, और प्लान कैसे रिन्यू करें? |
-| fixmember | `/members/:id`, `/members` | yes | 2:02 | प्लान रोकना, ग़लत रसीद, ग़लत प्लान ठीक करना |
-| visits | `/attendance` | no | 1:50 | मेंबर का चेक-इन: नाम से और QR से |
-| money | `/money` | yes | 1:39 | जिम में कितने पैसे आए? गल्ला मिलाना, रसीद, बाकी |
-| enquiries | `/enquiries` | no | 1:44 | पूछने वाले को मेंबर कैसे बनाएँ? |
-| plans | `/plans` | yes | 1:19 | नया प्लान बनाना, और दाम बदलना |
-| messages | `/messages` | yes | 1:34 | सारे मेंबर्स को एक साथ मैसेज कैसे भेजें? |
-| reminders | `/messages/reminders`, `/messages` | yes | 1:20 | प्लान ख़त्म, पैसे बाकी, जन्मदिन: अपने आप रिमाइंडर |
-| workoutoffer | `/messages/offer`, `/messages` | yes | 1:34 | ज़्यादा दिन आओ, मुफ़्त दिन पाओ: Workout offer |
-| expenses | `/expenses` | yes | 1:09 | जिम ने इस महीने कितना कमाया? ख़र्चा और मुनाफ़ा |
-The links: `D:/Apps/MettleUp-Reels/admin-tut/YOUTUBE.md`, block LINKS, by key (today and expenses go up on 2 January). An entry goes in only when its video is on YouTube. The other 14 videos (member messages, workout plans, diet plans, trainers, personal training, shop, set up, timings, growth, progress, friend, joining online, pass, look) get one entry each later, in the same form. Owner only: to freeze, to cancel, to change a plan, to send to all, to change reminders and to start an offer is the owner's work. money: the desk sees only Dues, so it gets the dues video.
+`deploy/panel/panelVideos.js` is the one list: 36 films, each with its pages, title, lines, length and "owner only". On 1 January 10 of them are on YouTube; the other 26 stand in the file with an empty link, so they are not in the answer. A new link = one address in that file. The links come from Marketing's list `D:/Apps/MettleUp-Reels/admin-tut/YOUTUBE.md`, by key.
+Owner only: to freeze, to cancel, to change a plan, to send to all, to change reminders, to start an offer, expenses, growth, set up, timings, logo, staff sign-in, settings, pay MettleUp and the AI Assistant are the owner's work. money: the desk sees only Dues, so it gets the dues video. friend: the desk adds the friend and only the owner gives the days; the desk sees it.
 
 ## Impact map
 | Touched part | Also used by | Still-works scenario | Proof |
