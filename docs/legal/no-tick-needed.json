@@ -5,8 +5,8 @@
       "notice": "2027-01-03",
       "tick": "2026-12-28",
       "why": "R-1402: the Gym feed and the ranking for members who share. No new tick for all members, because it is off until the member turns on the switch \"Share my workouts with gym mates\". The line at the switch says that the member then agrees to the terms and the privacy notice, with a link to each, and the server keeps that yes with the version of the papers (FEED_TERMS_VERSION in joinTerms.ts). What is sent then: the name on the gym's list, the bio, the numbers and the chart of the Profile, each new workout (never the hour), likes, and a small copy of the profile photo while \"Show my photo\" is on (it starts on, and the line at the switch then names the photo); reports and blocks when the member uses them. The gym's team can see the posts and the photo of a member who shares. A member who does not turn it on sends nothing new, and other members see less than before: this version of the app has no list with the numbers of members who do not share. The gym still gets the same two numbers for each day.",
-      "en": "dc670c84c0e28078109e634dff06d3cf2792acc76e1dee2d6251e872cee25ccc",
-      "hi": "c099a74ce17f844bc664c4807f4bf5eba31401d346080c72a1cd7224f82774fa"
+      "en": "ec2ee079022867200e5f1eb960a8cef66c81409431be4ec4fdb7eeb337f2b631",
+      "hi": "e3cd251173a409d319edf6aaff2d44790bfe9aa8f3e1e829666f145c7a105bea"
     },
     {
       "notice": "2027-01-01",

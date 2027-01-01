@@ -132,13 +132,13 @@ test('every screen on disk has a help decision (help_coverage.mjs)', () => {
 
 // R-1402: the papers and the help of the Gym feed go live before the app that brings its screens.
 test('only an article that is still hidden may name a screen that is not on disk yet', () => {
-  const on = ['a.tsx'];
-  const early = { id: 'x', screens: ['new.tsx'], unreleased: 'app 9.9.9: a new screen' };
-  const ready = { id: 'y', screens: ['a.tsx'] };
+  const on = ['screen-a'];
+  const early = { id: 'x', screens: ['screen-new'], unreleased: 'app 9.9.9: a new screen' };
+  const ready = { id: 'y', screens: ['screen-a'] };
   assert.deepEqual(coverageProblems(on, [ready, early], {}), []);
   assert.equal(coverageProblems(on, [ready, { ...early, unreleased: undefined }], {}).length, 1);
-  assert.equal(coverageProblems(on, [ready], { 'new.tsx': 'not live yet' }).length, 1);
-  assert.equal(coverageProblems([...on, 'b.tsx'], [ready, early], {}).length, 1);
+  assert.equal(coverageProblems(on, [ready], { 'screen-new': 'not live yet' }).length, 1);
+  assert.equal(coverageProblems([...on, 'screen-b'], [ready, early], {}).length, 1);
 });
 
 test('every NO_HELP_SCREENS entry has a real one-line reason', () => {
