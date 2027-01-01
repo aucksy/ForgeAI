@@ -15,6 +15,16 @@ const OUT = 'e2e/.results/design';
 test.describe.configure({ timeout: 300_000 });
 test.use({ serviceWorkers: 'block', isMobile: false, hasTouch: true, deviceScaleFactor: 2 });
 
+const GYM = { gym: 'Iron Temple Fitness', name: 'Vikram Rathore', phone: '98765 00101', pin: '271828' };
+/** The busy made-up gym, with the members who have the MettleUp app (all but `without`). */
+async function busyGym(page, without = []) {
+  const server = await calmGym(page, 'busy', { number: false, gym: GYM });
+  const list = () => server.rows('member').filter((m) => !without.includes(m.id)).map((m) => ({
+    member_id: `app-${m.id}`, roster_id: m.id, name: m.fullName, phone: m.phone, joined_at: '2026-12-01T10:00:00Z', last_seen: '2027-01-02T03:00:00Z', orders: 0, spent_p: 0,
+  }));
+  server.appMembers = list();
+  return { server, refresh: () => { server.appMembers = list(); } };
+}
 const main = (page) => page.getByRole('main');
 const button = (scope, name) => scope.getByRole('button', { name });
 const at = (loc, block = 'center') => loc.first().evaluate((el, b) => el.scrollIntoView({ block: b }), block);
@@ -59,11 +69,11 @@ const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
 function words(kind, lang, name, due, end) {
   const n = name.split(' ')[0];
   const en = kind === 'fees'
-    ? `Hi ${n}, ${inr(due)} of your fees is due. Please pay at the front desk or on UPI. If you have already paid, thank you.\nUPI ID: irontemple@demo`
+    ? `Hi ${n}, ${inr(due)} of your fees is due. Please pay at the front desk. If you have already paid, thank you.`
     : `Hi ${n}, your plan ends on ${end}. Renew at the front desk to keep training without a break.`;
   const hi = kind === 'fees'
-    ? `नमस्ते ${n} जी, आपकी ${inr(due)} फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें। अगर जमा कर दी है, तो धन्यवाद।\nUPI ID: irontemple@demo`
-    : `नमस्ते ${n} जी, आपका प्लान ${end} को ख़त्म हो रहा है। बिना ब्रेक ट्रेनिंग जारी रखने के लिए डेस्क पर रिन्यू करें।`;
+    ? `नमस्ते ${n} जी, आपकी ${inr(due)} फ़ीस बाक़ी है। कृपया डेस्क पर जमा करें। अगर जमा कर दी है, तो धन्यवाद।`
+    : `नमस्ते ${n} जी, आपका प्लान ${end.replace('Jan', 'जनवरी')} को ख़त्म हो रहा है। बिना ब्रेक ट्रेनिंग जारी रखने के लिए डेस्क पर रिन्यू करें।`;
   return lang === 'hi' ? hi : lang === 'both' ? `${en}\n\n${hi}` : en;
 }
 
@@ -75,15 +85,18 @@ const DUES = {
 };
 
 async function noticeGym(page) {
-  const server = await calmGym(page, 'busy', { number: false });
+  const { server, refresh } = await busyGym(page, ['omkar', 'imran']);
   Object.entries(DUES).slice(4).forEach(([id, [name, due]], i) => person(server, 71 + i, { id, name, due, came: every(-60, -1, 2) }));
+  refresh();
   const st = { left: 9, place: true, all: null, told: new Set(), sends: [] };
   const base = server.answer.bind(server);
   const look = (args) => args.p_people.map((id) => {
     const d = DUES[id];
-    const state = st.told.has(`${args.p_kind}:${id}`) ? 'told' : st.all ?? d?.[2] ?? 'app';
+    const ends = server.records.get(`membership:ms-${id}`)?.d.endsOn ?? TODAY;
+    const endWords = `${Number(ends.slice(8))} Jan`;
+    const state = st.told.has(`${args.p_kind}:${id}`) ? 'told' : st.all ?? d?.[2] ?? (id === 'imran' ? 'no_app' : 'app');
     const name = server.records.get(`member:${id}`)?.d.fullName ?? '';
-    return { id, state, ...(state === 'app' ? { body: words(args.p_kind, args.p_lang, name, d?.[1] ?? 0, '4 Jan') } : {}), ...(state === 'later' ? { payBy: day(10) } : {}) };
+    return { id, state, ...(state === 'app' ? { body: words(args.p_kind, args.p_lang, name, d?.[1] ?? 0, endWords) } : {}), ...(state === 'later' ? { payBy: day(10) } : {}) };
   });
   server.answer = (fn, args) => {
     if (fn === 'desk_notice_look') return { ok: true, left: st.left, place: st.place, people: look(args) };
@@ -97,9 +110,7 @@ async function noticeGym(page) {
   };
   return { server, st };
 }
-const dues = async (page, lang = 'en') => {
-  await main(page).getByRole('radio', { name: lang === 'en' ? /^Has dues/ : /./ }).or(main(page).getByRole('button', { name: /^Has dues/ })).first().click();
-};
+const dues = (page) => button(main(page), /^(Has dues|Fees baaki)/).first().click();
 const messageAll = (page) => button(main(page), /^(Message all|Sabhi \d+ ko message)/).first();
 const box = (page) => page.getByRole('dialog').first();
 const top = (page) => box(page).evaluate((d) => [d, ...d.querySelectorAll('*')].forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }));
@@ -116,7 +127,7 @@ test('f687 phone', async ({ page }) => {
   await pic('see-who-end', () => end(page, box(page).getByTestId('notice-people')));
   await pic('sent', async () => { await box(page).getByTestId('notice-send').click(); await see(box(page).getByTestId('notice-sent')); await see(box(page).getByTestId('notice-done')); await top(page); });
   await pic('then-whatsapp', async () => { await box(page).getByTestId('notice-whatsapp').click(); await see(page.getByRole('dialog').getByText(/^1 of 4/)); });
-  await pic('second-desk', async () => { await page.reload(); await dues(page); await messageAll(page).click(); await see(box(page).getByTestId('notice-none')); });
+  await pic('second-desk', async () => { await page.reload(); await dues(page); await messageAll(page).click(); await expect(box(page).getByTestId('notice-lead')).toContainText('6 members already got it in the app today.'); });
   st.told.clear();
   st.all = 'no_app';
   await pic('nobody-in-the-app', async () => { await page.reload(); await dues(page); await messageAll(page).click(); await see(box(page).getByTestId('notice-whatsapp')); });
@@ -143,6 +154,7 @@ test('f687 one member', async ({ page }) => {
   await pic('member-page', () => see(main(page).getByRole('button', { name: 'Message', exact: true })));
   await pic('in-the-app', async () => { await open('geeta'); await see(page.getByTestId('notice-send-one')); await see(page.getByTestId('notice-whatsapp-one')); });
   await pic('sent', async () => { await page.getByTestId('notice-send-one').click(); await see(box(page).getByRole('status')); });
+  await pic('both-languages', async () => { await open('yash'); await button(box(page), 'Both').click(); await expect(box(page).getByLabel('Message (you can change it)')).toHaveValue(/नमस्ते/); await page.waitForTimeout(400); });
   await pic('not-in-the-app', async () => { await open('omkar'); await see(page.getByTestId('notice-reason')); });
   pic.end();
 });
@@ -157,20 +169,14 @@ test('f687 computer and hinglish', async ({ page }) => {
   await pic('sent', async () => { await box(page).getByTestId('notice-send').click(); await see(box(page).getByTestId('notice-sent')); await top(page); });
   await pic('ending-hindi-words', async () => {
     await page.reload();
-    await main(page).getByRole('radio', { name: /^Expiring/ }).or(button(main(page), /^Expiring/)).first().click();
+    await button(main(page), /^Expiring/).first().click();
     await messageAll(page).click();
     await box(page).getByRole('radio', { name: 'हिन्दी' }).or(button(box(page), 'हिन्दी')).first().click();
     await expect(box(page).getByTestId('notice-bubble')).toContainText('नमस्ते');
   });
-  await show(page, { ...PHONE, lang: 'hinglish', path: '/members/?f=dues' });
-  await pic('hinglish-phone', async () => {
-    await page.evaluate(() => { window.location.hash = '/members'; });
-    await page.waitForTimeout(600);
-    const chips = main(page).locator('[role="radio"],[aria-pressed]');
-    await chips.nth(4).click();
-    await messageAll(page).click();
-    await see(box(page).getByTestId('notice-send'));
-  });
+  await show(page, { ...PHONE, lang: 'hinglish', path: '/members' });
+  await pic('hinglish-phone', async () => { await dues(page); await messageAll(page).click(); await see(box(page).getByTestId('notice-send')); await top(page); });
+  await pic('hinglish-see-who', async () => { await box(page).getByTestId('notice-who').click(); await at(box(page).getByTestId('notice-who'), 'start'); });
   pic.end();
 });
 
@@ -180,10 +186,10 @@ const ex = (name, catalogKey, primary, sets, repMin, repMax) => ({ name, catalog
 const PUSH = [ex('Barbell Bench Press', 'barbell_bench_press', 'chest', 3, 8, 10), ex('Lat Pulldown', 'lat_pulldown', 'lats', 3, 10, 12), ex('Leg Press', 'leg_press', 'quads', 3, 10, 12)];
 
 test('film wod', async ({ page }) => {
-  const server = await calmGym(page, 'busy', { number: false });
+  const { server } = await busyGym(page);
   const t = NOW.getTime() - 86_400_000;
   put(server, 'workout_plan', 'wp-1', {
-    name: 'Beginner 3 days', note: 'Warm up for 10 minutes first.', assign: { memberIds: [], planIds: [] }, withdrawn: false, createdAt: t, updatedAt: t, createdByName: 'Ramesh Sharma',
+    name: 'Beginner 3 days', note: 'Warm up for 10 minutes first.', assign: { memberIds: [], planIds: [] }, withdrawn: false, createdAt: t, updatedAt: t, createdByName: 'Vikram Rathore',
     routines: [{ name: 'Full body A', dayType: 'full', exercises: PUSH }, { name: 'Full body B', dayType: 'full', exercises: [...PUSH].reverse() }, { name: 'Full body C', dayType: 'full', exercises: PUSH }],
   });
   const wods = [];
@@ -191,7 +197,7 @@ test('film wod', async ({ page }) => {
   server.answer = (fn, args) => {
     if (fn === 'owner_gym_wods') return { today: TODAY, wods };
     if (fn === 'owner_save_gym_wod') {
-      const w = { ...args.p_wod, byName: 'Ramesh Sharma', updatedAt: NOW.getTime() };
+      const w = { ...args.p_wod, byName: 'Vikram Rathore', updatedAt: NOW.getTime() };
       const i = wods.findIndex((x) => x.day === w.day);
       if (i >= 0) wods.splice(i, 1, w); else wods.push(w);
       return w;
@@ -218,7 +224,7 @@ test('film wod', async ({ page }) => {
   await pic('own-added', async () => { await button(form, /^\+ Barbell Bench Press/).first().click(); await form.getByPlaceholder(/^Search: bench/).fill('lat pull'); await button(form, /^\+ Lat Pulldown/).first().click(); await at(form.getByText('Barbell Bench Press').first()); });
   await pic('note', async () => { const n = form.getByLabel('Note for members (optional)'); await n.fill('Warm up for 10 minutes first.'); await at(n); });
   await pic('saved', async () => { await button(form, 'Save workout').click(); await expect(form).toHaveCount(0); await see(button(main(page), '+ Plan another day')); });
-  await pic('another-day', async () => { await button(main(page), '+ Plan another day').click(); await see(form); await form.getByLabel('Start from one of your plans (optional)').selectOption({ index: 2 }); await at(form.getByLabel('Day', { exact: true })); });
+  await pic('another-day', async () => { await page.waitForTimeout(3_500); await button(main(page), '+ Plan another day').click(); await see(form); await form.getByLabel('Start from one of your plans (optional)').selectOption({ index: 2 }); await at(form.getByLabel('Day', { exact: true })); });
   await pic('two-days', async () => { await button(form, 'Save workout').click(); await expect(form).toHaveCount(0); await page.waitForTimeout(3_000); });
   await pic('change', async () => { await button(main(page), 'Change the workout for Today').click(); await see(form); });
   await pic('take-off', async () => { await button(form, 'Cancel').click(); await button(main(page), 'Take off the workout for Today').click(); await see(sheet(page, 'Take this workout off?')); });
@@ -227,7 +233,7 @@ test('film wod', async ({ page }) => {
 });
 
 test('film entry', async ({ page }) => {
-  const server = await calmGym(page, 'busy', { number: false });
+  const { server } = await busyGym(page);
   server.entryServer = true;
   await show(page, { ...FILM, path: '/settings/entry' });
   await hideBars(page);
@@ -268,7 +274,7 @@ test('film entry', async ({ page }) => {
 });
 
 test('film challenges', async ({ page }) => {
-  const server = await calmGym(page, 'busy', { number: false });
+  const { server } = await busyGym(page);
   const st = challengeServer(server);
   const base = server.answer.bind(server);
   const TOP = ['Aditi Rao', 'Karan Malhotra', 'Sneha Kulkarni', 'Vikram Shah', 'Priya Menon', 'Rohit Bansal', 'Ananya Das', 'Farhan Ali'];
@@ -285,8 +291,9 @@ test('film challenges', async ({ page }) => {
   await pic('page-ready-cards', () => see(habit));
   await pic('ready-change', async () => { await button(habit, 'Change: Workout habit').click(); await see(form); });
   await pic('new-empty', async () => { await again(); await button(m, 'New challenge').first().click(); await see(form); });
-  await pic('new-what-counts', () => at(form.getByText('What counts').first(), 'start'));
+  await pic('new-what-counts', () => button(form, 'Visits').click());
   await pic('new-filled', async () => {
+    await button(form, 'Workouts').click();
     await form.getByLabel('Name').fill('January challenge');
     await form.getByLabel(/^Goal/).fill('12');
     await form.getByLabel('How many days').fill('30');
@@ -306,10 +313,12 @@ test('film challenges', async ({ page }) => {
       winner('reg-5', 'Priya Menon', { state: 'by_hand', reason: 'no_plan', days: 7, newEnd: null, can: 'no_plan', waits: false }),
     ],
   }));
-  await pic('check-winners', async () => { await again(); await see(m.getByTestId('check-winners')); await at(m.getByTestId('check-winners'), 'start'); });
+  await pic('check-winners', async () => { await again(); await see(m.getByTestId('check-winners')); await page.evaluate(() => window.scrollTo(0, 0)); });
   await pic('winner-given', async () => { await button(m, 'Give 7 free days: Aditi Rao').click(); await page.waitForTimeout(1_200); });
-  await pic('winner-skip', async () => { await m.getByTestId('prize-skip').first().click(); await page.waitForTimeout(900); });
-  await pic('mark-as-given', async () => { await page.keyboard.press('Escape'); await at(m.getByTestId('prize-mark-given')); });
+  page.on('dialog', (d) => void d.accept());
+  await pic('winner-skip', async () => { await page.waitForTimeout(5_500); await m.getByTestId('prize-skip').first().click(); await page.waitForTimeout(900); });
+  await pic('mark-as-given', async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(5_500); await at(m.getByTestId('prize-mark-given')); });
+  await pic('marked-as-given', async () => { await m.getByTestId('prize-mark-given').click(); await page.waitForTimeout(900); });
   st.list.splice(0, st.list.length);
   await pic('leaderboard', async () => { await again(); await at(m.getByText(/^Leaderboard/).first(), 'start'); });
   await pic('leaderboard-hide', () => at(button(m, /^Hide Aditi Rao|Aditi Rao/).first()));
@@ -317,7 +326,7 @@ test('film challenges', async ({ page }) => {
 });
 
 test('film gymfeed', async ({ page }) => {
-  const server = await calmGym(page, 'busy', { number: false });
+  const { server } = await busyGym(page);
   feedServer(server, { posts: 0, reports: 'none', sharing: 0 });
   await show(page, { ...FILM, path: '/feed' });
   await hideBars(page);
@@ -329,7 +338,7 @@ test('film gymfeed', async ({ page }) => {
   await pic('no-posts', async () => { await see(part('feed-copy')); await at(part('feed-copy')); });
   const st = feedServer(server, { reports: 'none' });
   const reported = feedServer({ answer: () => null, anyone: () => ({ role: 'owner', name: '' }) }).reports;
-  await pic('list', async () => { await again(); await see(part('feed-posts')); });
+  await pic('list', async () => { await again(); await see(part('feed-posts')); await page.evaluate(() => window.scrollTo(0, 0)); });
   await pic('three-dots', async () => { await part('post-menu').first().click(); await see(page.getByTestId('menu-remove')); });
   await pic('remove-question', async () => { await page.getByTestId('menu-remove').click(); await see(page.getByTestId('feed-yes')); });
   await pic('removed', async () => { await page.getByTestId('feed-yes').click(); await expect(dialog).toHaveCount(0); });

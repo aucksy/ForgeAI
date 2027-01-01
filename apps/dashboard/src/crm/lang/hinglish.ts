@@ -3073,7 +3073,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{name} gets it in the MettleUp app.': '{name} ko MettleUp app mein milega.',
   'Send in the app': 'App mein bhejo',
   'Send on WhatsApp instead': 'Iski jagah WhatsApp par bhejo',
-  '{name} does not get messages in the app: {reason}.': '{name} ko app mein messages nahi milte: {reason}.',
+  '{name} does not get messages in the app. Reason: {reason}.': '{name} ko app mein messages nahi milte. Wajah: {reason}.',
   'Sent to {name} in the app.': '{name} ko app mein bhej diya.',
   '{name} already got 2 messages in the app today. Send this one on WhatsApp.': '{name} ko aaj app mein 2 messages mil chuke hain. Yeh WhatsApp par bhejo.',
+  '1 member already got it in the app today. Send it to the others on WhatsApp.': '1 member ko aaj app mein mil chuka hai. Baaki ko WhatsApp par bhejo.',
+  '{n} members already got it in the app today. Send it to the others on WhatsApp.': '{n} members ko aaj app mein mil chuka hai. Baaki ko WhatsApp par bhejo.',
+  'Sent in the app': 'App mein bheja',
 };

@@ -11,7 +11,7 @@ import { addDays, formatDayShort, isValidDateISO, type DateISO } from './dates';
  * Is the app version with the feed in both stores? Until then nobody can turn it on, so the page says so in place of the
  * message for the WhatsApp group. Task 3.11 sets it to true in the panel deploy of live step 5 (design D3.6).
  */
-export const FEED_APP_OUT: boolean = false;
+export const FEED_APP_OUT: boolean = true;
 
 /** After "Turn off", the posts are kept this long (0239: _feed_tidy). */
 export const FEED_KEEP_DAYS = 30;

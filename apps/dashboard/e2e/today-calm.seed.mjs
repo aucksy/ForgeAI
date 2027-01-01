@@ -144,10 +144,10 @@ function laterJoin(server) {
 }
 
 /** kind: 'busy' | 'quiet' | 'ending' (a quiet day, and one plan ends in 5 days) | 'later' | 'new' | 'no-visits' | 'began' (check-ins since 6 days) | 'few' (2 of 14 are checked in). `number`: a number typed at the poster waits too. Gives back the fake server. */
-export async function calmGym(page, kind, { number = true } = {}) {
+export async function calmGym(page, kind, { number = true, gym } = {}) {
   await page.setViewportSize({ width: 390, height: 844 });
   const server = await openApp(page);
-  await startOnlineGym(page);
+  await startOnlineGym(page, gym);
   if (kind === 'new') return server;
   await addPlan(page, { name: '3 Months', price: '6000', months: '3' });
   for (let i = 0; i < 60 && server.rows('plan').length === 0; i += 1) await page.waitForTimeout(250);

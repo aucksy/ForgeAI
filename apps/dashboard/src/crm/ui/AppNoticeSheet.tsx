@@ -66,12 +66,16 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
   const first = app[0];
   const atLimit = look !== null && look.left === 0 && app.length > 0;
   const canSend = app.length > 0 && !atLimit;
+  // Another desk sent it before: these members have it already, so only the others are left.
+  const told = people.filter((p) => p.state === 'told').length;
+  const onlyOthers = canSend || sent !== null || told > 0;
 
   const send = async () => {
     setSending(true);
     try {
       const r = await call<NoticeSent>('desk_notice_send', { p_key: key, p_kind: kind, p_lang: lang, p_people: list.map((v) => v.member.id), p_once: once });
       setSent(r.sent);
+      setOpen(false);
     } finally {
       setSending(false);
     }
@@ -80,8 +84,8 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
   if (queue) return <WhatsAppQueue views={queue} kind={kind} onClose={onClose} />;
 
   const whatsAppOthers = others.length > 0 && (
-    <Button full wrap variant={sent !== null || !canSend ? 'primary' : 'ghost'} data-testid="notice-whatsapp" onClick={() => setQueue(viewsOf(canSend || sent !== null ? others : [...others, ...app]))}>
-      {canSend || sent !== null ? t('WhatsApp the other {n}, one by one', { n: others.length }) : t('WhatsApp all {n}, one by one', { n: others.length + app.length })}
+    <Button full wrap variant={sent !== null || !canSend ? 'primary' : 'ghost'} data-testid="notice-whatsapp" onClick={() => setQueue(viewsOf(onlyOthers ? others : [...others, ...app]))}>
+      {onlyOthers ? t('WhatsApp the other {n}, one by one', { n: others.length }) : t('WhatsApp all {n}, one by one', { n: others.length + app.length })}
     </Button>
   );
 
@@ -100,7 +104,11 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
               {`✓ ${t('Sent to {n} members in the app.', { n: sent })}`}
             </p>
           )}
-          {sent === null && app.length === 0 && others.length > 0 && <p style={{ ...line, color: color.ink }}>{t('None of these members gets it in the app. Send it on WhatsApp.')}</p>}
+          {sent === null && app.length === 0 && others.length > 0 && (
+            <p data-testid="notice-lead" style={{ ...line, color: color.ink }}>
+              {told === 0 ? t('None of these members gets it in the app. Send it on WhatsApp.') : told === 1 ? t('1 member already got it in the app today. Send it to the others on WhatsApp.') : t('{n} members already got it in the app today. Send it to the others on WhatsApp.', { n: told })}
+            </p>
+          )}
           {atLimit && sent === null && (
             <p data-testid="notice-limit" style={{ ...line, color: color.ink }}>{t('Your gym sent 10 messages today. That is the most for one day. Send it on WhatsApp now, or in the app tomorrow.')}</p>
           )}
@@ -130,7 +138,7 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
                 {(['app', 'auto', 'out', 'none'] as const).map((g) =>
                   inGroup(g).length === 0 ? null : (
                     <section key={g} style={{ marginTop: space.sm }}>
-                      <h3 style={{ ...line, fontSize: 12, fontWeight: 700, color: color.inkMuted }}>{groupLine(g, inGroup(g).length)}</h3>
+                      <h3 style={{ ...line, fontSize: 12, fontWeight: 700, color: color.inkMuted }}>{sent !== null && g === 'app' ? t('Sent in the app') : groupLine(g, inGroup(g).length)}</h3>
                       <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                         {inGroup(g).map((p) => (
                           <li key={p.id} style={{ ...line, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: `0 ${space.md}px`, padding: '6px 0', color: color.ink }}>

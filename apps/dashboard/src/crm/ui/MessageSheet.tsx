@@ -47,14 +47,14 @@ export function MessageSheet({ view, onClose }: { view: MemberView; onClose: () 
   if (!p) return null;
   if (whatsApp) return <WhatsAppSheet view={view} startWith={kind} onClose={onClose} />;
   if (groupOf(p.state) === 'out') {
-    return <WhatsAppSheet view={view} startWith={kind} onClose={onClose} note={t('{name} does not get messages in the app: {reason}.', { name, reason: reasonOf(p) ?? '' })} />;
+    return <WhatsAppSheet view={view} startWith={kind} onClose={onClose} note={t('{name} does not get messages in the app. Reason: {reason}.', { name, reason: reasonOf(p) ?? '' })} />;
   }
   const full = look?.place === false;
   return (
     <Sheet title={t('Message {name}', { name })} onClose={onClose}>
-      <ChipToggle label={t('Which message')} value={kind} onChange={(v) => setKind(v as MessageKind)} options={kinds.map((k) => ({ value: k, label: t(kindLabel(k)) }))} />
+      {!sent && <ChipToggle label={t('Which message')} value={kind} onChange={(v) => setKind(v as MessageKind)} options={kinds.map((k) => ({ value: k, label: t(kindLabel(k)) }))} />}
       {sent ? (
-        <div style={{ display: 'grid', gap: space.md, marginTop: space.lg }}>
+        <div style={{ display: 'grid', gap: space.md }}>
           <p role="status" style={{ ...line, fontSize: 16, fontWeight: 700, color: color.ink }}>{`✓ ${t('Sent to {name} in the app.', { name })}`}</p>
           <Button full data-testid="notice-done" onClick={onClose}>{t('Done')}</Button>
         </div>
@@ -69,7 +69,7 @@ export function MessageSheet({ view, onClose }: { view: MemberView; onClose: () 
           {!full && (
             <>
               <p style={{ ...line, marginTop: space.md, fontSize: 15, fontWeight: 700, color: color.ink }}>{noticeTitle(kind, lang)}</p>
-              <TextField label={t('Message (you can change it)')} value={text} onChange={setText} multiline />
+              <TextField label={t('Message (you can change it)')} value={text} onChange={setText} multiline autoGrow />
               {kind === 'fees' && (
                 <p style={{ ...line, marginTop: space.sm, fontSize: 13 }}>{t('The locked phone shows only “{title}”. The amount shows inside the app.', { title: noticeTitle(kind, lang) })}</p>
               )}
