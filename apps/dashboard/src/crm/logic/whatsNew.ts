@@ -102,6 +102,17 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // F685 (panel-page-videos). If it goes out on a later day, this id becomes that day. Words: member-words.
+    id: '2027-01-02',
+    lines: [
+      {
+        text: 'New: many pages now have a short Hindi help video. Tap the play button beside the page title. All the videos are also in Help and feedback.',
+        go: { label: 'Open Members', path: '/members' },
+        feature: true,
+      },
+    ],
+  },
+  {
     // F673 and F683 (challenge-days-right), live with 0236 and 0237. If it goes out on a later day, this id becomes that day.
     id: '2027-01-01',
     lines: [

@@ -1287,6 +1287,17 @@ export const ALL_HELP_ARTICLES = [
     text: 'Short videos in Hindi on YouTube show how to use the MettleUp app.',
   },
   {
+    // F685: the button beside a page title (apps/dashboard/src/crm/ui/PageVideos.tsx) and the card of all videos.
+    id: 'watch-how-a-page-works',
+    who: 'owner',
+    title: 'Watch a Hindi video about a page',
+    text:
+      'Many admin app pages have a short Hindi video. ' +
+      'Tap the play button beside the page title, then tap a video. It opens on YouTube. ' +
+      '"Help and feedback" has all the videos. ' +
+      'If YouTube does not open, your Wi-Fi may block it. Try mobile data.',
+  },
+  {
     id: 'replies-from-the-team',
     who: 'both',
     title: 'Get a reply from the MettleUp team',

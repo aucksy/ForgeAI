@@ -3,10 +3,10 @@
  * you", "Try saying", the conversation and its cards, History, and the box to type or speak in. The same view is
  * the /assistant page (phone and computer) and the 420 px side panel on a computer (`panel`).
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 
 import { t } from '../../lang/lang';
-import { useIsCompact, Button, Sheet, color, font, space } from '../../ui/kit';
+import { PageHelpContext, useIsCompact, Button, Sheet, color, font, space } from '../../ui/kit';
 import { navigate } from '../../ui/router';
 import { SendQueueSheet } from '../../ui/SendQueueSheet';
 import { whatsAppWords } from '../../logic/messageTemplates';
@@ -156,14 +156,26 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
     }
   };
 
+  // F685: this page draws its own title, so it takes the help video itself. The side panel stands beside another page.
+  const help = useContext(PageHelpContext);
+  const title = (
+    <h1 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, fontFamily: font.display, fontSize: panel ? 20 : 24, fontWeight: 700, color: color.ink }}>
+      <span aria-hidden style={{ color: color.accentBright }}>
+        <SparkleIcon size={panel ? 20 : 24} />
+      </span>
+      {t('AI Assistant')}
+    </h1>
+  );
   const header = (
     <div style={{ display: 'flex', alignItems: 'center', gap: space.sm, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-      <h1 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, fontFamily: font.display, fontSize: panel ? 20 : 24, fontWeight: 700, color: color.ink }}>
-        <span aria-hidden style={{ color: color.accentBright }}>
-          <SparkleIcon size={panel ? 20 : 24} />
+      {help && !panel ? (
+        <span style={{ display: 'flex', alignItems: 'center', gap: space.sm }}>
+          {title}
+          {help}
         </span>
-        {t('AI Assistant')}
-      </h1>
+      ) : (
+        title
+      )}
       <span style={{ display: 'flex', alignItems: 'center', gap: space.sm }}>
         <CreditsPill balance={wallet.balance} onOpen={() => setCredits(true)} />
         {panel ? (

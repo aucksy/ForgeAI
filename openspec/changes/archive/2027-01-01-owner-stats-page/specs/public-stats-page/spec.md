@@ -52,6 +52,8 @@ The summary MUST NOT hold email, phone, gym, body weight, photos, notes, typed t
 - THEN they add 0 kg
 
 ### Requirement: The page is honest when something is wrong
+The page MUST show the newest good answer that is kept, or say that it did not open and offer "Try again". It MUST say "We can't find this page" only when it is switched off or the account has no workout.
+
 #### Scenario: the database does not answer
 - WHEN the database is silent and an older good answer is kept
 - THEN the page shows that answer with its own date
@@ -85,6 +87,8 @@ The summary MUST NOT hold email, phone, gym, body weight, photos, notes, typed t
 - THEN the function says off, and no number of the account is kept in the table
 
 ### Requirement: Everything around it stays the same
+Every other address, the database safety check, the backup, the clean-up and the cloud copy MUST work as before the page.
+
 #### Scenario: still works: the member website
 - WHEN somebody opens / or /gyms on mettleup.fit
 - THEN / is the member website and /gyms goes to gyms.mettleup.fit, as today

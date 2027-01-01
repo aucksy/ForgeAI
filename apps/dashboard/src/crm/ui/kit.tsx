@@ -154,6 +154,8 @@ export function NewDot() {
 
 /** F198: what sits beside this page's heading (a NewDot on a new feature's page; set by the app shell). */
 export const PageMarkContext = createContext<ReactNode>(null);
+/** F685: the button of this page's help videos, after the mark; null = no video (set by PageVideosProvider). */
+export const PageHelpContext = createContext<ReactNode>(null);
 
 export function PageHeader({
   title,
@@ -169,6 +171,7 @@ export function PageHeader({
 }) {
   const compact = useIsCompact();
   const mark = useContext(PageMarkContext);
+  const help = useContext(PageHelpContext);
   const oneLine = beside && compact;
   const heading = (
     <h1
@@ -196,11 +199,12 @@ export function PageHeader({
       }}
     >
       <div style={oneLine ? { width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md } : { minWidth: 0 }}>
-        {mark ? (
+        {mark || help ? (
           // Beside the heading, outside the h1: the heading's name stays the page's name.
           <div style={{ display: 'flex', alignItems: 'center', gap: space.sm }}>
             {heading}
             {mark}
+            {help}
           </div>
         ) : (
           heading
