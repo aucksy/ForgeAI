@@ -302,10 +302,23 @@ describe('F444: owners hear beforehand that Apple will carry their messages', ()
   });
 });
 
-describe('the deploy of 31 Dec 2026 (R-1415: the calm Today page and the daily alert)', () => {
-  it('stands on top: the page first, then the alert, the setting and the list', () => {
+describe('the deploy of 1 Jan 2027 (F673: free days in a challenge; R-1402: the page Gym feed)', () => {
+  it('stands on top: six lines about challenges, then the new page, which promises the feed only with the next app version', () => {
     const entry = ADMIN_NEWS[0];
-    expect(entry.id).toBe('2026-12-31');
+    expect(entry.id).toBe('2027-01-01');
+    expect(entry.lines).toHaveLength(7);
+    for (const [i, fact] of ['0 to 365 free days', 'Replace this challenge', 'final at 12 noon', 'joins again on a new phone', 'names and results only', 'got days by hand already', 'New page: Gym feed'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    expect(entry.lines[0].go?.path).toBe('/challenges');
+    expect(entry.lines[6].go?.path).toBe('/feed');
+    expect(entry.lines[6].text).toContain('opens for members with the next app version');
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
+describe('the deploy of 31 Dec 2026 (R-1415: the calm Today page and the daily alert)', () => {
+  it('the page first, then the alert, the setting and the list', () => {
+    const entry = newsOf('2026-12-31');
     expect(entry.lines).toHaveLength(7);
     expect(entry.lines.map((l) => l.text).join(' '), 'R-1424: this panel can be live before app 0.89.0 is public').not.toMatch(/location/i);
     for (const [i, fact] of ['Today is shorter now', 'has the list “Stopped coming”', 'Every part of Today is still there', 'an alert when members stop coming', 'You choose how often', '“Just added”', '1 to 30 extra days'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
@@ -434,8 +447,8 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-31', '2026-12-30', '2026-12-28']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-31', '2026-12-30', '2026-12-28']);
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2027-01-01', '2026-12-31', '2026-12-30']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2027-01-01', '2026-12-31', '2026-12-30']);
   });
 });
 

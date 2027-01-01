@@ -80,6 +80,8 @@ export const HANDLED_BY: Readonly<Record<GymAlertKind, HandledHow>> = {
   stopped_coming: 'info',
   // F673: a job. The server takes it away itself when no winner of the challenge waits any more (0236).
   challenge_winners: 'server',
+  // R-1402: a job. The server takes it away when the gym or MettleUp answered the report (0239).
+  feed_report: 'server',
 };
 
 /** The rule for this alert: a friend who is already a member (0085: their member page) is news, not a call. */

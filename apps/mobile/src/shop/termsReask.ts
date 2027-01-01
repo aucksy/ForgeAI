@@ -161,7 +161,7 @@ export const REASK_WORDS = {
     'After 12 January 2027, gym pop-ups can reach iPhones, if you allow notifications and "Messages from my gym". Apple\'s push service then makes a code for your iPhone and carries the gym\'s name and message, as Google does on Android.',
     // R-1139 / R-1153: the notice's line on crash reports (section 4D), shortened.
     'If the app crashes and the report cannot go out at once, it waits on your phone and is sent later. The app now also reports when it freezes and then closes.',
-    // The notices of 29 Dec 2026, 31 Dec 2026 and 1 Jan 2027 ask nobody to tick; who sees this page anyway reads them too.
+    // The notices of 29 Dec 2026, 31 Dec 2026, 1 Jan and 3 Jan 2027 ask nobody to tick; who sees this page anyway reads them too.
     'The notice now also says what we keep about you if you get MettleUp Plus for life.',
     // R-1402: the Gym feed (sections 4B and 6). Its own yes stands at the share switch (FEED_TERMS_VERSION).
     'You can now share your workouts with gym mates in Feed. It is off until you turn it on. Gym mates who also share then see your name, photo, bio, Profile totals and workouts. Your gym\'s team sees them too.',

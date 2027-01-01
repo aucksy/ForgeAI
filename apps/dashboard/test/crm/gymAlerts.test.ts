@@ -146,6 +146,13 @@ describe('gym alerts', () => {
     expect(alertsFor([winners], 'staff')).toEqual([]);
   });
 
+  it('R-1402: a report in the Gym feed goes to the owner and the desk, and opens the page', () => {
+    const report = { ...list[0]!, id: 'f1', kind: 'feed_report' as const, route: '/feed' };
+    expect(alertsFor([report], 'owner')).toEqual([report]);
+    expect(alertsFor([report], 'staff')).toEqual([report]);
+    expect(alertShown(report).route).toBe('/feed');
+  });
+
   it('R-1224: the card on Today says that MettleUp is in it only when it lists "MettleUp opened your records"', () => {
     expect(latestTitle(list)).toBe('Latest from your members');
     expect(latestTitle([...list, { ...list[0], kind: 'support_open' }])).toBe('Latest from your members and MettleUp');

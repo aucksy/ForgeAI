@@ -1273,7 +1273,7 @@ test('Feedback shows the AI answer, the tap and "Needs reply"; a reply is saved,
 
   const needs = await (await api('GET', '/api/needs', null, e, n2)).json();
   // 2 help questions waiting; the answered one is the only other new feedback; 1 real new gym (not QA, not old).
-  assert.deepEqual(needs, { callsWaiting: 0, mailsWaiting: 0, mailsQuiet: 0, mailFull: false, leadsNew: 1, feedbackNew: 1, helpNeedsReply: 2, gymsNew: 1, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
+  assert.deepEqual(needs, { callsWaiting: 0, mailsWaiting: 0, mailsQuiet: 0, mailFull: false, leadsNew: 1, feedbackNew: 1, helpNeedsReply: 2, gymsNew: 1, paymentsWaiting: null, paymentsToCheck: null, feedReports: null, readLog: { on: false } });
 
   assert.equal((await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: ' ' }, e, n2)).status, 400);
   const sent = await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: 'Yes, up to 30 days. Ask at the desk.' }, e, n2);
@@ -1537,7 +1537,7 @@ test('before panel migration 0009: Feedback still lists, a reply says it needs t
   assert.equal(res.status, 503);
   assert.deepEqual(await res.json(), { error: 'REPLY_NOT_READY' });
   const needs = await (await api('GET', '/api/needs', null, e, net)).json();
-  assert.deepEqual(needs, { callsWaiting: 0, mailsWaiting: null, mailsQuiet: null, mailFull: null, leadsNew: 0, feedbackNew: 1, helpNeedsReply: null, gymsNew: 0, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
+  assert.deepEqual(needs, { callsWaiting: 0, mailsWaiting: null, mailsQuiet: null, mailFull: null, leadsNew: 0, feedbackNew: 1, helpNeedsReply: null, gymsNew: 0, paymentsWaiting: null, paymentsToCheck: null, feedReports: null, readLog: { on: false } });
 });
 
 // ------------------------------------------------------------------ F201 AI assistant credits (0071)
@@ -2050,4 +2050,36 @@ test('R-1254: HQ says what is done, what is kept and what is not finished', () =
 // that would be a green run that tested nothing, so there it is a fault.
 test('the cloud has the built-in database, so no test of this file is skipped there', { skip: !process.env.CI && 'only in the cloud' }, () => {
   assert.ok(sqlite, 'no node:sqlite: the tests of this file that use it were skipped');
+});
+
+// ------------------------------------------------------------------ R-1402: reports in the Gym feed (0239)
+test('R-1402 feed reports: the list, the photo and the answer go to the database with the verified email; each look is in the Log', async () => {
+  const list = { open: 1, oldest: '2027-01-15T01:00:00Z', reports: [{ id: 7 }], many: [] };
+  const net = fakeNet({ db: { hq_gyms: [], hq_feed_reports: list, hq_feed_photo: { photo: '/9j/AAAA' }, hq_feed_decide: { report: { id: 7, decision: 'removed' } } } });
+  assert.deepEqual((await (await api('GET', '/api/needs', null, env(), net)).json()).feedReports, { open: 1, oldest: list.oldest }, 'counts only: no name');
+  assert.deepEqual(JSON.parse(net.rpcCalls('hq_feed_reports')[0].init.body), { p_all: false });
+  assert.equal(net.rpcCalls('hq_log').length, 0);
+  assert.deepEqual(await (await api('GET', '/api/feed-reports', null, env(), net)).json(), list);
+  assert.deepEqual(JSON.parse(net.rpcCalls('hq_feed_reports')[1].init.body), { p_all: true });
+  assert.equal(JSON.parse(net.rpcCalls('hq_log')[0].init.body).p_action, 'view_feed_reports');
+  assert.deepEqual(await (await api('GET', '/api/feed-photo?report=7', null, env(), net)).json(), { photo: '/9j/AAAA' });
+  assert.equal((await api('GET', '/api/feed-photo?report=x', null, env(), net)).status, 400);
+  assert.equal((await api('POST', '/api/feed-decide', { report: 7, remove: true, stop: false }, env(), net)).status, 200);
+  assert.deepEqual(JSON.parse(net.rpcCalls('hq_feed_decide')[0].init.body), { p_who: OWNER, p_report: 7, p_remove: true, p_stop: false });
+  for (const bad of [{ report: '7', remove: true, stop: false }, { report: 7, stop: false }, { report: 7, remove: true }]) assert.equal((await api('POST', '/api/feed-decide', bad, env(), net)).status, 400);
+  assert.equal(net.rpcCalls('hq_feed_decide').length, 1, 'a half answer never reaches the database');
+  const gone = fakeNet({ db: { hq_feed_decide: { report: null } } });
+  assert.deepEqual(await (await api('POST', '/api/feed-decide', { report: 7, remove: true, stop: false }, env(), gone)).json(), { error: 'REPORT_GONE' });
+});
+
+test('R-1402 feed reports: before 0239 "Needs you" is as before and the page says what is missing; without a sign-in nobody answers a report', async () => {
+  const before = fakeNet({ dbMissing: ['hq_feed_reports', 'hq_feed_photo', 'hq_feed_decide'], db: { hq_gyms: [], hq_mettleup_payments_waiting: 2 } });
+  const needs = await (await api('GET', '/api/needs', null, env(), before)).json();
+  assert.deepEqual([needs.feedReports, needs.paymentsWaiting, needs.gymsNew], [null, 2, 0]);
+  assert.deepEqual(await (await api('GET', '/api/feed-reports', null, env(), before)).json(), { error: 'FEED_NOT_READY' });
+  const net = fakeNet({ db: { hq_feed_decide: { report: { id: 7 } } } });
+  const send = (headers) => handle(new Request(`${ORIGIN}/api/feed-decide`, { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ report: 7, remove: true, stop: false }) }), env(), { fetchImpl: net.fetchImpl, now: new Date(NOW * 1000) });
+  assert.equal((await send({})).status, 401);
+  assert.equal(net.rpcCalls('hq_feed_decide').length, 0);
+  assert.equal((await send({ Cookie: await sessionCookie() })).status, 200);
 });

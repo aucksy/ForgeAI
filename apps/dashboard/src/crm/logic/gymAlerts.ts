@@ -78,7 +78,10 @@ export type GymAlertKind =
   | 'stopped_coming'
   // F673 (supabase 0236): the winners of an ended challenge are final and wait for the owner's Give. Once for each challenge, at
   // 12 noon on the day after its end. Owners only, urgent. The line has a count and the challenge's name, never a member's name.
-  | 'challenge_winners';
+  | 'challenge_winners'
+  // R-1402 (supabase 0239): a member reported a workout or a person in the Gym feed. Owner and desk, urgent: the app promises an
+  // answer within 24 hours. The line names nobody. A trainer does not get it (the server, _alert_visible).
+  | 'feed_report';
 
 export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'trainer_question',
@@ -106,6 +109,7 @@ export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'plan_payment_refused',
   'stopped_coming',
   'challenge_winners',
+  'feed_report',
 ];
 
 export interface GymAlert {

@@ -1,0 +1,191 @@
+{
+  "id": "R-1433",
+  "title": "Gym feed: the report pages for the gym and for MettleUp, with the server files 0238 and 0239",
+  "lane": "full",
+  "family": "The gym feed replaces the leaderboard (F153): what the gym and MettleUp need before a member can post",
+  "findings": [
+    "openspec/changes/gym-feed",
+    "F153"
+  ],
+  "approved_by": "Owner, 28 Dec 2026 11:05 IST (chat a7b63c0c): \"Yes, all picks\"; for going live: 1 Jan 2027 about 09:20 IST (MAIN chat): \"Yes: all of it\"",
+  "status": "active",
+  "session_id": "3fd4e820-11e5-4fcb-9b52-4de593ef6f6c",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ci.yml",
+    "apps/dashboard/e2e/gym-feed-uat.spec.mjs",
+    "apps/dashboard/e2e/gym-feed.seed.mjs",
+    "apps/dashboard/e2e/hq-system-uat.spec.mjs",
+    "apps/dashboard/e2e/r1196-contact-mail-uat.spec.mjs",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/src/crm/CrmApp.tsx",
+    "apps/dashboard/src/crm/demo/demoFeed.ts",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/alertHandled.ts",
+    "apps/dashboard/src/crm/logic/bellGroups.ts",
+    "apps/dashboard/src/crm/logic/feedPanel.ts",
+    "apps/dashboard/src/crm/logic/gymAlerts.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/feedApi.ts",
+    "apps/dashboard/src/crm/ui/icons.tsx",
+    "apps/dashboard/src/crm/ui/screens/GymFeed.tsx",
+    "apps/dashboard/src/crm/ui/screens/More.tsx",
+    "apps/dashboard/src/crm/ui/useFeedAccess.ts",
+    "apps/dashboard/test/crm/alertHandled.test.ts",
+    "apps/dashboard/test/crm/bellGroups.test.ts",
+    "apps/dashboard/test/crm/demoFeed.test.ts",
+    "apps/dashboard/test/crm/feedAccess.test.ts",
+    "apps/dashboard/test/crm/feedPanel.test.ts",
+    "apps/dashboard/test/crm/gymAlerts.test.ts",
+    "apps/dashboard/test/crm/gymFeedPage.test.ts",
+    "apps/dashboard/test/crm/legalPages.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/test/legal/dataFlows.test.ts",
+    "apps/hq/public/app.js",
+    "apps/hq/public/index.html",
+    "apps/hq/public/logic.js",
+    "apps/hq/public/style.css",
+    "apps/hq/test/logic.test.mjs",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "deploy/hq/api.js",
+    "deploy/hq/english.test.mjs",
+    "deploy/hq/hq.test.mjs",
+    "deploy/hq/needsMail.js",
+    "deploy/hq/needsMail.test.mjs",
+    "deploy/hq/push.test.mjs",
+    "deploy/panel/assistCatalogue.js",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1433.json",
+    "docs/legal/data-flows.json",
+    "docs/legal/no-tick-needed.json",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/privacy.body.html",
+    "openspec/changes/gym-feed/",
+    "openspec/changes/ranking-own-places/",
+    "scripts/ci/gym_feed_undo.sh",
+    "scripts/ci/test-name-exempt.txt",
+    "supabase/migrations/0238_ranking_own_places.sql",
+    "supabase/migrations/0239_gym_feed.sql",
+    "supabase/tests/0037_leaderboard.sql",
+    "supabase/tests/0075_gym_alerts.sql",
+    "supabase/tests/0238_ranking_own_places.sql",
+    "supabase/tests/0239_gym_feed.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "Gym panel: Gym feed",
+    "HQ: Feed reports",
+    "Gym panel: menu",
+    "HQ: Needs you"
+  ],
+  "neighbour_screens": [
+    "Gym panel: Notifications",
+    "Gym panel: Challenges"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/gym-feed/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/gym-feed/design.md, D1.8 (panel) and D1.9 (HQ)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/gym-feed/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0238_ranking_own_places.sql and 0239_gym_feed.sql (red without the file, run 52950050190); feedPanel, gymFeedPage, demoFeed and feedAccess tests; gym-feed-uat.spec.mjs; hq.test.mjs and needsMail.test.mjs"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole run 53102512541 on 0775faa26, 1 Jan 2027: all parts green, with the database job (0238: 16 checks, 0239: 423 checks) and all browser tests; quick check 53101049496 green"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "One fresh reader of the pictures, 1 Jan 2027 (15 points), and Admin as second eyes on the code and 4 pictures (PASS, 2 small faults). openspec/changes/gym-feed/verify-pages.md",
+      "feel_findings": [
+        {
+          "screen": "Gym panel: Gym feed",
+          "what": "An open report stood under the number of members",
+          "status": "fixed",
+          "fix": "0f5dd9ca0: open reports stand first and say until when to answer"
+        },
+        {
+          "screen": "Gym panel: Gym feed",
+          "what": "The reported photo was too small to judge",
+          "status": "fixed",
+          "fix": "0f5dd9ca0: it is 160 points"
+        },
+        {
+          "screen": "Gym panel: Gym feed",
+          "what": "\"Stop this member\" did not say if the membership changes",
+          "status": "fixed",
+          "fix": "0f5dd9ca0: it says that the membership does not change"
+        },
+        {
+          "screen": "Gym panel: Gym feed",
+          "what": "What MettleUp decided did not say who can undo it",
+          "status": "fixed",
+          "fix": "0f5dd9ca0: it says that only MettleUp can undo it"
+        },
+        {
+          "screen": "Gym panel: Gym feed",
+          "what": "The page had a second Refresh button",
+          "status": "fixed",
+          "fix": "a4c56ded0: the Refresh of the top bar reads the page"
+        },
+        {
+          "screen": "HQ: Feed reports",
+          "what": "With two reports the line did not say that the oldest is late",
+          "status": "fixed",
+          "fix": "0f5dd9ca0: \"the oldest is late\""
+        },
+        {
+          "screen": "Gym panel: menu",
+          "what": "After a first question without an answer the line \"Gym feed\" stayed away until the page loaded again",
+          "status": "fixed",
+          "fix": "ebbd5a8cd: the menu asks again when the person comes back"
+        },
+        {
+          "screen": "Gym panel: menu",
+          "what": "After a fast change of branch a slow answer of the old key hid the line",
+          "status": "fixed",
+          "fix": "ebbd5a8cd: each key keeps its own answer"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/gym-feed/verify-pages.md: each scenario of the gym's team, of HQ and of the own places with its run, on 0775faa26 (53102512541, desk and phone 53101076662); the four files and each way back in run 53080265037. Not proven: the live server and a real report from a real phone; the app waits for that"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "174eebbde",
+    "c79dc4056",
+    "ebbd5a8cd",
+    "716352a40",
+    "0f5dd9ca0",
+    "a4c56ded0",
+    "d1f6eff51",
+    "dbbb1c627",
+    "334b56d68",
+    "a139991f7",
+    "62321b17a",
+    "41f694480",
+    "327a7195b",
+    "516a298b7",
+    "fccb129c1",
+    "0775faa26"
+  ]
+}

@@ -293,7 +293,7 @@ not use the panel; a trainer's mark on a post; Hindi for the member app; the wat
 
 ## Gate
 Lane: Full
-Chat: f53e6344-7efc-43bd-8093-a9f1de8f4dfd (chat "Mobile Apps"; MAIN gave it this change on 31 Dec 2026: the plan and the pictures; before it a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217, main MettleUp chat, 28 Dec 2026)
+Chat: f53e6344-7efc-43bd-8093-a9f1de8f4dfd (chat "Mobile Apps"; MAIN gave it this change on 31 Dec 2026: the plan and the pictures; before it a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217, main MettleUp chat, 28 Dec 2026); 3fd4e820-11e5-4fcb-9b52-4de593ef6f6c, chat "Websites", tasks 1.13 to 1.20 only, by MAIN's order of 31 Dec 2026 20:48
 Source: new work
 Critic review: done 28 Dec 2026, 29 points, all answered in review.md; second review of the changed plan: done 31 Dec 2026, 16 points, all answered in review.md
 Preview: yes: it changes what a member sees and does in the app

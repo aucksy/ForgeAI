@@ -137,6 +137,7 @@ export const PAGES = Object.freeze([
   { id: 'workouts', path: '/workouts', name: 'Workout plans', does: 'Make and send workout routines to members.' },
   { id: 'diet', path: '/diet', name: 'Diet plans', does: 'Make and send diet plans to members.' },
   { id: 'challenges', path: '/challenges', name: 'Challenges', does: 'A monthly goal for members, and the leaderboard of all members for your team.' },
+  { id: 'feed', path: '/feed', name: 'Gym feed', does: 'The workouts that members share with each other, and the reports about them.' },
   { id: 'shop', path: '/shop', name: 'Shop', does: 'Orders members placed in the app.' },
   { id: 'shop-products', path: '/shop/products', name: 'Products', does: 'What the shop sells, and prices.', owner: true },
   { id: 'branding', path: '/settings/branding', name: 'Branding', does: 'Your logo and colours in the member app.', owner: true },

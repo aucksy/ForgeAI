@@ -11,6 +11,7 @@
   "status": "active",
   "session_id": "a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217",
   "dark": false,
+  "disowned_commits": ["174eebbde", "c79dc4056", "ebbd5a8cd", "716352a40", "0f5dd9ca0", "a4c56ded0", "d1f6eff51", "dbbb1c627", "334b56d68", "a139991f7", "62321b17a", "41f694480", "327a7195b", "516a298b7", "fccb129c1", "0775faa26"],
   "file_boundary": [
     "apps/mobile/qa/lab-gym-feed.yaml",
     "apps/mobile/qa/run-device-qa.sh",

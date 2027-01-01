@@ -22,6 +22,7 @@ import { useQuestionCount } from '../QuestionParts';
 import { QUESTION_WORDS } from '../../logic/askQuestions';
 import { MEMBER_MESSAGE_WORDS } from '../../logic/memberMessages';
 import { useMemberMessageCount } from '../MemberMessageParts';
+import { useFeedAccess } from '../useFeedAccess';
 import { useAssistant } from '../../assistant/useAssistant';
 import { useBranches } from '../../branches/context';
 import { t } from '../../lang/lang';
@@ -52,6 +53,8 @@ export function MoreScreen() {
   const trainerNav = trainerAccess === 'owner' || trainerAccess === 'trainer';
   const questionsOpen = useQuestionCount(trainerNav);
   const talkWaiting = useMemberMessageCount();
+  // R-1402: as in the side menu.
+  const feedOn = useFeedAccess();
   // F201: the AI Assistant (owner only; hidden until the gym's server answers its credits, 0071).
   const assistantOn = useAssistant().on;
   // #41: "All branches", as in the side menu (an owner with 2 or more branches).
@@ -113,6 +116,7 @@ export function MoreScreen() {
       ? [{ path: '/questions', group: 'training', label: 'Member questions', hint: QUESTION_WORDS.navHint, icon: 'feedback', badge: questionsOpen } as Row]
       : []),
     { path: '/challenges', group: 'training', label: 'Challenges', hint: owner ? 'A monthly goal for members, and the leaderboard' : 'Who has reached the goal', icon: 'trophy' },
+    ...(feedOn ? [{ path: '/feed', group: 'training', label: 'Gym feed', hint: 'What members share, and reports', icon: 'feed' } as Row] : []),
 
     { path: '/messages', group: 'reach', label: 'Messages & offers', hint: 'Messages, offers and wishes to members', icon: 'messages' },
     // #49 step 2: the desk's workout offer list, as in the side menu (the owner reaches it in Messages & offers).

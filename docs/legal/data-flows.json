@@ -592,7 +592,7 @@
       "platform": "Android, iPhone",
       "who_sees": "gym staff with the name; members see 'A member' unless the member shows their name",
       "why": "the gym's leaderboard",
-      "keep_for": "62 days; all of it when the member leaves",
+      "keep_for": "62 days, also the numbers of an old phone; all of it when the member leaves",
       "how_deleted": "nightly clean-up; Leave gym; the under-18 delete",
       "switch": "always while in a gym; 'Show my name on my gym's leaderboard' (off)",
       "live_or_test": "live",
@@ -886,7 +886,7 @@
     },
     {
       "id": "challenges",
-      "what": "A gym challenge and, when it ends, the winners: name, mobile number and total",
+      "what": "A gym challenge and, when it ends, the winners: name, mobile number, total and number of days",
       "from": "member app and admin app",
       "to": "gym server (gym_challenges, gym_challenge_hits)",
       "platform": "Android, iPhone, web",

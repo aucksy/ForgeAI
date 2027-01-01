@@ -257,6 +257,12 @@ describe('R-1007: one kind table for the bell groups', () => {
     expect(g.BELL_VERB?.challenge_winners).toBe('See who');
   });
 
+  it('R-1402: a report in the Gym feed is a job for today until it is answered', () => {
+    const now = Date.UTC(2027, 0, 22, 7, 0);
+    for (const at of [Date.UTC(2027, 0, 22, 6, 35), Date.UTC(2027, 0, 20, 6, 35)]) expect(g.bellBand?.({ kind: 'feed_report', route: '/feed', at }, now)).toBe('today');
+    expect(g.BELL_VERB?.feed_report).toBe('See report');
+  });
+
   it('every job has one verb; news has none', () => {
     for (const k of GYM_ALERT_KINDS) {
       const verb = g.BELL_VERB?.[k];

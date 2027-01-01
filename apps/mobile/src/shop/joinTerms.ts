@@ -47,7 +47,7 @@ export const TERMS_AGREED_VERSION = '2026-12-28';
  * server with the yes. Sharing is a choice, so only members who turn it on are asked, there, and nobody gets the page
  * "We've updated our terms" for it. The day is the day of the notice that first tells of the feed (docs/legal).
  */
-export const FEED_TERMS_VERSION = '2027-01-01';
+export const FEED_TERMS_VERSION = '2027-01-03';
 
 /**
  * The `meta` key that remembers the tick on this phone. In `meta` on purpose: "Erase all data" and

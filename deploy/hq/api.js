@@ -242,6 +242,14 @@ export async function handleApi(request, env, who, deps = {}) {
   const fetchImpl = deps.fetchImpl || fetch;
   const ctx = { fetchImpl, clientIp: deps.clientIp || '' };
   const db = async (fn, args) => noGymMoney(await rpc(env, fn, { p_actor: who.email, ...args }, ctx));
+  // R-1402 (0239): the three calls of the Gym feed take no p_actor; the answer to a report writes its own line in the Log.
+  const feedDb = async (fn, args) => {
+    try {
+      return await rpc(env, fn, args, ctx);
+    } catch (e) {
+      throw e instanceof DbError && e.code === 'NOT_READY' ? new DbError('FEED_NOT_READY', e.status) : e;
+    }
+  };
   const log = (action, gym = null, reason = null, detail = {}) =>
     rpc(env, 'hq_log', { p_actor: who.email, p_action: action, p_gym: gym, p_reason: reason, p_detail: detail }, ctx);
   const secondLine = async (action, gym, reason, detail) => {
@@ -375,6 +383,14 @@ export async function handleApi(request, env, who, deps = {}) {
           if (!(e instanceof DbError && e.code === 'NOT_READY')) console.error('[hq-api] needs: payments to check not readable', e instanceof Error ? e.message : 'error');
         }
       }
+      // R-1402 (0239): reports in the Gym feed that nobody has answered { open, oldest }; null before 0239 or on a failure.
+      let feedReports = null;
+      try {
+        const f = await feedDb('hq_feed_reports', { p_all: false });
+        feedReports = Number.isInteger(f?.open) ? { open: f.open, oldest: f.oldest ?? null } : null;
+      } catch (e) {
+        if (!(e instanceof DbError && e.code === 'FEED_NOT_READY')) console.error('[hq-api] needs: feed reports not readable', e instanceof Error ? e.message : 'error');
+      }
       return json(200, {
         callsWaiting: web ? web.callsWaiting : null,
         mailsWaiting: web ? web.mailsWaiting : null,
@@ -386,6 +402,7 @@ export async function handleApi(request, env, who, deps = {}) {
         gymsNew,
         paymentsWaiting,
         paymentsToCheck,
+        feedReports,
         // R-519, R-1396: today's or the week's Cloudflare free-limit alert (usage.js): { level, pct, requests, day, limit } or { blind, since }; left out
         // of the answer when there is none.
         usageAlert: (await usageAlert(env, now)) || undefined,
@@ -442,6 +459,19 @@ export async function handleApi(request, env, who, deps = {}) {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);
       await log('view_leads');
       return json(200, { rows: await listLeads(env.WEB) });
+    }
+
+    // R-1402: the reports of the Gym feed, the open ones first. A look is in the Log, as for every other list with people in it.
+    if (route === 'GET /api/feed-reports') {
+      const list = await feedDb('hq_feed_reports', { p_all: true });
+      await log('view_feed_reports');
+      return json(200, list);
+    }
+
+    if (route === 'GET /api/feed-photo') {
+      const id = Number(q.get('report'));
+      if (!Number.isSafeInteger(id) || id < 1) return refuse('BAD_REQUEST');
+      return json(200, await feedDb('hq_feed_photo', { p_report: id }));
     }
 
     if (route === 'GET /api/messages') {
@@ -930,6 +960,12 @@ export async function handleApi(request, env, who, deps = {}) {
       if (!fresh) return refuse('FRESH', 401);
       if (!isUuid(b.gymId) || !Number.isInteger(b.minutes)) return refuse('BAD_REQUEST');
       return json(200, await db('hq_open_emergency', { p_gym: b.gymId, p_reason_kind: b.reasonKind, p_reason: text(b.reason, 500), p_minutes: b.minutes }));
+    }
+
+    if (route === 'POST /api/feed-decide') {
+      if (!Number.isSafeInteger(b.report) || b.report < 1 || typeof b.remove !== 'boolean' || typeof b.stop !== 'boolean') return refuse('BAD_REQUEST');
+      const done = await feedDb('hq_feed_decide', { p_who: who.email, p_report: b.report, p_remove: b.remove, p_stop: b.stop });
+      return done?.report ? json(200, done) : refuse('REPORT_GONE');
     }
 
     if (route === 'POST /api/access/end') {

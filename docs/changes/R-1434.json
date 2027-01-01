@@ -1,0 +1,79 @@
+{
+  "id": "R-1434",
+  "title": "MettleUp Plus prices: 99 a month, 599 a year, 2,499 once for life (buying stays off)",
+  "lane": "full",
+  "family": "F56 (prices of MettleUp Plus)",
+  "findings": [
+    "F56",
+    "docs/OWNER-INBOX.md F56: his words of 31 Dec 2026"
+  ],
+  "approved_by": "Owner, 31 Dec 2026 (MAIN chat): 10:14 IST \"Price A: 99/599/1,999\"; 10:18 IST \"I want the lifetime membership price to be increased, matching the one we are showing on the celebration poster for the first 200 members\" (= 2,499).",
+  "status": "active",
+  "waiting_for": "Buying stays off until his own yes (\"payments live\") and until every row (1 to 10) of docs/release/payments-live-blockers.md is closed; rows 6 to 10 are about the prices. The 3 products in App Store Connect still have the old prices.",
+  "session_id": "f53e6344-7efc-43bd-8093-a9f1de8f4dfd",
+  "dark": false,
+  "file_boundary": [
+    "packages/theme/src/memberPlan.ts",
+    "apps/mobile/ios-storekit/MettleUp.storekit",
+    "apps/mobile/test/plan/",
+    "docs/ios/APP-STORE-LISTING.md",
+    "PROGRESS.md",
+    "openspec/changes/plus-buying-safe/",
+    "docs/release/payments-live-blockers.md"
+  ],
+  "screens": [
+    "Plan"
+  ],
+  "neighbour_screens": [
+    "MettleUp Plus for life"
+  ],
+  "touches": [
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; the iPhone shows only the price that Apple gives",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "One list holds the prices of the app (PLUS_PRICES, packages/theme/src/memberPlan.ts); only planWords.ts and playBilling.ts of the app read it. Searched on 0775faa26 by the name of the list AND by the numbers, in the panel, HQ, website, help pages, legal papers and the App Store text: no price of Plus stands there, except in the App Store text, which has the new ones. The terms name no price since 31 Dec 2026 (the store shows it). 999 and 149 in the website, About page and HQ are the gym software and the AI credits: other prices, not changed. The iPhone test store file changed in the same commit, but no phone run uses it."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new design: two numbers changed (month and year; 2,499 was there before) on buttons that exist and that nobody sees while buying is off."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Read on 1 Jan 2027, AFTER the build and the landing, not before it: one fresh critic that built nothing (goldfish-critic, two looks). Verdict PASS, no serious find, no fault in the change: no old price left, nothing is computed from the prices, the year is cheaper than 12 months, no purchase step or product name touched, buying is off for everybody on both phones. Its text finds are repaired in this card, in rows 8 to 10 of docs/release/payments-live-blockers.md, and in task 5.7 of plus-buying-safe. One is still open: the warning line in the App Store text (docs/ios/APP-STORE-LISTING.md, commit d6203bdf9) is written and goes to main with the next landing, because that file is not paper for the landing lock."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "memberPlanRules, memberPlan and r899-words tests: red on the old prices, green after (31 Dec 2026). r870-page got the new numbers too, but it is green with both, so it is no proof."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Quick checks 52973728419 (b510ccc41) and 53089510753 (59b8374cf) green; whole run 53102512541 on 0775faa26 green. The price commit is in all three."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Read on 1 Jan 2027, AFTER the landing, by the same fresh reader as G2 (one reader for both steps): each changed line is right, no wrong number. Verdict PASS. Three test files are red on the old prices; r870-page is not, so it does not count. The audit of 31 Dec 2026 (find 4) asked for these numbers and also that Android waits for Google's price: that second part is NOT done, it is row 8 of the list for payments.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "What people see after this commit is NO price. The whole plan page drawn with buying off has no rupee sign (r870-page.test.ts, green in the quick checks). Real app in the cloud, both Android rounds with the price commit (53009045093 default phone, 53009111586 his phone settings, commit b94c405e0): uat-rel-r461-plus looks 3 times and uat-rel-r721-routines 2 times for a rupee sign and find none; their groups 10-uat-g and 6-uat-c are green on both phones (the rounds are red in other groups: test faults TF-657 and TF-659). These looks see only what stands on the screen. Panel, HQ, website, help and terms name no price of Plus. NOT proven, and open before payments (rows 9 and 10 of docs/release/payments-live-blockers.md): a phone picture with Google's 99 and 599 rupees, and our prices on an iPhone (the cloud iPhone showed $0.99, $9.99, $24.99)."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "52a938ded"
+  ]
+}

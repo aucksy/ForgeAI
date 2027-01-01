@@ -17,7 +17,8 @@ const MAX_WORDS = 120;
 // about 250 more words of input at most, and both stay out of the prompt until they are live.
 // Raised to 49,000 (F673, 31 Dec 2026): the owner's and the member's article about the winners of a challenge, 1,133 letters.
 // 1,500 letters are about 400 more words of input at most, and both stay out of the prompt until they are live.
-// Raised to 50,000 (R-1402): the member article about Feed and the ranking; 2,500 letters are about 600 more words of input at most.
+// Raised to 50,000 (R-1402, 1 Jan 2027): the owner's article about the Gym feed, 700 letters, and the member's article about Feed
+// and the ranking. 2,500 letters are about 600 more words of input at most.
 const MAX_TOTAL_CHARS = 50000;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];

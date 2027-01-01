@@ -484,3 +484,4 @@ feed-note-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of par
 feed-liker-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
 feed-menu-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
 feed-report-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
+feed-copy  # R-1402 (1 Jan 2027): the button waits behind FEED_APP_OUT until the member app with the feed is out (task 3.11); pinned in apps/dashboard/test/crm/gymFeedPage.test.ts

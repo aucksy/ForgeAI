@@ -29,6 +29,9 @@ import {
   deletedWords,
   endOfIndiaDay,
   errorWords,
+  feedPhotoSrc,
+  feedReportWords,
+  feedSure,
   filterNeedsTrial,
   flags,
   groupCards,
@@ -1492,7 +1495,7 @@ function drawTest() {
   else if (!testBox.contains(testButton)) testBox.replaceChildren(testButton, testOut);
 }
 
-const NEEDS_ICONS = { calls: 'leads', mails: 'feedback', 'mail-full': 'feedback', 'mail-quiet': 'feedback', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system', ai: 'system' };
+const NEEDS_ICONS = { calls: 'leads', mails: 'feedback', 'mail-full': 'feedback', 'mail-quiet': 'feedback', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', 'feed-reports': 'feed', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system', ai: 'system' };
 
 /** R-1243: a line whose page is this page is no link and has no arrow: a tap on it did nothing. */
 const needsBox = (l) => {
@@ -1529,7 +1532,7 @@ async function needsPage(withLoading = true) {
       ? note('One part of this list could not be counted right now. The rest is up to date.', 'warn') : null,
     h('div', { class: 'card' }, h('h2', {}, 'Alerts'),
       h('h3', {}, 'This browser'), alertsControl(), appBox, testBox,
-      h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, sooner when an owner cannot sign in, and none from 10 pm to 8 am. For an outage, it is at any hour.')),
+      h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, sooner when an owner cannot sign in or a report in the Gym feed must be answered, and none from 10 pm to 8 am. For an outage, it is at any hour.')),
   );
 }
 
@@ -1560,6 +1563,71 @@ async function leadsPage() {
         }, { out }), h('button', { class: 'button', type: 'button', onclick: () => createGymForm(make, { gymName: r.gym, phone: r.phone, leadId: r.id }) }, 'Make a gym for this lead')),
         out, make);
     })) : h('p', {}, 'No leads yet.'),
+  );
+}
+
+// ------------------------------------------------------------------ Reports in the Gym feed (R-1402, 0239)
+/** The reported photo: it comes only when its card is drawn, and only for a report that has one. */
+function feedPhoto(r) {
+  const box = h('div', { class: 'feed-photo' }, h('p', { class: 'muted' }, 'The photo is loading…'));
+  api(`/api/feed-photo?report=${r.id}`).then((d) => {
+    const src = feedPhotoSrc(d && d.photo);
+    box.replaceChildren(src ? h('img', { src, alt: 'The reported photo', width: '160', height: '160' }) : h('p', { class: 'muted' }, 'The photo is not there any more.'));
+  }).catch((e) => {
+    console.warn('[hq] feed photo', e);
+    box.replaceChildren(note('The photo could not be loaded. Open this page again.', 'warn'));
+  });
+  return box;
+}
+
+function feedReportCard(r) {
+  const w = feedReportWords(r);
+  const out = h('div');
+  const stop = h('input', { type: 'checkbox', 'data-testid': 'feed-stop' });
+  const answer = (label, remove, tone = '') => action(label, async () => {
+    try {
+      await api('/api/feed-decide', { report: r.id, remove, stop: !w.answered && stop.checked });
+    } catch (e) {
+      if (!(e instanceof HqError && e.code === 'REPORT_GONE')) throw e;
+      await feedReportsPage(note(errorWords(e.code), 'warn'));
+      return;
+    }
+    void refreshNeeds();
+    await feedReportsPage(note(!remove ? 'Kept. The report is closed.' : r.kind === 'person' ? 'The photo and the line are deleted.' : 'The workout is removed from the feed.', 'good'));
+  }, { out, tone, sure: () => feedSure(r, remove, !w.answered && stop.checked) });
+  const take = r.kind === 'person' ? 'Remove photo and line' : 'Remove';
+  // What HQ removed can come back; what the gym removed is the gym's to put back. A deleted photo or line is gone.
+  const again = !w.answered ? null : r.decision === 'kept' ? answer(take, true, 'danger') : r.decidedBy === 'hq' && r.kind === 'post' ? answer('Put it back', false) : null;
+  return h('div', { class: `card ${!w.answered && w.over ? 'bad' : ''}`, 'data-testid': 'feed-report' },
+    h('div', { class: 'row between' }, h('strong', {}, w.title), w.answered ? null : h('span', { class: `flag ${w.over ? 'bad' : 'warn'}` }, w.left)),
+    h('p', { class: 'meta' }, r.gym || 'A gym that is not there any more', ' · ', w.from),
+    h('p', {}, 'Reason: ', h('strong', {}, w.reason)),
+    h('p', { class: 'quote' }, w.lines.join('\n')),
+    r.hasPhoto ? feedPhoto(r) : null,
+    w.blocked ? h('p', {}, w.blocked) : null,
+    w.note ? note(w.note, 'warn') : null,
+    w.answered ? h('p', {}, h('strong', {}, w.answered)) : h('label', { class: 'check' }, stop, ' Also stop this member in the Gym feed'),
+    w.answered ? (again ? h('div', { class: 'row wrap' }, again) : null) : h('div', { class: 'row wrap' }, answer(take, true, 'danger'), answer('Keep', false)),
+    out);
+}
+
+async function feedReportsPage(said = null) {
+  if (!said) loading();
+  const d = await api('/api/feed-reports');
+  const reports = Array.isArray(d.reports) ? d.reports : [];
+  const open = reports.filter((r) => !r.decidedAt);
+  const done = reports.filter((r) => r.decidedAt);
+  const many = Array.isArray(d.many) ? d.many : [];
+  show(
+    h('h1', {}, 'Feed reports'),
+    h('p', { class: 'lead' }, 'Members report a workout or a profile in the Gym feed. The gym or MettleUp must answer in 24 hours. The gym sees most reports too, but never who reported.'),
+    said,
+    open.length ? h('div', { class: 'stack' }, open.map(feedReportCard)) : h('div', { class: 'card all-clear' }, h('div', { class: 'needs-ic' }, icon('feed')), h('h2', {}, 'No open reports'), h('p', { class: 'muted' }, 'You get an email when a member reports something.')),
+    Number(d.open) > open.length ? note(`${d.open} reports are open. These are the 50 oldest.`, 'warn') : null,
+    many.length ? h('div', { class: 'card' }, h('h2', {}, 'Blocked by 3 or more people in 30 days'),
+      h('p', { class: 'muted' }, 'The gym does not see this.'),
+      h('ul', { class: 'plain' }, many.map((m) => h('li', {}, h('strong', {}, m.name || 'A member'), ` · ${m.gym || 'A gym that is not there any more'} · ${m.count} people`)))) : null,
+    done.length ? h('details', {}, h('summary', {}, `Answered reports (${done.length})`), h('div', { class: 'stack' }, done.map(feedReportCard))) : null,
   );
 }
 
@@ -1879,8 +1947,8 @@ async function logPage(before = null, list = null) {
 }
 
 // ------------------------------------------------------------------ router
-const MORE_PAGES = ['leads', 'messages', 'deletes', 'system', 'log'];
-const ROUTES = { needs: () => needsPage(), payments: () => paymentsPage(), gyms: gymsPage, system: systemPage, feedback: () => feedbackPage(''), leads: leadsPage, messages: messagesPage, deletes: deletesPage, log: () => logPage() };
+const MORE_PAGES = ['leads', 'messages', 'feedreports', 'deletes', 'system', 'log'];
+const ROUTES = { needs: () => needsPage(), payments: () => paymentsPage(), gyms: gymsPage, system: systemPage, feedback: () => feedbackPage(''), leads: leadsPage, messages: messagesPage, feedreports: () => feedReportsPage(), deletes: deletesPage, log: () => logPage() };
 
 async function route() {
   const hash = location.hash.replace(/^#/, '') || 'gyms';

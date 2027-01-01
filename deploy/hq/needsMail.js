@@ -4,15 +4,16 @@
 // Every 10 minutes (worker.js everyMinute) it counts the same things as "Needs you". More of a kind than told before = new;
 // a gym is new when it is younger than the newest one he was told of (robot gyms come and go, so their number says nothing).
 // At most one email an hour, but an owner who cannot sign in does not wait for that hour (R-1196). By night nothing goes out.
+// A report in the Gym feed must be answered in 24 hours (R-1402): one that ends soon, or in the night or the morning after, does not wait either.
 // New feedback starts no email of its own (it is "to read", and the AI answers most of it); it stands in the next one.
 // Two faults of our own go the same way (R-1234): a job that failed on the gym server (at most one email a day about them) and
 // pop-ups that do not reach phones (one email each time it starts).
-// One small KV entry (binding BACKUP), `alarm/needs`: { told: { calls, mails, 'mail-full', help, leads, payments }, gymAt, faultLast (the last failed
+// One small KV entry (binding BACKUP), `alarm/needs`: { told: { calls, mails, 'mail-full', help, leads, payments, 'feed-reports', 'feed-urgent' }, gymAt, faultLast (the last failed
 // job he was told of), faultAt (when), pushAt, mailedAt }. Written only when
 // it changes, and before the email: when KV refuses there is no email, else it would go out every 10 minutes. Never throws.
 // The email holds counts only: no name, no number, no question, no sender, no subject.
 
-import { faultLines, needsLines, newGymsToCheck, STORAGE_CHECK_ACTOR } from '../../apps/hq/public/logic.js';
+import { clock, faultLines, needsLines, newGymsToCheck, STORAGE_CHECK_ACTOR } from '../../apps/hq/public/logic.js';
 import { NEEDS_TAG, tellOwner } from './alarmPhones.js';
 import { rpc } from './db.js';
 import { HQ_LINE_MAX } from './push.js';
@@ -21,8 +22,8 @@ import { roomRecord } from './room.js';
 import { NEEDS_REPLY_SQL, webNeeds } from './web.js';
 
 export const NEEDS_KEY = 'alarm/needs';
-/** At most two calls to the gym server; worker.js takes them off the pop-ups' budget. */
-export const NEEDS_CALLS = 2;
+/** At most three calls to the gym server; worker.js takes them off the pop-ups' budget. */
+export const NEEDS_CALLS = 3;
 /** One an hour: a little less, because two runs are never exactly 60 minutes apart. */
 const EVERY_MS = 55 * 60 * 1000;
 /** Failed jobs of the gym server: at most one email a day about them. */
@@ -30,6 +31,10 @@ const FAULTS_EVERY_MS = 24 * 60 * 60 * 1000;
 /** India hours without an email: from 10 pm to 8 am. */
 const NIGHT = { from: 22, to: 8 };
 const ASK_MS = 10_000;
+const HOUR_MS = 60 * 60 * 1000;
+const INDIA_MS = 5.5 * HOUR_MS;
+/** A report is urgent when its 24 hours end within 6 hours; from 21:00 to 08:00 also when they end before 14:00. */
+const FEED = { soonMs: 6 * HOUR_MS, evening: 21, until: 14 };
 
 /** At :07, :17 ... (the other jobs use the minutes that end in 3, 5 and 8). PURE. */
 export function needsMailDue(nowMs) {
@@ -48,13 +53,40 @@ export function night(nowMs) {
 }
 
 /** One call to the gym server, or null. The Log page of HQ hides this actor. */
-async function ask(env, fn, fetchImpl) {
+async function ask(env, fn, fetchImpl, args = { p_actor: STORAGE_CHECK_ACTOR }) {
   try {
-    return await rpc(env, fn, { p_actor: STORAGE_CHECK_ACTOR }, { fetchImpl: (url, init) => fetchImpl(url, { ...init, signal: AbortSignal.timeout(ASK_MS) }) });
+    return await rpc(env, fn, args, { fetchImpl: (url, init) => fetchImpl(url, { ...init, signal: AbortSignal.timeout(ASK_MS) }) });
   } catch (e) {
     console.warn(`[needs-mail] ${fn} not readable`, e instanceof Error ? e.message : 'error');
     return null;
   }
+}
+
+/** Until when a report must end to be urgent now (ms). PURE. */
+function feedCut(nowMs) {
+  const india = new Date(nowMs + INDIA_MS);
+  const hour = india.getUTCHours();
+  const soon = nowMs + FEED.soonMs;
+  if (hour < FEED.evening && hour >= NIGHT.to) return soon;
+  const day = Date.UTC(india.getUTCFullYear(), india.getUTCMonth(), india.getUTCDate() + (hour >= FEED.evening ? 1 : 0), FEED.until);
+  return Math.max(soon, day - INDIA_MS);
+}
+
+/** The open reports of the Gym feed: { open, oldest, urgent, until (the first end) }, or null (also before 0239). PURE. */
+export function feedWaits(d, nowMs) {
+  if (!Number.isInteger(d?.open)) return null;
+  const ends = (Array.isArray(d.reports) ? d.reports : []).filter((r) => r && !r.decidedAt).map((r) => Date.parse(r.until)).filter(Number.isFinite);
+  const urgent = ends.filter((t) => t < feedCut(nowMs));
+  return { open: d.open, oldest: d.oldest ?? null, urgent: urgent.length, until: urgent.length ? Math.min(...urgent) : null };
+}
+
+/** The line of an urgent report, in place of the normal one. PURE. */
+export function feedUrgentLine(f, nowMs) {
+  const what = f.urgent === 1 ? 'A report' : `${f.urgent} reports`;
+  const words = f.until <= nowMs
+    ? `${what} in the Gym feed must be answered now: ${f.urgent === 1 ? 'the 24 hours are over' : 'the oldest is late'}`
+    : `${what} in the Gym feed must be answered${f.urgent === 1 ? '' : ', the first'} by ${clock(new Date(f.until).toISOString())}`;
+  return { key: 'feed-urgent', n: f.urgent, words, href: '#feedreports', tone: 'bad' };
 }
 
 /** Help questions that wait, without the one of our own phone test (apps/mobile/qa/uat-rel-13-help-questions.yaml). */
@@ -82,7 +114,7 @@ export function needsMail(lines, rose) {
   return {
     subject: `MettleUp HQ: ${fresh.map((l) => l.subject ?? l.words).join(', ')}`,
     text: `This waits for you in HQ:\n${[...fresh, ...rest].map((l) => `- ${l.words}`).join('\n')}\n\nOpen HQ: https://hq.mettleup.fit/#needs\n\n`
-      + 'You get this email only when something new comes in: at most one an hour, sooner when an owner cannot sign in, and none from 10 pm to 8 am.',
+      + 'You get this email only when something new comes in: at most one an hour, sooner when an owner cannot sign in or a report in the Gym feed must be answered, and none from 10 pm to 8 am.',
     alert: needsAlert(fresh),
   };
 }
@@ -97,6 +129,8 @@ export async function runNeedsMail(env, { fetchImpl = fetch, now = Date.now(), w
 
     const web = await webNeeds(env.WEB, now);
     const read = { calls: web.callsWaiting, mails: web.mailsWaiting, 'mail-full': web.mailFull === null ? null : Number(web.mailFull), help: await helpWaits(env.WEB), leads: web.leadsNew, payments: await ask(env, 'hq_mettleup_payments_waiting', fetchImpl) };
+    const feed = feedWaits(await ask(env, 'hq_feed_reports', fetchImpl, { p_all: false }), now);
+    Object.assign(read, { 'feed-reports': feed?.open ?? null, 'feed-urgent': feed?.urgent ?? null });
     const counts = Object.fromEntries(Object.entries(read).filter(([, n]) => Number.isInteger(n)));
     // The list of all gyms is the big one: only when an email may go for it, two times an hour.
     const gyms = !night(now) && hourOver && new Date(now).getUTCMinutes() % 30 === 7 ? newGymsToCheck(await ask(env, 'hq_gyms', fetchImpl), now) : [];
@@ -110,13 +144,15 @@ export async function runNeedsMail(env, { fetchImpl = fetch, now = Date.now(), w
     const down = await pushDown(env);
     if (faultLines(faults, now).length && Date.parse(faults.last) > before.faultLast && now - before.faultAt >= FAULTS_EVERY_MS) rose.push('faults');
     if (down && down.since !== before.pushAt) rose.push('push-down');
-    const mayMail = !night(now) && (hourOver || rose.includes('calls'));
+    const mayMail = !night(now) && (hourOver || rose.includes('calls') || rose.includes('feed-urgent'));
     const save = (e) => env.BACKUP.put(NEEDS_KEY, JSON.stringify(e));
     if (rose.length === 0 || !mayMail) {
       if (JSON.stringify(lower) !== JSON.stringify(before)) await save(lower);
       return;
     }
-    const lines = needsLines({ callsWaiting: counts.calls, mailsWaiting: counts.mails, mailFull: counts['mail-full'], helpNeedsReply: counts.help, leadsNew: counts.leads, gymsNew: gyms.length, feedbackNew: web.feedbackNew, paymentsWaiting: counts.payments, faults, pushDown: down }, now);
+    const all = needsLines({ callsWaiting: counts.calls, mailsWaiting: counts.mails, mailFull: counts['mail-full'], helpNeedsReply: counts.help, leadsNew: counts.leads, gymsNew: gyms.length, feedbackNew: web.feedbackNew, paymentsWaiting: counts.payments, feedReports: feed, faults, pushDown: down }, now);
+    // One line about the reports: the one with the hour when it cannot wait, and then it counts as new.
+    const lines = rose.includes('feed-urgent') ? all.map((l) => (l.key === 'feed-reports' ? feedUrgentLine(feed, now) : l)) : all;
     await save({
       told: { ...lower.told, ...counts },
       gymAt: Math.max(before.gymAt, youngest),
