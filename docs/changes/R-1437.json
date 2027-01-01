@@ -26,6 +26,7 @@
     "apps/dashboard/test/crm/hinglish.test.ts",
     "apps/dashboard/test/crm/pageVideos.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/hq/english.test.mjs",
     "deploy/panel/helpArticles.js",
     "deploy/panel/helpArticles.test.mjs",
     "deploy/panel/hosts.test.mjs",

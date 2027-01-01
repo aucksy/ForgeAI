@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { PANEL_VIDEOS } from '../../../deploy/panel/panelVideos.js';
 import { DESK, addDeskPerson, addMember, expectFitsPhone, openApp, openMember, secondPhone, see, signIn, startDemo, startOnlineGym, wait } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -79,7 +80,9 @@ const titleBar = (page) =>
 async function answered(page, act) {
   const response = page.waitForResponse('**/api/panel-videos');
   await act();
-  await (await response).finished();
+  const got = await response;
+  // The panel does not read the text of an error, so its end is never told.
+  if (got.ok()) await got.finished();
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
@@ -348,6 +351,25 @@ test('F685 Help and feedback: all videos, each once; three or fewer stand open; 
   await answered(page, () => load(page, '/feedback'));
   await see(page.getByLabel('Your message'));
   await expect(card(page)).toHaveCount(0);
+});
+
+test('F685 the real list with every film: the words fit on a small phone, English and Hinglish', async ({ page }) => {
+  // As if every film were on YouTube. The links of this test are made up.
+  await videos(page, PANEL_VIDEOS.map((v, i) => ({ ...v, url: `https://youtu.be/MadeUp_${String(i).padStart(4, '0')}` })));
+  await openApp(page);
+  await startOnlineGym(page);
+  for (const [lang, width] of [['en', 360], ['hinglish', 320]]) {
+    await load(page, '/members', { lang, width });
+    await button(page).click();
+    await expect(rows(list(page))).toHaveCount(PANEL_VIDEOS.filter((v) => v.pages.includes('/members')).length);
+    await expectFitsPhone(page, `(the films of Members, ${lang})`);
+    await shot(page, `real-members-${lang}`);
+    await load(page, '/feedback', { lang, width });
+    await page.getByTestId('all-videos-show').click();
+    await expect(rows(card(page))).toHaveCount(PANEL_VIDEOS.length);
+    await expectFitsPhone(page, `(all films, ${lang})`);
+    await shot(page, `real-all-${lang}`, true);
+  }
 });
 
 test('F685 a page with a new feature and a video: the dot first, then the button', async ({ page }) => {

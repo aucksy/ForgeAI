@@ -1269,12 +1269,12 @@ export const ALL_HELP_ARTICLES = [
     // F685: the button beside a page title (apps/dashboard/src/crm/ui/PageVideos.tsx) and the card of all videos.
     id: 'watch-how-a-page-works',
     who: 'owner',
-    title: 'Watch a Hindi video about a page of the admin app',
+    title: 'Watch a Hindi video about a page',
     text:
-      'Many pages of the admin app have a short help video in Hindi. ' +
+      'Many pages of the admin app have a short help video in Hindi (हिंदी वीडियो). ' +
       'Tap the round play button beside the page title (on a computer it says "Help videos"). Then tap a video. It opens on YouTube. ' +
       'A page with no play button has no video yet. ' +
-      'To see all the videos, open "Help and feedback" and tap "Show all" under "Help videos for the admin app". ' +
+      'To see all the videos, open "Help and feedback" and look for the card with the help videos. ' +
       'If a video does not open, your Wi-Fi may block YouTube. Try mobile data.',
   },
   {
