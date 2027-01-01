@@ -265,6 +265,8 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
       const html = readFileSync(pub(p), 'utf8');
       for (const w of ['90 days', '180 days', 'with a copy of what was reported', words]) expect(html, `${p}: ${w}`).toContain(w);
       expect(html, p).not.toMatch(/time of day/i);
+      // The same day on all four, and the day that the app keeps with the yes (FEED_TERMS_VERSION in joinTerms.ts).
+      expect(html, p).toMatch(/3 Jan(uary)? 2027/);
     }
     for (const p of ['privacy.html', 'terms.html', 'data-agreement.html']) expect(readFileSync(pub(p), 'utf8'), p).toMatch(/never see the hour|never the hour/);
     const terms = readFileSync(pub('terms.html'), 'utf8');
