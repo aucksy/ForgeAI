@@ -5,7 +5,7 @@ import { extname } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, NOW, addDeskPerson, expectFitsPhone, expectNothingPastScreen, fixClock, installAlertInbox, secondPhone, see, signIn } from './support.mjs';
+import { DESK, NOW, addDeskPerson, expectFitsPhone, expectNothingPastScreen, fixClock, installAlertInbox, secondPhone, see, signIn, wait } from './support.mjs';
 import { FACES, feedServer } from './gym-feed.seed.mjs';
 import { calmGym, show } from './today-calm.seed.mjs';
 
@@ -16,6 +16,8 @@ test.use({ serviceWorkers: 'block' });
 
 const PHONE = { width: 360, height: 800, theme: 'dark', path: '/feed' };
 const COMPUTER = { width: 1280, height: 900, theme: 'light', path: '/feed' };
+const NET = ['**/rest/v1/rpc/**', '**/api/pay/**'];
+const drop = (route) => route.abort('internetdisconnected');
 const main = (page) => page.getByRole('main');
 const part = (page, id) => main(page).getByTestId(id);
 const said = (page, words) => page.getByRole('status').filter({ hasText: words });
@@ -147,14 +149,14 @@ test('the owner: the alert opens the page; reports, workouts, remove and put bac
   await expect(part(page, 'feed-removed')).toContainText('Removed by Sunita Verma on 17 Oct');
 
   // Without internet: what is there stays, every button is off, and the page says why.
-  await page.context().setOffline(true);
-  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
-  await see(part(page, 'feed-offline'), { timeout: 30_000 });
+  for (const url of NET) await page.route(url, drop);
+  await wait(page, 16_000); // the panel's own look every 15 seconds finds no internet
+  await see(part(page, 'feed-offline'), { timeout: 15_000 });
   await expect(part(page, 'feed-offline')).toHaveText('You need internet for this.');
   await expect(part(page, 'feed-refresh')).toBeDisabled();
   await expect(part(page, 'feed-posts').getByTestId('post-menu').first()).toBeDisabled();
   await shot(page, 'gym-feed-offline-phone');
-  await page.context().setOffline(false);
+  for (const url of NET) await page.unroute(url, drop);
 
   // The same page in Hinglish.
   await show(page, { ...PHONE, lang: 'hi' });
