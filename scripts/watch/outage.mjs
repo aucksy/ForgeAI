@@ -29,6 +29,8 @@ const WHATSAPP_URL = 'https://app.mettleup.fit/api/whatsapp/status';
 export const NOTICE_LABEL = 'hq-notice';
 const ROOM_URL = 'https://hq.mettleup.fit/room/status';
 
+// A new check here: two made-up internets must answer its address too, or their tests ring this alarm (TF-679):
+// world() in scripts/watch/watch.test.mjs and watchWorld() in deploy/hq/readLogAlert.test.mjs. Run both before a push.
 export const CHECKS = [
   { name: 'Website (mettleup.fit)', url: 'https://mettleup.fit/', ok: (s, t) => s === 200 && /<html/i.test(t) },
   { name: 'Admin app (app.mettleup.fit)', url: 'https://app.mettleup.fit/', ok: (s, t) => s === 200 && t.includes('id="root"') },
