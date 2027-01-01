@@ -241,6 +241,7 @@ appId: com.mettleup.app
       true: ${STEP == 'online'}
     commands:
       # in-view: the join screen takes the offline card's place at its top
+      # removed-check: nothing got looser. This look was optional before too; only the case of the other number moved (TF-683).
       - extendedWaitUntil:
           visible:
             id: "join-quiet"
