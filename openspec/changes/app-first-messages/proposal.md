@@ -11,7 +11,7 @@
 
 **What changes**
 - Members page, lists "Has dues", "Expiring", "Expired" and the birthday list: the big button says "Message all 24". The page then shows three numbers: 18 get it in the app, 2 should get today's automatic reminder, 4 do not get it in the app. Members who paid, renewed, agreed a later day or were told today need no message, and the page says so.
-- The main button is "Send to 18 in the app". The second button is "WhatsApp the other 6, one by one".
+- The main button is "Send to 18 in the app". The second button is "WhatsApp the other 4, one by one". The 2 with today's automatic reminder are not in it, so nobody gets the same message two times.
 - After the send: "Sent to 18 members in the app." Each member has the line "Told in the app" with the message and the time.
 - One member (their page, Today, Your numbers, Stopped coming): the same order. If the app does not reach this member, WhatsApp comes first, with the reason.
 - Messages & offers: the personal messages work in the same way.

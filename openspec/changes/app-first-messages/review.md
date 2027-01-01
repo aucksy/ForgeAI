@@ -102,3 +102,7 @@ No serious fault in what is live today (not every path was read). Of the first 1
 | Words | Ending, ended, fees, away, 1 year in Hindi | Repaired in D6 |
 
 Still not read by a fresh reader: the iPhone code, refunds and discounts at the moment of saving, demoServer.ts, the help articles, the readers of `gym_messages` in HQ, the delete of a member under 18, 0189. The builder reads these first (task 1.0).
+
+## Find of MAIN in the pictures, 2 January 2027
+
+The member with today's automatic reminder was counted in "WhatsApp the other 4", so this member could get the fee message two times on one day. Right: it broke the rule "nobody is told twice". Repair in D5, D6, D7, the proposal and the spec: the button counts only the members who do not get it in the app (in the picture: 3, not 4). The pictures of 2 January still show 4. The hidden Hindi half in the WhatsApp box stays in the plan (D7, `autoGrow`).

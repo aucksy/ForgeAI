@@ -14,7 +14,7 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 
 #### Scenario: twenty-four members with dues
 - **WHEN** the desk opens "Has dues" with 24 members and taps "Message all 24", 18 get messages in the app, 2 should get today's automatic reminder and 4 do not get messages in the app
-- **THEN** the page shows 18, 2 and 4, the main button says "Send to 18 in the app" and the second says "WhatsApp the other 6, one by one"
+- **THEN** the page shows 18, 2 and 4, the main button says "Send to 18 in the app" and the second says "WhatsApp the other 4, one by one"
 
 #### Scenario: see who
 - **WHEN** the desk taps "See who"
@@ -25,12 +25,16 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 - **THEN** the button says "Sending…", then the page says "Sent to 18 members in the app." and WhatsApp for the others is the main button
 
 #### Scenario: WhatsApp starts with the others
-- **WHEN** the desk taps "WhatsApp the other 6, one by one"
-- **THEN** the list starts with the 4 who do not get it in the app, then the 2 with the automatic reminder, and nobody of the 18 is in it
+- **WHEN** the desk taps "WhatsApp the other 4, one by one"
+- **THEN** the list has only the 4 who do not get it in the app; nobody of the 18 and nobody of the 2 with the automatic reminder is in it
+
+#### Scenario: only automatic reminders are left
+- **WHEN** each member of the list should get today's automatic reminder
+- **THEN** the page says "These members should get today’s automatic reminder. You do not need to send anything now.", no main button shows, and "WhatsApp all {n}, one by one" stays as the quiet choice
 
 #### Scenario: WhatsApp to everybody
 - **WHEN** the desk taps "WhatsApp all 24, one by one"
-- **THEN** all 24 with a full mobile number are in the list, those without the app first
+- **THEN** all 24 with a full mobile number are in the list, those without the app first, and the 2 rows with the automatic reminder say "Should get today’s automatic reminder"
 
 #### Scenario: a second desk an hour later
 - **WHEN** Meena sent the fee message to 18 members in the app and another desk opens the same list one hour later

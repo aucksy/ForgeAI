@@ -68,7 +68,7 @@ Base: origin/main 09f034fc5. Version 3, after two critic looks (review.md). Next
 - birthday: the switch is on. ending: 0 days left with `plan_ends_today` on, or the days left are in `plan_ends_soon.days`. fees: today minus the earliest pay-by day of an unpaid plan (30 days back at most, 0127) is in `fee_due.days` (a day before is a minus number). ended: the days since the end are in `plan_ended.days`. away, welcome, anniversary: never.
 - No test of 18 hours: that is the age of the phone's own reading, and the server does not see it. State 'app' (seen in 7 days) is enough.
 - Only for a person with state 'app'. The words say "should get", because the phone may have its reminders off.
-- These people come after the "not in the app" people in the WhatsApp list.
+- These people are never in "WhatsApp the other {n}": they would get the same message two times on one day (MAIN found it in the pictures, 2 January 2027). They stand in their own line with the reminder. Only "WhatsApp all {n}" has them, and there their row says "Should get today’s automatic reminder", so the desk can skip them.
 
 **D6. Words.** All in logic/appNotice.ts (panel) and the server's title list. Final words after the member-words pass stand here; the builder copies them.
 
@@ -108,6 +108,7 @@ Panel words (English; each one also in lang/hinglish.ts):
 - Main: "Send to {n} in the app" ("Send to 1 member in the app"). Sending: "Sending…". Second: "WhatsApp the other {n}, one by one". For 1: "WhatsApp the other member". Quiet: "WhatsApp all {n}, one by one".
 - Under the fee message: "The locked phone shows only “Your gym fee is due”. The amount shows inside the app."
 - After: "Sent to {n} members in the app." plus, when somebody fell out, "{n} did not get it: see who."
+- Only members with today’s automatic reminder are left (nobody for the app, nobody without the app): "These members should get today’s automatic reminder. You do not need to send anything now." No main button; quiet "WhatsApp all {n}, one by one".
 - Nobody in the app: "None of these members gets it in the app. Send it on WhatsApp." and WhatsApp is the main button.
 - Another desk sent it already, and only others are left: "{n} members already got it in the app today. Send it to the others on WhatsApp." (for 1: "1 member already got it…") and the button "WhatsApp the other {n}, one by one". Never "None of these members gets it in the app" in this case.
 - After the send the list "See who" closes; its first group then reads "Sent in the app".
@@ -120,7 +121,7 @@ Panel words (English; each one also in lang/hinglish.ts):
 - Sent list: "{kind} · each member got their own words" and "Sent by {name}".
 
 **D7. Screens.**
-- New `ui/AppNoticeSheet.tsx`, because a list with three numbers has no page today. It uses `Sheet`, `Button`, `LanguagePicker` and the fold row of kit.tsx. Order: numbers, "See who" (closed), the words of the first member, buttons. It opens WhatsAppQueue for the second button with the people in the order not in the app, then automatic. The group "need no message now" is never in "WhatsApp the other {n}", so a second desk one hour later does not tell everybody again. "WhatsApp all {n}" has everybody except paid, later, renewed, gone and not saved yet; people told today come last in it, with their line "Told in the app".
+- New `ui/AppNoticeSheet.tsx`, because a list with three numbers has no page today. It uses `Sheet`, `Button`, `LanguagePicker` and the fold row of kit.tsx. Order: numbers, "See who" (closed), the words of the first member, buttons. It opens WhatsAppQueue for the second button with only the people who do not get it in the app. {n} on that button is always the number in the line "{n} do not get it in the app". With 0 such people the button does not show. The group "need no message now" is never in "WhatsApp the other {n}", so a second desk one hour later does not tell everybody again. "WhatsApp all {n}" has everybody except paid, later, renewed, gone and not saved yet. Order: not in the app, in the app, automatic (with the line "Should get today’s automatic reminder"), told today (with the line "Told in the app").
 - (Found in the pictures of 2 January 2027.) The text box for one member uses `autoGrow`: without it the last line (the UPI ID) is hidden. The text boxes of WhatsAppSheet and WhatsAppQueue get it too: today "Both" hides the Hindi half there. After the send the message chips go away.
 - New `ui/MessageSheet.tsx` for one member: it asks `desk_notice_look`, shows the app view when the state is 'app', and the present WhatsAppSheet when it is not (with the reason line) or when the person taps "Send on WhatsApp instead". The words can be changed for one member (400 letters at most); for a list they can not (the server refuses it, D3). Each opening of a page asks the server again, so two desks see the same.
 - MemberDetail's button "WhatsApp" and the link "WhatsApp" in Your numbers become "Message". Today and Stopped coming say "Message" already.
