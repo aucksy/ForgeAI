@@ -23,7 +23,8 @@
 ## 4. Papers and landing
 - [x] 4.1 `docs/system-map/features.json`: one new row for the page, and hosts.js in F-server-100. `docs/OWNER-INBOX.md` row F689. Proof: `scripts/ci/test_system_map.py`.
   - Done. `scripts/ci/test_system_map.py` ran with no error. Also a row in `docs/legal/data-flows.json` (the plan did not name it; the first run found it).
-- [ ] 4.2 Tell the chats MAIN and Websites that `deploy/panel/hosts.js` and `deploy/panel/worker.js` change. Then push to `land/owner-stats-page`. Proof: the run id of the green GitHub Actions run, written under this task.
+- [x] 4.2 Tell the chats MAIN and Websites that `deploy/panel/hosts.js` and `deploy/panel/worker.js` change. Then push to `land/owner-stats-page`. Proof: the run id of the green GitHub Actions run, written under this task.
+  - Done 1 Jan 2027: run 53123587932 on 065311246, every job green; landed as 374632672. MAIN and Websites have the two files on their board (ANSWERS.md, 15:21).
 - [x] 4.3 A fresh agent runs openspec-verify-change and writes `verify.md`, one row for each scenario.
   - Done 1 Jan 2027: verify.md, 24 PASS, 3 NOT PROVEN with reasons, no serious find.
 
