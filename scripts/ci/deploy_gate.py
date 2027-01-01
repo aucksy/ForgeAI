@@ -4,7 +4,7 @@ check as an app release, for the cards whose code that Worker ships.
 
 Why: the phone release now judges only cards whose commits change what the phone app ships (apps/mobile and the
 workspace packages it depends on; card_check.ship_prefixes). Cards whose code ships only in a Worker (the admin
-panel and website = deploy/panel + apps/dashboard, HQ = deploy/hq + apps/hq, the gate, the mail Worker) must be judged at THAT
+panel and website = deploy/panel + apps/dashboard, HQ = deploy/hq + apps/hq, the gate, the mail Worker, the clips site) must be judged at THAT
 deploy instead, or accuracy drops.
 
 How it runs: each Worker's wrangler.jsonc has "build": {"command": "python ../../scripts/ci/deploy_gate.py <name>"}.
@@ -27,7 +27,7 @@ R-1378 (owner, 28 Dec 2026, question 48): the stamp also lists every built file 
 stops when one file is changed, missing or extra: the files that go up are exactly the files the cloud built.
      (A gate pass means every card up to here was judged, so a deploy that then fails loses nothing.)
 
-Run: python scripts/ci/deploy_gate.py panel|hq|gate|mail      (exit 0 = deploy may go on)
+Run: python scripts/ci/deploy_gate.py panel|hq|gate|mail|clips      (exit 0 = deploy may go on)
 Rehearse: python scripts/ci/deploy_gate.py --rehearse panel [2026-12-30]
      (26 Dec 2026: a night's deploy was stopped by the fix list, because its rehearsal had run only the card check.)
      The same checks as a deploy, all of them even when one fails, judged as of that day (default: now). It writes no
@@ -53,7 +53,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import card_check as cc  # noqa: E402
 
-NAMES = ("panel", "hq", "gate", "mail")
+NAMES = ("panel", "hq", "gate", "mail", "clips")
 
 
 def git(*args: str) -> tuple[int, str]:
