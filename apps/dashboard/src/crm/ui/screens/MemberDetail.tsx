@@ -7,7 +7,7 @@
  */
 
 import { countOf } from '../../logic/plural';
-import { WhatsAppSheet } from '../WhatsAppSheet';
+import { MessageSheet } from '../MessageSheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useCrm } from '../../store';
@@ -597,7 +597,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                 onClick={() => setWhatsApp(true)}
                 style={{ ...linkStyle, background: 'none', border: 'none', padding: 0, cursor: offline ? 'not-allowed' : 'pointer', font: 'inherit', opacity: offline ? 0.45 : 1 }}
               >
-                {offline ? `WhatsApp (${NEEDS_INTERNET_WORDS.toLowerCase()})` : 'WhatsApp'}
+                {offline ? `Message (${NEEDS_INTERNET_WORDS.toLowerCase()})` : 'Message'}
               </button>
             </Row>
           </div>
@@ -964,7 +964,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           }
         />
       )}
-      {whatsApp && view && <WhatsAppSheet view={view} onClose={() => setWhatsApp(false)} />}
+      {whatsApp && view && <MessageSheet view={view} onClose={() => setWhatsApp(false)} />}
       {sentPlan ? (
         <UndoBar
           message={`“${sentPlan.name}” sent to ${member.fullName}.`}

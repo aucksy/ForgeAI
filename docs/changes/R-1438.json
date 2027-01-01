@@ -1,0 +1,38 @@
+{
+  "id": "R-1438",
+  "title": "A ready message to a list of members goes in the MettleUp app first, and on WhatsApp to the others (F687)",
+  "lane": "full",
+  "family": "The gym panel offers WhatsApp for members that the app already reaches",
+  "findings": ["F687", "openspec/changes/app-first-messages"],
+  "approved_by": "NOT APPROVED YET. Allowed so far: the plan, and pictures of the real page on a try/ branch (MAIN, 1 Jan 2027, 22:17 IST). Nothing is built for main before the owner says yes to the look.",
+  "status": "active",
+  "waiting_for": "The owner's yes to the look, after the pictures.",
+  "session_id": "e2744821-a99c-4af6-b39c-9b21261fe330",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/design-pics-tryout.yml",
+    "apps/dashboard/e2e/design-pics.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/appNotice.ts",
+    "apps/dashboard/src/crm/ui/AppNoticeSheet.tsx",
+    "apps/dashboard/src/crm/ui/MessageSheet.tsx",
+    "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "docs/changes/R-1438.json"
+  ],
+  "screens": ["Members", "One member", "Message a list in the app", "WhatsApp one by one"],
+  "neighbour_screens": ["Today", "Messages & offers"],
+  "gates": {
+    "G0_family": {"done": true, "evidence": "proposal.md, mentor view and impact map (version 3, 1 Jan 2027)"},
+    "G1_design": {"done": false, "evidence": ""},
+    "G2_goldfish": {"done": true, "evidence": "review.md: two looks of goldfish-critic on 1 Jan 2027; 14 and 12 finds, each with its answer"},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": "", "feel_findings": []},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "escapes": []
+}

@@ -62,11 +62,14 @@ export function WhatsAppSheet({
   view,
   onClose,
   startWith,
+  note,
 }: {
   view: MemberView;
   onClose: () => void;
   /** R-168: the message to open on, when it fits this member (a list of renewals opens on "Plan ending"). */
   startWith?: MessageKind;
+  /** F687: why it does not go in the app. */
+  note?: string;
 }) {
   const { snapshot, today } = useCrm();
   const { noteOpened } = useMessageMarks();
@@ -92,6 +95,7 @@ export function WhatsAppSheet({
   const phoneOk = validateE164(view.member.phone) !== null;
   return (
     <Sheet title={`WhatsApp ${view.member.fullName}`} onClose={onClose}>
+      {note && <p data-testid="notice-reason" style={{ ...body, color: color.ink, marginBottom: space.md }}>{note}</p>}
       <ChipToggle
         label="Which message"
         value={kind}
