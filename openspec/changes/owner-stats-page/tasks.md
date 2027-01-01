@@ -24,7 +24,8 @@
 - [x] 4.1 `docs/system-map/features.json`: one new row for the page, and hosts.js in F-server-100. `docs/OWNER-INBOX.md` row F689. Proof: `scripts/ci/test_system_map.py`.
   - Done. `scripts/ci/test_system_map.py` ran with no error. Also a row in `docs/legal/data-flows.json` (the plan did not name it; the first run found it).
 - [ ] 4.2 Tell the chats MAIN and Websites that `deploy/panel/hosts.js` and `deploy/panel/worker.js` change. Then push to `land/owner-stats-page`. Proof: the run id of the green GitHub Actions run, written under this task.
-- [ ] 4.3 A fresh agent runs openspec-verify-change and writes `verify.md`, one row for each scenario.
+- [x] 4.3 A fresh agent runs openspec-verify-change and writes `verify.md`, one row for each scenario.
+  - Done 1 Jan 2027: verify.md, 24 PASS, 3 NOT PROVEN with reasons, no serious find.
 
 ## 5. Live, each step only with his yes that names it
 - [x] 5.1 Database: apply `supabase/migrations/0241_public_stats_page.sql` in the Supabase SQL editor, then find the account: the one that is not the first Google sign-in and holds 400 or more of the same workout ids (the query of 1 Jan 2027). It must be exactly one, with 535 or more workouts, and `_public_stats_make` must give 2,691,645 kg or more. Only then add the row. To point the page to another account later: the same steps, with `data` and `made_at` set to null. Proof: dated live read of `public_stats_page()`, as anon through the public address, kilos next to the count from his sets.
@@ -38,3 +39,4 @@
 - Time test of 1.2: a limit of 3 seconds set inside a running test has no effect in PostgreSQL. The test measures the time and fails above 2 seconds. Answer: agreed. 2 seconds measured is stricter than the 3 seconds of the website server.
 - One strange record must not stop the page, so the count also leaves out: a day before 1991, a weight or reps of a million or more, a workout longer than 1,000 hours (its hours only), and for "Best lifts" half reps and 2,000 kg or more (the page refuses them). Answer: agreed. It loses none of his real numbers: the count still gives 535 workouts and 2,691,645 kg, the same as the read before the build.
 - `/@aucksy.json` takes big letters too. HEAD and 405 as in design.md. Answer: agreed. It is the same one address in another spelling; every other name stays "not here".
+- Small find 1 of verify.md: a title or a note that is cut in the middle of an emoji takes one workout out of the count. Answer: (planning chat, 1 Jan 2027) not repaired now. It needs a new live database step with its own yes of the owner. No sign of it today: the count is equal to the portfolio.

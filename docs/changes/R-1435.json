@@ -7,9 +7,9 @@
     "F689",
     "openspec/changes/owner-stats-page"
   ],
-  "approved_by": "Owner, 01 Jan 2027 14:10 IST (chat 860e4894), typed: \"I am happy with the look of my stats page, build it\" = the look and the build. NOT the database step 0241 and NOT the deploy.",
+  "approved_by": "Owner, 01 Jan 2027 14:10 IST (chat 860e4894), typed: \"I am happy with the look of my stats page, build it\" = the look and the build. NOT the database step 0241 and NOT the deploy. Then in the build chat fd15d206, 01 Jan 2027: about 14:55 IST, typed: \"It's fine, just put it live, bro.\" = this page goes live; about 15:03 IST, typed: \"yes\" = database step 0241.",
   "status": "active",
-  "waiting_for": "One yes for the database step 0241 and one for the website deploy.",
+  "waiting_for": "The website deploy, after the live step of the evening of 1 Jan 2027. Database step 0241 is live since 1 Jan 2027, about 15:10 IST.",
   "session_id": "860e4894-ac85-4624-b399-b758ecdd01bb",
   "dark": false,
   "file_boundary": [
