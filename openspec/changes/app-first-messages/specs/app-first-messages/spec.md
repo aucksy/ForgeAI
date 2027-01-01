@@ -1,0 +1,255 @@
+# app-first-messages
+
+## ADDED Requirements
+
+### Requirement: Personal messages of the gym go on WhatsApp (today)
+The panel offers the seven ready personal messages (fees, plan ending, plan ended, birthday, welcome, haven't seen you, years with us) on WhatsApp, one member at a time, for the owner and the front desk.
+
+#### Scenario: the server of before
+- **WHEN** the new panel runs and the new database file is not live
+- **THEN** each page shows the WhatsApp buttons of before and no app button
+
+### Requirement: A list goes to the app first
+On each list of members with a ready message, the panel SHALL offer the app as the main way and WhatsApp as the second way.
+
+#### Scenario: twenty-four members with dues
+- **WHEN** the desk opens "Has dues" with 24 members and taps "Message all 24", 18 get messages in the app, 2 should get today's automatic reminder and 4 do not get messages in the app
+- **THEN** the page shows 18, 2 and 4, the main button says "Send to 18 in the app" and the second says "WhatsApp the other 6, one by one"
+
+#### Scenario: see who
+- **WHEN** the desk taps "See who"
+- **THEN** each name stands under its group, with the reason when the app does not reach them
+
+#### Scenario: after the send
+- **WHEN** the desk taps "Send to 18 in the app"
+- **THEN** the button says "Sending…", then the page says "Sent to 18 members in the app." and WhatsApp for the others is the main button
+
+#### Scenario: WhatsApp starts with the others
+- **WHEN** the desk taps "WhatsApp the other 6, one by one"
+- **THEN** the list starts with the 4 who do not get it in the app, then the 2 with the automatic reminder, and nobody of the 18 is in it
+
+#### Scenario: WhatsApp to everybody
+- **WHEN** the desk taps "WhatsApp all 24, one by one"
+- **THEN** all 24 with a full mobile number are in the list, those without the app first
+
+#### Scenario: nobody has the app
+- **WHEN** the app reaches nobody on the list
+- **THEN** the page says so and WhatsApp is the main button
+
+#### Scenario: birthdays and expired members
+- **WHEN** the desk opens the birthday list or the list "Expired"
+- **THEN** the same page opens with the birthday wish or "Plan ended"
+
+### Requirement: "Gets it in the app" is true
+The server SHALL count a member as reached only when a pop-up can arrive on that member's phone.
+
+#### Scenario: no app, or left the gym in the app
+- **WHEN** a list member has no app entry at this gym, or left the gym in the app
+- **THEN** the page counts them under "do not get it in the app" with "No MettleUp app"
+
+#### Scenario: a number that was not verified
+- **WHEN** an app member typed this member's number but did not verify it
+- **THEN** nothing goes to that app, and the list member counts as "No MettleUp app"
+
+#### Scenario: one number for two people
+- **WHEN** two list members share a number and the app entry is not surely one of them
+- **THEN** neither gets the message in the app
+
+#### Scenario: pop-ups off, or an iPhone
+- **WHEN** the member switched off "Messages from my gym", or uses an iPhone before iPhone pop-ups open
+- **THEN** they count under "do not get it in the app" with "Pop-ups are off, or an iPhone"
+
+#### Scenario: the app was not opened for 7 days
+- **WHEN** the gym's server did not hear from the app for more than 7 days
+- **THEN** they count under "do not get it in the app" with "App not opened for 7 days"
+
+#### Scenario: a second phone
+- **WHEN** the member has two phones in this gym with pop-ups on
+- **THEN** both show the message, and the member counts once
+
+#### Scenario: something changed between the look and the send
+- **WHEN** a member pays, leaves or switches pop-ups off after the page opened and before the tap
+- **THEN** they get nothing, and the result says how many did not get it and who
+
+### Requirement: Nobody is told twice
+One member SHALL get at most one message of a kind on an India day, and no second one beside today's automatic reminder.
+
+#### Scenario: the automatic reminder of this morning
+- **WHEN** a member's plan ends in 3 days, the gym's reminder is set for 3 days, and the app was seen in the past 7 days
+- **THEN** the member is left out of the app send for "Plan ending" and stands under "should get today's automatic reminder"
+
+#### Scenario: an automatic fee reminder
+- **WHEN** the pay-by day was 3 days ago, the gym's fee reminder is set for 3 days after, and the app was seen in the past 18 hours
+- **THEN** the member is left out in the same way
+
+#### Scenario: told an hour ago by somebody else
+- **WHEN** another person at the desk sent the fee message to this member on this day
+- **THEN** the member gets no second one, with the reason "Told in the app today"
+
+#### Scenario: a double tap
+- **WHEN** the desk taps the send button two times
+- **THEN** one message exists
+
+#### Scenario: the answer is lost
+- **WHEN** the internet drops after the tap and the desk taps "Try again"
+- **THEN** the page shows the result of the first send, and nobody gets it twice
+
+#### Scenario: two desks at the same moment
+- **WHEN** two people send the same kind to the same list at the same moment
+- **THEN** each member gets it once, and the second person reads that they were told already
+
+#### Scenario: the page was closed during the send
+- **WHEN** the browser closes before the answer
+- **THEN** after the next opening the members have the line "Told in the app" if the send went out
+
+### Requirement: A fee message keeps the amount off the locked phone
+The pop-up of a fee message SHALL never hold an amount.
+
+#### Scenario: the locked phone
+- **WHEN** a fee message arrives
+- **THEN** the phone shows the gym's name and "Your gym fee is due", also from the phone's own 15-minute look
+
+#### Scenario: inside the app
+- **WHEN** the member taps the pop-up
+- **THEN** the inbox shows the amount, where to pay, and the gym's UPI ID when it has one
+
+#### Scenario: the member paid
+- **WHEN** the member has nothing open any more
+- **THEN** no fee message goes out, with the reason "Paid already"
+
+#### Scenario: a payment waits on this device
+- **WHEN** a payment of the member is not saved yet on this device
+- **THEN** no message about fees or the plan goes out to them, with the reason "Payment not saved yet"
+
+#### Scenario: old words go away
+- **WHEN** 90 days passed since the send, or the owner took it back
+- **THEN** the server keeps no amount and no own words of it
+
+### Requirement: The limits of the gym hold
+A list SHALL use one of the gym's 10 messages of a day, and one member's message a personal place.
+
+#### Scenario: a list of twenty-four
+- **WHEN** the desk sends to 24 members
+- **THEN** it takes one of the 10, and the personal places stay
+
+#### Scenario: the tenth message is used
+- **WHEN** the gym sent 10 messages on this day and the desk opens a list
+- **THEN** the page says so, the app button is off, and WhatsApp is the main button
+
+#### Scenario: the fifth message of the day
+- **WHEN** a fee list is the 5th message of the day
+- **THEN** it still rings
+
+#### Scenario: one member
+- **WHEN** the desk sends to 1 member and a personal place is free
+- **THEN** it takes no place of the 10
+
+### Requirement: One member gets the same order
+On each page with a message button for one member, the panel SHALL open the way that reaches them.
+
+#### Scenario: a member with the app
+- **WHEN** the desk taps "Message" on a member the app reaches
+- **THEN** "Send in the app" is the main button and "Send on WhatsApp instead" the second
+
+#### Scenario: a member without the app
+- **WHEN** the app does not reach them
+- **THEN** the WhatsApp page of before opens, with one line that says why
+
+#### Scenario: a changed text
+- **WHEN** the desk changes the words for one member
+- **THEN** the member reads the changed words in the app, and the title stays the fixed one
+
+#### Scenario: no mobile number
+- **WHEN** the member has no full mobile number and no app
+- **THEN** the page says that the number is not complete and where to repair it, as before
+
+### Requirement: The team sees who was told
+The panel SHALL show on each member, for 3 days, that they were told in the app, with the message, the time and the sender.
+
+#### Scenario: the other person at the desk
+- **WHEN** Meena sent "Fees reminder" in the app and another desk opens the list
+- **THEN** each member has the line "Meena told them in the app: “Fees reminder”" with the time, in 60 seconds at most
+
+#### Scenario: both ways
+- **WHEN** a member was told in the app and later somebody opened WhatsApp for them
+- **THEN** the newer line shows
+
+#### Scenario: the owner's list
+- **WHEN** the owner opens "Sent in the app"
+- **THEN** the send is one line with the kind, the number of members, "Seen by x of y" and who sent it, and it can be taken back
+
+### Requirement: Only the right people send
+Only the owner and the front desk of the gym SHALL send these messages.
+
+#### Scenario: a trainer
+- **WHEN** a trainer's key calls the look or the send
+- **THEN** the server refuses it, and the panel shows no button
+
+#### Scenario: a gym on hold
+- **WHEN** MettleUp put the gym on hold
+- **THEN** the send is refused with the words of other refused saves
+
+#### Scenario: another gym
+- **WHEN** the list holds a person of another gym
+- **THEN** that person is "gone", and nothing goes to them
+
+#### Scenario: no internet
+- **WHEN** the panel is offline
+- **THEN** the button says that it needs the internet, as the WhatsApp list does today
+
+#### Scenario: the look failed
+- **WHEN** the server does not answer the question who has the app
+- **THEN** the page offers "Try again", which asks the server again, and the WhatsApp button
+
+#### Scenario: the demo gym
+- **WHEN** a visitor sends a list in the demo gym
+- **THEN** the same page shows made-up numbers and the same result, and nothing leaves the browser
+
+### Requirement: Nothing else changes
+Other messages, pop-ups and lists SHALL stay as they were.
+
+#### Scenario: still works: the calm rule of other messages
+- **WHEN** a gym sent one fee list and two messages to everyone
+- **THEN** the next message to everyone is quiet, and with one message to everyone it still rings
+
+#### Scenario: still works: messages to everyone
+- **WHEN** the owner sends "Gym closed"
+- **THEN** the words, the count and the pop-up are as before
+
+#### Scenario: still works: the member's inbox
+- **WHEN** a member with any app version opens the inbox
+- **THEN** old messages are as before, and the new ones show with the same shape
+
+#### Scenario: still works: pop-ups
+- **WHEN** an offer, a trainer's reply or a prize goes out
+- **THEN** it arrives as before
+
+#### Scenario: still works: WhatsApp one by one
+- **WHEN** the desk works through a WhatsApp list
+- **THEN** the order of the buttons, the words and "opened WhatsApp" are as before
+
+#### Scenario: still works: group messages on WhatsApp
+- **WHEN** the owner sends a group message from Messages & offers or the AI Assistant
+- **THEN** the steps and counts are as before
+
+#### Scenario: still works: who opened WhatsApp
+- **WHEN** somebody opened WhatsApp for a member
+- **THEN** the line shows for 3 days as before
+
+#### Scenario: still works: the app sends this too
+- **WHEN** the desk opens WhatsApp for a member with a coming automatic reminder
+- **THEN** the line about the app's own reminder shows as before
+
+#### Scenario: still works: no fee message while a payment waits
+- **WHEN** a payment waits on this device
+- **THEN** the WhatsApp list shows "Open their page" as before
+
+#### Scenario: still works: the nightly clean-up
+- **WHEN** the nightly job runs
+- **THEN** each table has a rule and the other tables are cleaned as before
+
+#### Scenario: still works: help names the real buttons
+- **WHEN** an owner opens a help article about messages
+- **THEN** each button it names stands on the page
+
+States that do not apply: signed out (the panel needs a sign-in); request pending and paused plan (the lists decide who is in them, as today); app killed mid-step on the member's phone (the pop-up comes from Google, the inbox from the server).
