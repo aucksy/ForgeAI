@@ -246,8 +246,8 @@ test('switched off: "not here" for 1 minute, the spare goes, and a silent databa
 test('a database that needs more than 3 seconds is left; the next visitor in the same minute does not wait', async () => {
   let keep;
   reply = (init) => new Promise((_, no) => {
-    keep = setTimeout(() => no(new Error('the page waited too long')), 8000);
-    init.signal.addEventListener('abort', () => { clearTimeout(keep); no(init.signal.reason); });
+    keep = setInterval(() => no(new Error('the page waited too long')), 8000);
+    init.signal.addEventListener('abort', () => { clearInterval(keep); no(init.signal.reason); });
   });
   const start = performance.now();
   assert.equal((await open('/@aucksy')).status, 503);

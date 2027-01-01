@@ -1,6 +1,6 @@
 {
   "_about": "R-631 slice A: the one list of where personal data really goes and is kept. One row per flow; the columns are design note R-631 section 7. The test apps/dashboard/test/legal/dataFlows.test.ts reads the code and fails when an outside address, library, table, storage binding or Android backup rule is not on this list (or on data-flows-allow.json), and when a row points at code that is gone. 'code' says where each row is in the code; it is for the test, not for the notice. 'unknown: ...' means the fact could not be read from the code. This repo is public: no real names, numbers or e-mails here.",
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "columns": ["what", "from", "to", "platform", "who_sees", "why", "keep_for", "how_deleted", "switch", "live_or_test", "under18", "notice_section_en", "notice_section_hi", "source_link"],
   "own_hosts": [
     { "host": "mettleup.fit", "why": "MettleUp's own websites and Workers (app., gyms., hq., join.); they run on Cloudflare: see rows cloudflare-workers and cloudflare-d1." },
@@ -2048,6 +2048,24 @@
       "notice_section_hi": "hi-collect/A, hi-keep",
       "source_link": "supabase/migrations/0231_plus_gift_two_pools.sql",
       "code": { "tables": ["supabase:public.member_plus_life"] }
+    },
+    {
+      "id": "public-stats-page",
+      "what": "The public workout page of one person, the owner of MettleUp, who asked for it: workouts, kilos, hours, weeks in a row, best lifts, and the days and kinds of the 5 newest workouts, counted from his own account copy. No e-mail, phone number, gym, body weight, photo or note. No other account has a page, and nobody can turn one on in the app",
+      "from": "MettleUp server (the owner's own account copy, member_items)",
+      "to": "MettleUp server (Supabase: public_stats_pages, at most one row), then anyone who opens mettleup.fit/@aucksy",
+      "platform": "server, web",
+      "who_sees": "everyone who opens the page",
+      "why": "the owner shows his own training in public",
+      "keep_for": "the finished numbers are made again after 6 hours; the row stays until it is taken out or the account is deleted",
+      "how_deleted": "deleting the account removes the row (on delete cascade); taking the row out turns the page off",
+      "switch": "the one row in public_stats_pages, added by hand on the owner's yes; no row, no page",
+      "live_or_test": "live",
+      "under18": "keep",
+      "notice_section_en": "none",
+      "notice_section_hi": "none",
+      "source_link": "supabase/migrations/0241_public_stats_page.sql",
+      "code": { "tables": ["supabase:public.public_stats_pages"] }
     }
   ]
 }

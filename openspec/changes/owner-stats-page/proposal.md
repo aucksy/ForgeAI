@@ -65,6 +65,7 @@ Chat: 860e4894-ac85-4624-b399-b758ecdd01bb, fd15d206-686a-4741-a9ed-0412c3ef3bac
 Source: new work
 Critic review: review.md, 1 Jan 2027 (goldfish-critic: 1 blocker, 9 major, 5 minor; all repaired in the plan)
 Owner yes: "I am happy with the look of my stats page, build it" (01 Jan 2027 14:10 IST, chat 860e4894-ac85-4624-b399-b758ecdd01bb, typed; before it his tap "Yes, the look is good, build it", after 3 real pictures). It covers the look and the build. NOT the database step 0241 and NOT the website deploy: each needs its own yes.
+Live words: "It's fine, just put it live, bro." (1 Jan 2027, about 14:55 IST, chat fd15d206, typed) = this page goes live. To the question "Do you say yes to database step 0241 on the live MettleUp database, for your stats page only?": "yes" (1 Jan 2027, about 15:03 IST, chat fd15d206, typed).
 Design board: https://claude.ai/artifact/UkgjUiizNCRc8VfCUoRc2G (slug e0c0363d-9c5d-43c1-bae2-284d8f7da275; 7 real pictures, run 53113778208)
 Pictures only: "Yes, make it and show me" (1 Jan 2027, chat 860e4894-ac85-4624-b399-b758ecdd01bb)
 Preview: no: no change in the Android or iPhone app

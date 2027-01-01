@@ -1,4 +1,4 @@
--- NOT APPLIED. Needs the owner's yes.
+-- APPLIED LIVE 1 Jan 2027, about 15:10 IST, on the owner's yes.
 --
 -- 0241 R-1435 (F689): the numbers of ONE public stats page, mettleup.fit/@aucksy. Plan: openspec/changes/owner-stats-page.
 -- WHAT:
