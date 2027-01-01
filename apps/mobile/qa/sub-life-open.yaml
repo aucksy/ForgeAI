@@ -1,0 +1,22 @@
+# Sub-flow (called with runFlow; not a part of its own): the page with the closed gift ("You have a gift", R-1425) is on the screen;
+# this opens it. "Done" and "See 2 more" are in the tree at once, but the app takes no tap on them for the first 1.9 seconds, until
+# the member can read them. It ends with the end picture of the page: "MettleUp Plus is yours.", the card and "Done".
+appId: com.mettleup.app
+---
+# in-view: a page that fits the screen; the button is fixed at its bottom
+- extendedWaitUntil:
+    visible:
+      id: "life-open"
+    timeout: 20000
+# in-view: the same button
+- tapOn:
+    id: "life-open"
+# in-view: fixed at the bottom of the same page
+- extendedWaitUntil:
+    visible:
+      id: "life-done"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 3500
+    optional: true

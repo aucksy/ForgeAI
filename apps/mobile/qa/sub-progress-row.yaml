@@ -7,9 +7,9 @@
 #         ROW: "Charts"
 # ROW is the row's title: "Charts", "Exercises", "Records" or "Body". The row is found by its test id
 # (progress-row-<ROW>): the Profile header's "Records" number has the same word. Call it with the tab bar
-# on screen. The tab is tapped with index 0: the top-most match (trap 18). The tab keeps its scroll
-# position (at 200 % text a row can sit above or below the screen's edge): look UP first, then down,
-# and centre the row so it is clear of the "Demo data · Remove" bar. No `env:` default (trap 22).
+# on screen. The tab is tapped with index 0: the top-most match (trap 18). Since F679 the rows stand in the bar
+# "Your progress": sub-progress-open.yaml finds and opens it, then the row is centred, so it is clear of the
+# "Demo data · Remove" bar. No `env:` default (trap 22).
 appId: com.mettleup.app
 ---
 - extendedWaitUntil:
@@ -18,22 +18,12 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Profile$"
     index: 0
+- runFlow: sub-progress-open.yaml
+# below: the row stands under the bar, which the step above brought to the middle
 - scrollUntilVisible:
     element:
       id: "progress-row-${ROW}"
-    direction: UP
     centerElement: true
-    timeout: 8000
-    optional: true
-- runFlow:
-    when:
-      notVisible:
-        id: "progress-row-${ROW}"
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: "progress-row-${ROW}"
-          centerElement: true
-          timeout: 40000
+    timeout: 40000
 - tapOn:
     id: "progress-row-${ROW}"

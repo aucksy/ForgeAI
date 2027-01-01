@@ -222,7 +222,7 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     const door = s.slice(s.indexOf('function JoinGymDoor'), s.indexOf('function PendingGymCard'));
     expect(door).toMatch(/useFocusEffect\(\s*useCallback\(\(\) => \{\s*if \(peekCodeBoxAsk\(\)\) openOther\(\);\s*\}, \[openOther\]\),\s*\);/);
     // The remembered gym is read a moment later, so the join card can be on screen first and take the ask: it tells the door.
-    expect(door).toContain('{parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} /> : null}');
+    expect(door).toContain('{parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} help={!parts.pending} /> : null}');
     const card = src('components/settings/JoinGymCard.tsx');
     expect(card).toMatch(/if \(!takeCodeBoxAsk\(\)\) return;\s*setTyping\(true\);\s*onCodeBox\?\.\(\);\s*\}, \[onCodeBox\]\)/);
   });

@@ -3,7 +3,8 @@
  * (test/helpers/draw.ts) with a pretend clock. The page, its host and the other pop-ups are the app's own: the update, the
  * watch update, the gym logo offer, the verify ask, the restore choice, the confirm box and the terms check. The phone, the
  * database and the way between pages are made up. Scenarios of openspec/changes/plus-for-life: a late answer meets another
- * pop-up; still works: the other pop-ups; still works: the gym logo offer; less motion.
+ * pop-up; still works: the other pop-ups; still works: the gym logo offer; less motion. Since R-1425 the page starts with a
+ * closed gift: "Open your gift" comes before "Done".
  */
 import { createElement, Fragment, useEffect, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,6 +19,8 @@ const h = vi.hoisted(() => ({
   lessMotion: false,
   /** Every movement that was started. */
   moves: 0,
+  /** The strong vibration when the gift lands. */
+  knocks: 0,
 }));
 
 vi.mock('react-native', async () => {
@@ -27,7 +30,7 @@ vi.mock('react-native', async () => {
   return (await import('../helpers/draw')).nativePart({ Modal });
 });
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: 'View', useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-vi.mock('react-native-svg', () => ({ default: 'View', Circle: 'View', Defs: 'View', LinearGradient: 'View', Path: 'View', Rect: 'View', Stop: 'View' }));
+vi.mock('react-native-svg', () => ({ default: 'View', Circle: 'View', ClipPath: 'View', Defs: 'View', G: 'View', LinearGradient: 'View', Path: 'View', RadialGradient: 'View', Rect: 'View', Stop: 'View' }));
 vi.mock('react-native-reanimated', () => {
   const move = (to: unknown): unknown => {
     h.moves += 1;
@@ -35,13 +38,15 @@ vi.mock('react-native-reanimated', () => {
   };
   return {
     default: { View: 'View' },
-    Easing: { out: () => null, cubic: null, quad: null },
+    Easing: { out: () => null, inOut: () => null, back: () => null, cubic: null, quad: null, linear: null },
     useAnimatedStyle: (f: () => unknown) => f(),
     useSharedValue: (value: unknown) => ({ value }),
     withDelay: (_ms: number, to: unknown) => to,
+    withSequence: (_mode: unknown, ...to: unknown[]) => to[to.length - 1],
     withTiming: move,
   };
 });
+vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 vi.mock('expo-linear-gradient', () => ({ LinearGradient: 'View' }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '0.89.0', extra: {} } } }));
 vi.mock('expo-router', async () => {
@@ -69,7 +74,7 @@ vi.mock('expo-router', async () => {
 });
 vi.mock('@/components/KeyboardRoom', () => ({ useKeyboardFrame: () => null }));
 vi.mock('@/lib/keyboardRoom', () => ({ keyboardRoom: () => 0 }));
-vi.mock('@/components/ui/useReduceMotion', () => ({ useReduceMotion: () => h.lessMotion }));
+vi.mock('@/components/ui/useReduceMotion', () => ({ useReduceMotion: () => h.lessMotion, motionMode: () => undefined }));
 vi.mock('@/components/ui/Icon', () => ({ Icon: () => null }));
 vi.mock('@/components/ui/Screen', () => ({ usePinnedBarEnd: () => 0 }));
 vi.mock('@/components/ui/GhostButton', async () => (await import('../helpers/draw')).kitPart());
@@ -117,6 +122,8 @@ vi.mock('@/db', () => {
   const db = { getFirstAsync: async () => ({ t: h.lastFinished }), getAllAsync: async () => [], runAsync: async () => undefined };
   return { getMeta: async (k: string) => h.meta.get(k) ?? null, setMeta: async (k: string, v: string) => void h.meta.set(k, v), initDb: async () => db, getDb: () => db };
 });
+vi.mock('@/db/repos/userRepo', () => ({ getProfile: async () => ({ name: 'Asha Rao' }) }));
+vi.mock('@/lib/haptics', () => ({ strong: () => void (h.knocks += 1), tap: () => undefined, success: () => undefined, warn: () => undefined }));
 vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false }));
 vi.mock('@/shop/gymMessagesAsk', () => ({ askGymMessages: async () => false }));
 vi.mock('@/shop/findGymApi', () => ({ proofWaiting: () => false }));
@@ -131,7 +138,8 @@ import { WatchUpdatePrompt } from '@/components/WatchUpdatePrompt';
 import { useOpenPopUps } from '@/lib/openPopUps';
 import { useAppUpdate } from '@/lib/updateStore';
 import { noteLifeAnswer, useMemberPlan } from '@/plan/memberPlanStore';
-import { LIFE } from '@/plan/planWords';
+import { LIFE, LIFE_CARD, lifeBest } from '@/plan/planWords';
+import { SHOW } from '@/plan/life/lifeLook';
 import { PlusLifeHost } from '@/plan/PlusLifeHost';
 import { GYM_ICON_WORDS } from '@/shop/gymIconWords';
 import { GymIconOfferHost } from '@/shop/GymIconOffer';
@@ -193,6 +201,24 @@ const giftComes = async (): Promise<void> => {
 };
 const opened = (): number => h.went.filter((w) => w === 'push /plus-for-life').length;
 const up = (): boolean => p.has('life-page');
+/** The closed gift stands on the page, and nothing of what is in it. */
+const closed = (): boolean => p.has('life-open') && !p.has('life-done') && !p.has('life-card') && !p.words().includes(LIFE.title1);
+const openGift = async (): Promise<void> => {
+  expect(closed()).toBe(true);
+  await p.tap('life-open');
+  expect(p.has('life-open')).toBe(false);
+};
+/** From "Open your gift" until "Done" can be read. */
+const READY = SHOW.boxMs + SHOW.wordsAt + SHOW.wordsStep * 4 + SHOW.wordsMs / 2;
+/** Nothing comes over the page: 10 seconds with the gift closed, 10 seconds with it open. Then "Done". */
+const staysAlone = async (other: string | null): Promise<void> => {
+  await later(10_000);
+  if (other) expect(p.text()).not.toContain(other);
+  await openGift();
+  await later(10_000);
+  if (other) expect(p.text()).not.toContain(other);
+  await p.tap('life-done');
+};
 /** A gym member whose workout ended after this phone first saw the gym: the logo offer is due. */
 const logoOfferDue = (): void => {
   h.meta.set('gym_icon_link_seen:AB23CD', String(NOW - 60_000));
@@ -205,7 +231,7 @@ beforeEach(async () => {
   vi.setSystemTime(NOW);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   phone.reset();
-  Object.assign(h, { went: [], lastFinished: null, watchOld: false, lessMotion: false, moves: 0 });
+  Object.assign(h, { went: [], lastFinished: null, watchOld: false, lessMotion: false, moves: 0, knocks: 0 });
   h.meta.clear();
   h.goTo(['(tabs)', 'workout']);
   workout.setState({ active: null, hydrated: true });
@@ -215,7 +241,7 @@ beforeEach(async () => {
   useVerifyPrompt.setState({ gymName: null, held: false });
   useRestoreAsk.setState({ open: false, step: 'ask' });
   useGymShop.setState({ link: null });
-  useMemberPlan.setState({ gift: null, giftAsk: null, giftShow: false, giftTold: false });
+  useMemberPlan.setState({ gift: null, giftAsk: null, giftShow: false, giftTold: false, lifeLater: false, gym: null });
   resetTermsCheckForTests();
   resetTermsFirst();
   p = draw(createElement(App));
@@ -228,17 +254,97 @@ afterEach(() => {
 });
 
 describe('nothing else is open', () => {
-  it('the page opens once over the tab, a moment after the gift; "Done" goes back and it never comes again', async () => {
+  it('the page opens once over the tab, a moment after the gift, with the gift closed; "Open your gift", then "Done" goes back and it never comes again', async () => {
     await giftComes();
     await later(399);
     expect(h.went).toEqual([]);
     await later(1);
     expect(h.went).toEqual(['push /plus-for-life']);
+    expect(p.text()).toContain(LIFE.boxTitle);
+    await openGift();
     expect(p.text()).toContain(LIFE.title1);
+    // Plus for life is not on sale on this phone: no price.
+    expect(p.has('life-worth')).toBe(false);
+    await later(READY);
     await p.tap('life-done');
     await later(10_000);
     expect(h.went).toEqual(['push /plus-for-life', 'back to /workout']);
     expect(up()).toBe(false);
+    // Also not at the next start of the app.
+    useMemberPlan.setState({ lifeLater: false });
+    await later(10_000);
+    expect(opened()).toBe(1);
+  });
+  it('a second quick tap on "Open your gift" falls on "Done" or "See 2 more", which cannot be seen yet: nothing happens', async () => {
+    await giftComes();
+    await later(400);
+    await openGift();
+    await p.tap('life-done');
+    await p.tap('life-more');
+    await later(READY - 1);
+    await p.tap('life-done');
+    await p.tap('life-more');
+    expect(up()).toBe(true);
+    expect(p.words()).toContain(LIFE.more(2));
+    await later(1);
+    await p.tap('life-more');
+    expect(p.words()).toContain(LIFE.less);
+    await p.tap('life-done');
+    expect(up()).toBe(false);
+  });
+  it.each([
+    ['a gym gives Plus too', true],
+    ['no gym', false],
+  ])('%s: the line about the gym plan', async (_name, gym) => {
+    if (gym) useMemberPlan.setState({ gym: { memberId: 'm1', gymName: GYM, endsOn: null, lockAfterEnd: false } as never });
+    await giftComes();
+    await later(400);
+    expect(p.words()).not.toContain(LIFE.gym);
+    await openGift();
+    expect(p.words().includes(LIFE.gym)).toBe(gym);
+  });
+  it('a tap on the box opens it too; it waits closed as long as the member wants; one strong vibration when the card lands', async () => {
+    await giftComes();
+    await later(60_000);
+    expect(closed()).toBe(true);
+    expect(h.knocks).toBe(0);
+    await p.tap('life-box-tap');
+    expect(p.has('life-card')).toBe(true);
+    await later(SHOW.boxMs + SHOW.landAt - 1);
+    expect(h.knocks).toBe(0);
+    await later(10_000);
+    expect(h.knocks).toBe(1);
+  });
+  it.each([
+    ['closed', false, 2],
+    ['open', true, 1],
+  ])('the back key of the phone, with the gift %s: back to the tab, not again while the app runs; a closed gift comes again at the next start', async (_name, open, times) => {
+    await giftComes();
+    await later(400);
+    if (open) await openGift();
+    expect(phone.back()).toBe(true);
+    await p.settle();
+    await later(10_000);
+    expect(h.went).toEqual(['push /plus-for-life', 'back to /workout']);
+    expect(up()).toBe(false);
+    // The server hears "shown" only for a gift that was opened (planSync looks at this mark).
+    expect(useMemberPlan.getState().giftShow).toBe(!open);
+    p.unmount();
+    useMemberPlan.setState({ lifeLater: false }); // Not saved: a new start of the app begins without it.
+    p = draw(createElement(App));
+    await p.settle();
+    await later(10_000);
+    expect(opened()).toBe(times);
+  });
+  it('a gift for another account comes at once, also after a closed gift was left', async () => {
+    await giftComes();
+    await later(400);
+    phone.back();
+    await p.settle();
+    noteLifeAnswer({ state: 'given', givenOn: '2026-12-31', show: true }, 'somebody else');
+    await p.settle();
+    await later(10_000);
+    expect(opened()).toBe(2);
   });
   it.each([
     ['the welcome or the error screen', { setUp: false }],
@@ -316,6 +422,8 @@ describe('a late answer meets another pop-up', () => {
     await later(2_000);
     expect(opened()).toBe(1);
     expect(up()).toBe(true);
+    await openGift();
+    await later(READY);
     await p.tap('life-done');
     await later(10_000);
     expect(opened()).toBe(1);
@@ -342,26 +450,20 @@ describe('while the page is open nothing comes over it, and what was due comes a
   it('an app update', async () => {
     await pageUp();
     update.setState({ kind: 'github', popup: true });
-    await later(10_000);
-    expect(p.text()).not.toContain(UPDATE_WORDS.title);
-    await p.tap('life-done');
+    await staysAlone(UPDATE_WORDS.title);
     expect(p.text()).toContain(UPDATE_WORDS.title);
   });
   it('a watch update', async () => {
     h.watchOld = true;
     await pageUp();
-    await later(10_000);
-    expect(p.text()).not.toContain(WATCH_UPDATE_WORDS.title);
-    await p.tap('life-done');
+    await staysAlone(WATCH_UPDATE_WORDS.title);
     expect(p.text()).toContain(WATCH_UPDATE_WORDS.title);
   });
   it('still works: the gym logo offer comes after the page is closed', async () => {
     await pageUp();
     logoOfferDue();
     useWorkoutDone.getState().bump();
-    await later(10_000);
-    expect(p.text()).not.toContain(GYM_ICON_WORDS.addTitle(GYM));
-    await p.tap('life-done');
+    await staysAlone(GYM_ICON_WORDS.addTitle(GYM));
     await later(1_000);
     expect(p.text()).toContain(GYM_ICON_WORDS.addTitle(GYM));
   });
@@ -379,7 +481,7 @@ describe('while the page is open nothing comes over it, and what was due comes a
     const check = when === 'at the start' ? startTermsCheck() : recheckTermsOnReturn();
     for (let i = 0; i < 20; i += 1) await later(500);
     expect(h.went).toEqual(['push /plus-for-life']);
-    await p.tap('life-done');
+    await staysAlone(null);
     await later(300);
     await check;
     await p.settle();
@@ -389,18 +491,27 @@ describe('while the page is open nothing comes over it, and what was due comes a
 });
 
 describe('less motion', () => {
-  it('the page is its end picture: nothing moves; without it the logo, the pill and the confetti move', async () => {
+  it('the closed gift and then the end picture: nothing moves; without it the box, the card and the confetti move', async () => {
     h.lessMotion = true;
     await giftComes();
     await later(400);
     expect(up()).toBe(true);
-    expect(p.words()).toEqual([LIFE.title1, LIFE.title2, LIFE.body, LIFE.more, LIFE.done]);
+    expect(p.words()).toEqual([LIFE.boxTitle, LIFE.body, LIFE.open]);
+    await openGift();
+    await later(10_000);
+    // The words of the closed gift stay in the tree, at opacity 0.
+    expect(p.words()).toEqual(['Asha Rao', LIFE_CARD.line, 'Since 30 Dec 2026', LIFE.title1, LIFE.title2, LIFE.body, ...lifeBest(false).map((b) => b.text), LIFE.more(2), LIFE.done, LIFE.boxTitle, LIFE.body]);
     expect(h.moves).toBe(0);
+    expect(h.knocks).toBe(1);
     p.unmount();
     h.lessMotion = false;
     h.goTo(['plus-for-life']);
     p = draw(createElement(App));
     await p.settle();
-    expect(h.moves).toBeGreaterThan(2);
+    const box = h.moves;
+    expect(box).toBeGreaterThan(0);
+    await openGift();
+    await later(10_000);
+    expect(h.moves).toBeGreaterThan(box + 3);
   });
 });

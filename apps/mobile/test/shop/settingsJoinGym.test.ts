@@ -37,7 +37,7 @@ describe('Settings → Your gym: join with a code', () => {
     // onboarding-signup-fixes D10 (F437): the remembered gym's card and "Join a different gym" sit between "Gym added
     // you" and the join card (doorParts decides which show); nothing else does.
     expect(shop).toMatch(
-      /\{parts\.notice && notice \? <DemoNote text=\{notice\} \/> : null\}\s*(\{\/\*[^]*?\*\/\}\s*)?\{parts\.addedYou \? <GymAddedYouCard \/> : null\}[^]*?\{parts\.joinCard \? <JoinGymCard scan onCodeBox=\{openOther\} \/> : null\}/,
+      /\{parts\.notice && notice \? <DemoNote text=\{notice\} \/> : null\}\s*(\{\/\*[^]*?\*\/\}\s*)?\{parts\.addedYou \? <GymAddedYouCard \/> : null\}[^]*?\{parts\.joinCard \? <JoinGymCard scan onCodeBox=\{openOther\} help=\{!parts\.pending\} \/> : null\}/,
     );
     const between = shop.slice(shop.indexOf('<GymAddedYouCard />'), shop.indexOf('<JoinGymCard scan '));
     expect((between.match(/<[A-Z]\w*/g) ?? []).sort()).toEqual(['<GymAddedYouCard', '<PendingGymCard', '<TextLink']);

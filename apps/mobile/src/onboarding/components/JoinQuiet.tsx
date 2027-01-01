@@ -17,7 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { ActivityIndicator, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { Card, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -94,6 +94,8 @@ export interface JoinQuietProps {
   onGymName?: (gymName: string) => void;
   /** onboarding-signup-fixes D10: the name boxes as typed, so the host's Back can remember them with the gym. */
   onNames?: (names: { first: string; last: string }) => void;
+  /** R-1428: the app's own join draws the video button beside its back arrow; it rests while this page is at work. */
+  onWait?: (waits: boolean) => void;
 }
 
 /** Centred gym logo (64, rounded, the gym's own tone; first letter when no logo), as the prototype's qhead. */
@@ -145,7 +147,7 @@ function BackPhoto({ uri, fallback }: { uri: string; fallback: ReactNode }) {
   );
 }
 
-export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified = null, host = 'welcome', route, beforeJoin, onLater, back = null, restored = true, onGymName, onNames }: JoinQuietProps) {
+export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified = null, host = 'welcome', route, beforeJoin, onLater, back = null, restored = true, onGymName, onNames, onWait }: JoinQuietProps) {
   const plus = plusWords(Platform.OS === 'ios', undefined, memberAccessNow().why === 'gift');
   const head = back ? backWords(back, restored) : null;
   const held = useGymFirst((s) => s.held);
@@ -214,6 +216,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
   const [opens, setOpens] = useState(false);
   /** The page waits: nothing starts a second time, and the number stays the one that she verifies. */
   const wait = busy || here;
+  useEffect(() => onWait?.(wait), [wait, onWait]);
   const [error, setError] = useState<string | null>(null);
   /** D4: words that were there when the page opened stand at the number box; after a tap they stand at the button. */
   const [tapped, setTapped] = useState(false);
@@ -437,6 +440,12 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
   return (
     <View style={{ flexGrow: 1, gap: space.lg }} testID={verified ? 'join-quiet-verified' : 'join-quiet'}>
       <View style={{ alignItems: 'center', gap: space.sm, paddingTop: space.sm }}>
+        {/* R-1428: the app's own join has it on the row of the back arrow; the welcome has no such row. */}
+        {verified || host === 'app' ? null : (
+          <View style={{ position: 'absolute', top: space.sm, right: 0, zIndex: 1 }}>
+            <HelpVideoButton kind="join" spot="quiet" busy={wait} />
+          </View>
+        )}
         {back?.photoUrl ? (
           <BackPhoto uri={back.photoUrl} fallback={code ? <QuietLogo gym={gym} /> : <BackInitial name={back.firstName} />} />
         ) : code ? (
@@ -680,8 +689,6 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
           </View>
         ) : null}
       </View>
-      {/* R-1334: how to join, in Hindi: the last thing on the page, while she still has to join. */}
-      {verified ? null : <HelpVideoRow kind="join" spot="quiet" busy={wait} />}
     </View>
   );
 }

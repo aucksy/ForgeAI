@@ -213,10 +213,10 @@ describe('a saved workout’s page', () => {
       ...over,
     }) as unknown as SessionSummaryData;
 
-  it('Time · Kg lifted · Sets · Records, as the Profile feed counts them', () => {
+  it('Time · Total kg lifted · Sets · Records, as the Profile feed counts them', () => {
     expect(detailStats(data(), 'metric')).toEqual([
       { label: 'Time', value: '53 min' },
-      { label: 'Kg lifted', value: '3,611' },
+      { label: 'Total kg lifted', value: '3,611' },
       { label: 'Sets', value: '3' },
       { label: 'Records', value: '2' },
     ]);

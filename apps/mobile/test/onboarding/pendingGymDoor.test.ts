@@ -79,7 +79,7 @@ describe('1.8 the Gym tab door with a remembered gym (doorParts, per user state)
     expect(door).toContain('{parts.pending && remembered ? <PendingGymCard gym={remembered} /> : null}');
     expect(door).toMatch(/\{parts\.otherLink && remembered \? \(\s*<TextLink label=\{pendingGymWords\(remembered\.gymName\)\.otherGym\} onPress=\{openOther\} testID="gym-door-other-gym" \/>/);
     expect(door).toContain('const openOther = useCallback(() => setOtherOpen(true), []);');
-    expect(door).toContain('{parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} /> : null}');
+    expect(door).toContain('{parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} help={!parts.pending} /> : null}');
     expect(door).toContain('{parts.perks ? (');
     expect(door).toContain('{parts.recommend ? (');
     expect(door).toContain('{parts.notice && notice ? <DemoNote text={notice} /> : null}');

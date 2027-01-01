@@ -1,13 +1,13 @@
 /**
  * R-1334 (design D4): the Hindi video "how to start a workout" on the Workout tab, until the first finished workout.
- * The count starts as unknown and unknown draws nothing, so the row never flashes: not after the first Finish, and not
+ * The count starts as unknown and unknown draws nothing, so the button never flashes: not after the first Finish, and not
  * on a new phone while the account's old workouts still come.
  */
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { MERGE_PENDING_KEY } from '@/cloud/accountMeta';
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { getMeta } from '@/db';
 import { todayISO } from '@/lib/date';
 import { firstWorkoutStep } from '@/lib/helpVideos';
@@ -56,5 +56,5 @@ export function FirstWorkoutVideo({ active, refreshKey }: { active: boolean; ref
     }, [refreshKey, active]),
   );
   if (isNew !== true || active) return null;
-  return <HelpVideoRow kind="workout" spot="tab" />;
+  return <HelpVideoButton kind="workout" spot="tab" />;
 }

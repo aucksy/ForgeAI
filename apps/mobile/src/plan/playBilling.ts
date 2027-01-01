@@ -66,7 +66,7 @@ export type OwnedCheck = 'owned' | 'pending' | 'other' | 'none' | 'unknown';
  *    restore() = AppStore.sync().
  */
 interface NativeBilling {
-  /** JSON {monthly?: "₹149.00", yearly?: ..., lifetime?: ...} or "" when Google Play is not reachable. */
+  /** JSON {monthly?: "₹99.00", yearly?: ..., lifetime?: ...} or "" when Google Play is not reachable. */
   prices(sub: string, monthlyPlan: string, yearlyPlan: string, lifetime: string): Promise<string>;
   /**
    * 'bought' | 'owned' | 'unclear' | 'cancelled' | 'pending' | 'failed' | 'unavailable'. R-870 `account`: the random code

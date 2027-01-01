@@ -986,13 +986,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'See your progress, records and reports',
     text:
-      'Open the Profile tab. On its chart, tap a point, then its date, to see the workouts of that week or month. ' +
-      'Below the chart, "Your progress" has Charts, Exercises, Records, Body and Reports. ' +
-      '"Charts" shows your last 7 days, sets for each muscle group, and your main exercises. ' +
-      '"Records" lists your best weights and reps, newest first. ' +
-      '"Body" holds body weight, measurements and progress photos. ' +
-      'Under "Reports", open your monthly report or year in review. The arrows change the month, and the share button makes a picture. ' +
-      'On the Profile tab, "Badges" shows the ones you earned and how to earn the rest.',
+      'On the Profile tab, tap a point on the chart, then its date, to see the workouts of that week or month. ' +
+      'Below the chart, "Your progress" has Charts, Exercises, Records, Body and Reports. If they do not show, tap it. ' +
+      '"Charts" shows your last 7 days, sets per muscle and your main exercises. ' +
+      '"Records" has your best weights and reps, newest first. ' +
+      '"Body" has body weight, measurements and progress photos. ' +
+      '"Reports" has your monthly report and year in review. Its arrows change the month, and you can share it as a picture. ' +
+      '"Badges" shows yours and how to earn the rest. Total kg lifted is weight × reps of all sets.',
     screens: [
       'apps/mobile/src/app/(tabs)/progress.tsx',
       'apps/mobile/src/app/stats.tsx',
@@ -1007,7 +1007,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Look up an exercise, or make your own',
     text:
-      '1. Open the Profile tab and tap "Exercises" under "Your progress". Search, or filter by equipment and muscle. ' +
+      '1. On the Profile tab, open "Your progress" and tap "Exercises". Search, or filter by equipment and muscle. ' +
       '2. Tap an exercise. "Summary" shows the previous time, your best and a chart. "History" shows every time you did it. "How to" shows how to do it. ' +
       'To make your own: on Exercises, tap "Create". Type the name, then tap each row, such as "Main muscle", and pick from the list. Tap "Save exercise" at the bottom. ' +
       'To hide one you never do, open it, open its menu and tap "Hide from my lists". "Hidden exercises", at the bottom of the list, brings it back with "Show".',
@@ -1023,7 +1023,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Log body weight, measurements and progress photos',
     text:
-      '1. Open the Profile tab and tap "Body" under "Your progress". ' +
+      '1. On the Profile tab, open "Your progress" and tap "Body". ' +
       '2. Tap "+" at the top right. ' +
       '3. Pick the "Date", type your body weight and any measurements, and add a picture if you like. Blank boxes are skipped. ' +
       '4. Tap "Save". ' +

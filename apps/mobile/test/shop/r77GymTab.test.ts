@@ -36,7 +36,7 @@ describe('Release A: the Gym tab is always there, always "Gym"', () => {
   it('no gym: the tab is the one "Join your gym" screen (no sample shop, no locked rows)', () => {
     const shop = read('src/shop/ShopScreen.tsx');
     expect(shop).toMatch(/return <JoinGymDoor key="door" \/>/);
-    expect(shop).toMatch(/<JoinGymCard scan onCodeBox=\{openOther\} \/>/);
+    expect(shop).toMatch(/<JoinGymCard scan onCodeBox=\{openOther\} help=\{!parts\.pending\} \/>/);
     expect(shop).toMatch(/\{GYM_DOOR\.noGym\}/); // R-1060: the words live in GYM_DOOR (connectGym.ts)
     expect(shop).not.toMatch(/See a sample shop|function JoinShop|function SampleShop/);
     // The shop's own parts show only while it is on; Leave is not on the tab any more (A4).
@@ -44,6 +44,10 @@ describe('Release A: the Gym tab is always there, always "Gym"', () => {
     expect(shop).toMatch(/\{shopOn \? <BagButton/);
     expect(shop).toMatch(/<ProductGrid products=\{products\}/);
     expect(shop).not.toMatch(/askAndLeaveGym|accessibilityLabel=\{`Leave/);
+  });
+  it('F671: one part only draws no row of parts', () => {
+    const shop = read('src/shop/ShopScreen.tsx');
+    expect(shop).toMatch(/const tabs = sections\.length > 1 \? <GymTabsRow [^\n]* : null;/);
   });
   it('the gym list is asked for right after a join and on every gym check (the tab is right at once)', () => {
     const actions = read('src/shop/gymActions.ts');

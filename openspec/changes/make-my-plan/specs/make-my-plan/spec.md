@@ -18,7 +18,7 @@ card nor the body-part card is drawn. A failed count of workouts hides the card 
 #### Scenario: a new member sees the card
 - **WHEN** a member who chose "Build muscle" opens the Workout tab for the first time
 - **THEN** the top card reads "We make your workout plan", "Goal: Build muscle. 2 quick questions." and has the button "Make my plan"
-- **AND** the card under it reads "Or pick the body parts to train" with the 6 pictures, "Empty workout" and "Next"
+- **AND** the card under it reads "Or pick body parts" with the 6 pictures, "Empty workout" and "Next"
 
 #### Scenario: a member with a routine sees no card
 - **WHEN** a member has 1 routine or more

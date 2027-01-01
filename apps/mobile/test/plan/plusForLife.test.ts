@@ -55,7 +55,7 @@ import {
   type LifeRow,
 } from '@/plan/plusForLife';
 import { qaLifeAnswer, qaLifeSet, setQaLife } from '@/plan/plusForLifeQa';
-import { accessLine, LIFE, LIFE_GETS, LIFE_TAKEN, lifeLine, planSubLine } from '@/plan/planWords';
+import { accessLine, LIFE, LIFE_CARD, LIFE_TAKEN, lifeBest, lifeLine, lifeMore, planSubLine, plusPaidLines } from '@/plan/planWords';
 import { plusWords } from '@/onboarding/plusWords';
 import { verifyPromptShows } from '@/shop/verifyPrompt';
 
@@ -243,9 +243,9 @@ describe('the quiet lines (design D11)', () => {
   };
   const line = (p: Partial<Parameters<typeof lifeLineFor>[0]> = {}): string | null => lifeLineFor({ ...base, ...p })?.text ?? null;
   it('after the first, second and third workout', () => {
-    expect(line()).toBe('3 more workouts and MettleUp Plus is yours, free for life. First 200 members only.');
-    expect(line({ counted: 2 })).toBe('2 more workouts and MettleUp Plus is yours, free for life. First 200 members only.');
-    expect(line({ counted: 3 })).toBe('1 more workout and MettleUp Plus is yours, free for life. First 200 members only.');
+    expect(line()).toBe('3 more workouts and MettleUp Plus is yours, free for life. 200 places.');
+    expect(line({ counted: 2 })).toBe('2 more workouts and MettleUp Plus is yours, free for life. 200 places.');
+    expect(line({ counted: 3 })).toBe('1 more workout and MettleUp Plus is yours, free for life. 200 places.');
   });
   it('no fresh answer: 24 hours old, off, 9 places left, another account, nobody signed in, iPhone', () => {
     expect(line({ ask: ask({ at: now - DAY + 1 }) })).not.toBeNull();
@@ -280,25 +280,54 @@ describe('the quiet lines (design D11)', () => {
 
 describe('the words', () => {
   it('are the words of the plan', () => {
-    expect(LIFE).toEqual({
+    expect(LIFE).toMatchObject({
       title1: 'MettleUp Plus is yours.',
       title2: 'Free for life.',
       body: 'You finished 4 workouts.',
       gym: 'It stays yours when your gym plan ends.',
-      more: 'What you get',
+      less: 'See less',
       done: 'Done',
+      boxTitle: 'You have a gift',
+      open: 'Open your gift',
+      worth: 'One-time price',
+      youPay: 'You pay',
     });
-    expect(LIFE_GETS).toEqual([
+    expect([LIFE.zero('₹2,499'), LIFE.zero('$29.99')]).toEqual(['₹0', 'Nothing']);
+    expect(LIFE.worthSpoken('₹2,499')).toBe('One-time price, 2,499 rupees. You pay 0 rupees.');
+    expect(LIFE.worthSpoken('$29.99')).toBe('One-time price, $29.99. You pay nothing.');
+    expect(plusPaidLines(false)).toEqual([
+      'Everything in Basic',
       'As many routines of your own as you like',
       'MettleUp on your watch',
       'Charts older than 3 months',
       'Suggested weight and reps, from your own past workouts',
       'The 1-rep max and plate calculators',
-      'More than 7 exercises of your own',
+      'As many exercises of your own as you like',
     ]);
-    expect(lifeLine(1)).toBe('1 more workout and MettleUp Plus is yours, free for life. First 200 members only.');
+    expect(lifeLine(1)).toBe('1 more workout and MettleUp Plus is yours, free for life. 200 places.');
     expect(accessLine({ all: true, why: 'gift' }, '2026-12-28')).toBe('MettleUp Plus is yours, free for life. Every feature is open.');
     expect(planSubLine({ all: true, why: 'gift' }, '2026-12-28')).toBe('MettleUp Plus, free for life');
+  });
+  it('"See 2 more" opens only what the 4 tiles do not say, and counts it from the list', () => {
+    expect(lifeBest(false).map((b) => b.text)).toEqual(['Suggested weights', 'MettleUp on your watch', 'Unlimited routines', 'Full chart history']);
+    expect(lifeMore(false)).toEqual(['The 1-rep max and plate calculators', 'As many exercises of your own as you like']);
+    expect(LIFE.more(lifeMore(false).length)).toBe('See 2 more');
+  });
+  it('iPhone: no watch on the page; the calculators are a tile there, so 1 thing is left and it needs no button', () => {
+    expect(lifeBest(true).map((b) => b.text)).toEqual(['Suggested weights', '1-rep max and plate calculators', 'Unlimited routines', 'Full chart history']);
+    expect(lifeMore(true)).toEqual(['As many exercises of your own as you like']);
+  });
+  it('each phone: the tiles and the opened lines are the whole Plus list, each line one time', () => {
+    for (const iphone of [false, true]) {
+      const said = [...lifeBest(iphone).map((b) => b.line), ...lifeMore(iphone)];
+      expect([...said].sort()).toEqual([...plusPaidLines(iphone).slice(1)].sort());
+    }
+  });
+  it('the member card names no number of members: a place of a paused gift goes to a second member', () => {
+    expect(LIFE_CARD).toMatchObject({ line: 'One of our first members', spoken: 'Your MettleUp Plus card' });
+    // A day alone on a bank card reads as the day it ends.
+    expect(LIFE_CARD.since('30 Dec 2026')).toBe('Since 30 Dec 2026');
+    for (const n of [1, 2, 3]) expect(lifeLine(n)).not.toMatch(/first \d/i);
   });
   it('joining a gym with the gift: no word that joining unlocks Plus', () => {
     const w = plusWords(false, false, true);

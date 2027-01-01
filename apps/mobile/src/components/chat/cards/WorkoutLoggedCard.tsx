@@ -5,7 +5,7 @@ import { Badge } from '@/components/LookBadge';
 import { relativeDay } from '@/lib/date';
 import { cw } from '@/ai/unitText';
 import { fmtCompact, fmtInt } from '@/lib/format';
-import { kgToShown, liftedWords } from '@/lib/units';
+import { kgToShown, workoutLiftedWords } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -38,7 +38,7 @@ export function WorkoutLoggedCard({ data }: { data: WorkoutLoggedView }) {
             format={(n) => fmtCompact(n)}
             style={styles().statValue}
           />
-          <Text style={styles().statLabel}>{liftedWords(u)}</Text>
+          <Text style={styles().statLabel}>{workoutLiftedWords(u)}</Text>
         </View>
         <View style={styles().statBox}>
           <Text style={styles().statValue}>{fmtInt(data.setCount)}</Text>
@@ -136,6 +136,7 @@ const styles = () => ({
     fontSize: type.size.caption,
     color: color.inkMuted,
     marginTop: 2,
+    textAlign: 'center',
   },
   chip: {
     flexDirection: 'row',

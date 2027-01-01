@@ -113,10 +113,10 @@ describe('R-899 Android words are unchanged (plain)', () => {
   it('android: Google Play lines and our own ₹ fallback stay as they are', () => {
     expect(PLUS_WORDS.payNote).toBe('You pay through Google Play. You can cancel a monthly or yearly plan there any time.');
     expect(PLUS_WORDS.restore).toBe('I already paid');
-    expect(buyLabel('monthly', null)).toBe('₹149 a month');
-    expect(buyLabel('yearly', null)).toBe('₹999 a year');
+    expect(buyLabel('monthly', null)).toBe('₹99 a month');
+    expect(buyLabel('yearly', null)).toBe('₹599 a year');
     expect(buyLabel('lifetime', null)).toBe('₹2,499 once, for life');
-    expect(buyLabel('monthly', '₹149.00')).toBe('₹149.00 a month');
+    expect(buyLabel('monthly', '₹99.00')).toBe('₹99.00 a month');
   });
 });
 
@@ -167,27 +167,27 @@ describe('R-899 iPhone Plan page words (R-899 G3: flip at build)', () => {
 
   it('apple: a buy button shows Apple\'s price, and no button (null) when Apple gave none', () => {
     const label = buyLabel as Any;
-    expect(label('monthly', '₹149', 'apple')).toBe('₹149 a month');
-    expect(label('yearly', '₹999', 'apple')).toBe('₹999 a year');
+    expect(label('monthly', '₹99', 'apple')).toBe('₹99 a month');
+    expect(label('yearly', '₹599', 'apple')).toBe('₹599 a year');
     expect(label('lifetime', '₹2,499', 'apple')).toBe('₹2,499 once, for life');
     for (const o of ['monthly', 'yearly', 'lifetime']) expect(label(o, null, 'apple')).toBeNull();
   });
 });
 
 describe('R-899 no ₹ fallback price on iPhone (playBilling, R-899 G3: flip at build)', () => {
-  const APPLE = { monthly: '₹149', yearly: '₹999', lifetime: '₹2,499' };
+  const APPLE = { monthly: '₹99', yearly: '₹599', lifetime: '₹2,499' };
 
   it('apple: no prices, or only some, = no buttons (never a made-up price next to a real one)', () => {
     const shown = pick(PlayBilling, 'shownPrices');
     expect(shown('apple', {})).toBeNull();
-    expect(shown('apple', { monthly: '₹149' })).toBeNull();
+    expect(shown('apple', { monthly: '₹99' })).toBeNull();
     expect(shown('apple', APPLE)).toEqual(APPLE);
   });
 
   it('play: today\'s fallback to the approved prices stays on Android', () => {
     const shown = pick(PlayBilling, 'shownPrices');
-    expect(shown('play', {})).toEqual({ monthly: '₹149', yearly: '₹999', lifetime: '₹2,499' });
-    expect(shown('play', { monthly: '₹149.00' })).toMatchObject({ monthly: '₹149.00' });
+    expect(shown('play', {})).toEqual({ monthly: '₹99', yearly: '₹599', lifetime: '₹2,499' });
+    expect(shown('play', { monthly: '₹99.00' })).toMatchObject({ monthly: '₹99.00' });
   });
 });
 

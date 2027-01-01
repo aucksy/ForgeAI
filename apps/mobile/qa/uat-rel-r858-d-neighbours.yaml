@@ -62,6 +62,8 @@ appId: com.mettleup.app
     visible: "Edit profile"
     timeout: 15000
     optional: true
+# F679: the reports stand in the bar "Your progress".
+- runFlow: sub-progress-open.yaml
 # TF-070 (owner whole run 48696872058): Profile can keep the place part 1 left it (the feed, BELOW the "Your
 # progress" rows), and a downward look never finds a row above it. Down first, then up, centred both ways.
 - scrollUntilVisible:

@@ -14,6 +14,18 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1425, R-1431 (openspec/changes/plus-for-life; Android; the iPhone app shows no gift page yet): the page "MettleUp Plus is yours" has an orange
+  card with the logo, a small PLUS and the member's name. It has the usual price beside "You pay ₹0", and "See 2 more". On "Your plan",
+  "Active" stands beside the plan name. His yes: 31 Dec 2026, 15:07 IST. Not released: it waits for the phone runs of the landing.
+  No line in What's new: only a member who gets the gift sees it.
+- F671 (Android and iPhone): the tabs of the Gym tab stay under the title while the page moves.
+  What's new draft: "In Gym, the tabs now stay at the top while you scroll."
+- R-1432 (F679, F680; openspec/changes/profile-bar-and-total-kg; Android and iPhone): on Profile the pages Charts, Exercises,
+  Records, Body and the reports stand in one bar "Your progress", closed at the start of the app; each workout says "Total kg
+  lifted", and its page says how the number is made. Not released: it waits for his pictures and for the phone runs.
+  What's new draft: "Each workout now says "Total kg lifted". Open a workout to see how it adds up."
+  What's new draft, with the button "Open Profile" (/profile): "Your Profile is shorter: tap "Your progress" to open Charts,
+  Exercises, Records, Body and Reports."
 - 0.88.0 STOPPED (29 Dec 2026, 14:39), nothing went to Google; all of it goes out in 0.89.0. The first tag v0.88.0 stood on a
   commit with a red check (TF-572, TF-577) and is deleted: tag object 9f6e9b3be5862e994619856e18c8194199a22914, commit
   3ff0ff03230dee9f46f7ea0aa0dd6b123c402bc2, no release and no file on it, only the failed build run 52474167050.
@@ -132,6 +144,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   that paid, and a store that is silent never means "owns nothing". Buying stays OFF for everybody, so no member sees anything new and
   there is no line in What's new. File 0229 and the function plus-check are NOT live and NOT for the evening of 31 Dec 2026: they need his
   yes naming 0229. What must be true before payments: docs/release/payments-live-blockers.md.
+- **R-870 (F56), the new prices of MettleUp Plus, 31 Dec 2026.** 99 rupees a month, 599 a year, 2,499 once for life (his words; before: 149 and 999). One place holds them (packages/theme memberPlan.ts). Buying stays off, so no member sees them. The 3 products in Google Play have these prices as drafts. The 3 products in App Store Connect still have the old prices: change them before the iPhone sells Plus.
 - R-1353 (openspec/changes/second-tap-stays; Android and iPhone; for the version after 0.89.0): a quick second tap on a pop-up never opens
   the page behind it. Proved on the phone (U436, UH). No own line in What's new: "Small fixes" covers it.
 - R-1354 (docs/changes/R-1354.json; Android and iPhone; for 0.89.0, NOT in 0.88.0): our own drawn pictures take the place of the 13
@@ -150,8 +163,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   402 exercises show another word in the routine than before. The picture with the longest names (part `u637`) is not read yet.
   What's new draft: "Each exercise now shows the same body part in your routine and in your workout."
 - R-1098 (iPhone): gym pop-ups through Apple are in the code with the switch OFF. No What's new line until the switch goes on.
-- R-1334 (openspec/changes/help-videos-in-hindi; Android and iPhone): a quiet row that opens a Hindi video on YouTube
-  where a new member stops: how to join (first page, "Join <gym>", Gym tab with no gym, Find my gym, the verify page, "My
+- R-1334, R-1428, R-1426 (openspec/changes/help-videos-in-hindi; Android and iPhone; his "B" of 31 Dec 2026, 08:40 IST): a small round
+  button beside the page title opens a Hindi video on YouTube where a new member stops: how to join (first page only with a gym's
+  code, "Join <gym>", Gym tab with no gym, Find my gym, the verify page, "My
   membership") and how to start a workout (Workout tab until the first finished workout); both stay in Settings, "Help and
   feedback". No link at app.mettleup.fit/api/videos = no row. Phone runs not done yet.
   What's new draft, GOES IN ONLY WHEN BOTH LINKS ARE LIVE (task 5.5): "You can now watch 2 short videos in Hindi, about

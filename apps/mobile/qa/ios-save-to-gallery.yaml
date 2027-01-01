@@ -100,8 +100,8 @@ appId: com.mettleup.app
     timeout: 90000
 # ---------------------------------------------------------------- 1. Profile -> Body -> the photos page
 # Not sub-progress-row.yaml here: in run 46393226788 its look-UP-first counted the Body row as visible while
-# it sat below the tab bar, so the tap opened nothing. Profile opens at its top on a fresh install, so swipe
-# the "Your progress" rows up into the middle, then centre the Body row and tap it.
+# it sat below the tab bar, so the tap opened nothing. Profile opens at its top on a fresh install, so look down
+# for the "Your progress" bar, open it (F679), then centre the Body row and tap it.
 # in-view: the tab bar never scrolls.
 - extendedWaitUntil:
     visible: "^Profile$"
@@ -113,10 +113,21 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Edit profile"
     timeout: 20000
-- swipe:
-    start: "50%, 72%"
-    end: "50%, 32%"
-    duration: 600
+# TF-653: no swipe before this look. Since F679 the bar stands higher, and a swipe took it behind the title "Profile", where
+# the tool still calls it visible and the tap hits the title.
+- scrollUntilVisible:
+    element:
+      id: "profile-progress-bar"
+    centerElement: true
+    timeout: 40000
+- runFlow:
+    when:
+      notVisible:
+        id: "progress-row-Charts"
+    commands:
+      # in-view: the scroll above brought the bar to the middle
+      - tapOn:
+          id: "profile-progress-bar"
 - scrollUntilVisible:
     element:
       id: "progress-row-Body"

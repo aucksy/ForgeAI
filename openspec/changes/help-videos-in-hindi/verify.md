@@ -43,7 +43,7 @@ Short names for the proof:
 | under 18 | Code level: no row rule reads the age; rules "promise nothing about the desk and use no banned word" | PASS |
 | a new member | Pictures 0a on all three: directly under the body-part card; "Routines" under it in the owner setting and iPhone pictures | PASS |
 | a saved routine, short layout | Code level: places "stands under the body-part card, or under the two buttons of the short layout, never with an open workout" | PASS |
-| a followed or trainer's plan | Code level: the same places test; WorkoutRoutines draws the row after the body-part card in each layout that is not the short one | PASS |
+| a followed or trainer's plan | BodyPartCard.tsx, slim card: the button stands beside its row. bodyPartCardHelp.test.ts, 31 Dec 2026, draws the card (red on the code before the repair, green after it) | PASS |
 | the first finished workout | rules "a finished workout hides it, also while more workouts come"; the workout is saved before the open workout ends. Missing: a phone run that finishes a first workout and looks at the tab, also for the flash | OPEN |
 | a new phone with old workouts | rules "no workout: waits while the old ones come, else shows"; places "draws nothing until the count is known, and reads the "still coming" mark before the count" only reads the source text. Missing: a run of a sign-in that brings old workouts back | OPEN |
 | a workout is open | Code level: rules "an open workout waits, whatever the count"; places "no workout page names a video row" | PASS |

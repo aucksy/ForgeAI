@@ -9,8 +9,8 @@
  *     Kg lifted · Reps (Kg lifted the first time, then the last choice);
  *  5. F199 (owner R-403, 8 Nov 2026: the Progress tab moved in here): under the chart, the Today line
  *     (today's Up next and what to beat, following the chip: Kg lifted, Duration; none on Reps), then
- *     "Your progress": Charts, Exercises, Records, Body and the Reports rows, as the Progress tab had
- *     them. A member who had the Progress tab sees "Progress is now on your Profile" once, above the chart;
+ *     the bar "Your progress" (F679, `ProgressFold`): Charts, Exercises, Records, Body and the Reports
+ *     rows, as the Progress tab had them, shown when the bar is open. A member who had the Progress tab sees "Progress is now on your Profile" once, above the chart;
  *  6. Calendar;
  *  7. the Workouts feed, newest first, 30 at a time, a month heading ("December 2026", "3 workouts") between months.
  *
@@ -49,6 +49,7 @@ import { BadgeShelfRow } from '@/tracker/components/profile/BadgeShelf';
 import { FeedCard } from '@/tracker/components/profile/FeedCard';
 import { FeedMenu, type FeedMenuRequest } from '@/tracker/components/profile/FeedMenu';
 import { HistoryChartCard } from '@/tracker/components/profile/HistoryChartCard';
+import { ProgressFold } from '@/tracker/components/profile/ProgressFold';
 import { TodayGoalLine } from '@/tracker/components/progress/TodayGoalCard';
 import { linkLabel } from '@/tracker/db/profileExtras';
 import { liftsBeatingBest } from '@/tracker/engine/headline';
@@ -510,13 +511,7 @@ export default function ProfileScreen() {
       {/* F199: today's goal, in the chip's mode (none on Reps), then what the Progress tab held. */}
       {goal && todayMode ? <TodayGoalLine goal={goal} mode={todayMode} units={units} onOpen={() => open('/(tabs)/workout')} /> : null}
 
-      <View style={{ gap: space.sm }}>
-        <Text
-          accessibilityRole="header"
-          style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 1.1, textTransform: 'uppercase' }}
-        >
-          Your progress
-        </Text>
+      <ProgressFold>
         <ProgressRow id="Charts" title="Charts" sub="Your last 7 days, sets for each muscle and your main lifts" icon="chart" onPress={() => open('/stats')} />
         <ProgressRow id="Exercises" title="Exercises" sub="Every exercise, with its history and how to do it" icon="dumbbell" onPress={() => open('/exercises')} />
         <ProgressRow id="Records" title="Records" sub="Your best weights and reps" icon="trophy" onPress={() => open('/records')} />
@@ -536,7 +531,7 @@ export default function ProfileScreen() {
             Your monthly report and year in review show here after your first workout.
           </Text>
         ) : null}
-      </View>
+      </ProgressFold>
 
       {/* Release A, A6: the Profile keeps Calendar (your past workouts by day, streak, rest days and
           "Log a past workout"). */}

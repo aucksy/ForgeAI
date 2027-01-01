@@ -168,11 +168,11 @@ The app SHALL show one line on the finish page after a counted workout number 1,
 #### Scenario: after the first workout
 - **GIVEN** the server said "open" on this phone less than 24 hours ago
 - **WHEN** the member finishes the first workout that counts
-- **THEN** the finish page says "3 more workouts and MettleUp Plus is yours, free for life. First 200 members only."
+- **THEN** the finish page says "3 more workouts and MettleUp Plus is yours, free for life. 200 places."
 
 #### Scenario: after the third workout
 - **WHEN** the member finishes the third workout that counts, with the same answer
-- **THEN** the line says "1 more workout and MettleUp Plus is yours, free for life. First 200 members only."
+- **THEN** the line says "1 more workout and MettleUp Plus is yours, free for life. 200 places."
 
 #### Scenario: no fresh answer
 - **WHEN** the previous answer is 24 hours old or older, is "full" or "off", is for another account, or fewer than 10 places are left
@@ -190,16 +190,22 @@ The app SHALL show one line on the finish page after a counted workout number 1,
 - **THEN** no line shows
 
 ### Requirement: A celebration, once
-The app SHALL show the full page "MettleUp Plus is yours." once for each gift, after the finish page and never over it.
+The app SHALL show the full page "MettleUp Plus is yours." once for each gift, after the finish page and never over it. The page SHALL start with a closed gift, "You have a gift" and the button "Open your gift"; the opened gift is the celebration.
 
 #### Scenario: Done on the finish page after the 4th workout
 - **GIVEN** the gift is on the phone
 - **WHEN** the member taps "Done" on the finish page
+- **THEN** the closed gift shows
+- **AND WHEN** the member taps "Open your gift"
 - **THEN** the page shows "MettleUp Plus is yours.", "Free for life." and "You finished 4 workouts.", and its "Done" opens the Workout tab
 
-#### Scenario: What you get
-- **WHEN** the member taps "What you get"
-- **THEN** the row opens and shows the 6 Plus features, and a second tap closes it
+#### Scenario: a second quick tap on "Open your gift"
+- **WHEN** the member taps the same place again before "Done" can be read (the first 1.9 seconds)
+- **THEN** nothing happens, and the page stays open
+
+#### Scenario: the member leaves the closed gift
+- **WHEN** the member uses the back key of the phone while the gift is still closed
+- **THEN** the page does not come again while the app runs, and it comes again at the next start of the app; Plus is open
 
 #### Scenario: saving and sharing come first
 - **WHEN** the finish page asks "Update routine?", saves a routine or shares a picture
@@ -260,6 +266,47 @@ On iPhone the server SHALL count and keep the gift in the same way, and the app 
 #### Scenario: the same member on Android, or when Plus starts on iPhone
 - **WHEN** that member signs in on Android, or Plus starts on iPhone
 - **THEN** the celebration shows once
+
+### Requirement: The member card is orange with dark words
+The member card (on the gift page and on Your plan) SHALL be orange. Its logo, its small PLUS label and all its words SHALL have one dark ink with a contrast of 4.5 or more at every place of the card.
+
+#### Scenario: the card in the dark and the light app
+- **WHEN** a member opens the gift page or Your plan, in the dark or the light app
+- **THEN** the card is the same orange, with a small PLUS label at the top right and no big PLUS, and each word is easy to read
+
+#### Scenario: a long name
+- **WHEN** the name of the member is long
+- **THEN** the name stays inside the card, and it does not touch the PLUS label or the line "One of our first members"
+
+### Requirement: The member card says no number of members
+The member card (on the gift page and on Your plan) SHALL show the logo, the PLUS label, the member's name, "One of our first members" and the day of the gift as "Since 30 Dec 2026" (a day alone reads as the day it ends). It SHALL NOT say "the first 200 members" (plus-gift-two-pools: a place can come back). It SHALL NOT say "Free for life": the headline and the line under the card say it.
+
+#### Scenario: the card of a member who got a place that came back
+- **WHEN** a member opens the gift or Your plan
+- **THEN** the card says "One of our first members" with the day of the gift, and a screen reader says the same words
+
+#### Scenario: a long name
+- **WHEN** the name does not fit on one line of the card
+- **THEN** it goes on to a second line (a very long one to a third) in letters of the same size, and no letter is cut
+
+#### Scenario: no name in the profile
+- **WHEN** the profile has no name
+- **THEN** "One of our first members" stands in the place and the size of the name, with the day of the gift under it, and it stands on the card only once
+
+#### Scenario: the card on Your plan
+- **WHEN** a gift member opens Your plan at text 1.0 and at text 1.3
+- **THEN** the card is as wide as the cards under it, its small words follow the text setting, and no word is cut
+
+### Requirement: The gift page says each thing one time
+The gift page SHALL show 4 tiles and a button "See N more", where N is the count of the lines of the Plus list that the tiles do not say. The price SHALL have the label "One-time price" and SHALL show only while Plus for life is really on sale on this phone.
+
+#### Scenario: open the rest on Android
+- **WHEN** a gift member taps "See 2 more"
+- **THEN** only "The 1-rep max and plate calculators" and "As many exercises of your own as you like" open, right under the 4 tiles, and the button under them says "See less"
+
+#### Scenario: Plus for life is not on sale
+- **WHEN** the gift page opens while Plus for life cannot be bought on this phone
+- **THEN** no price and no "One-time price" show
 
 ### Requirement: The papers say the same
 The terms, the privacy notice and the help article SHALL say who gets the offer, what "for life" means, that it is one for each person and that it can stop before 200.

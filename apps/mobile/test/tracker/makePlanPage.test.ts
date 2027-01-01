@@ -117,7 +117,7 @@ describe('the page', () => {
 
   it('the agreed words', () => {
     const words = `${make}${read('tracker/components/MakePlanCard.tsx')}${read('tracker/components/BodyPartCard.tsx')}`;
-    for (const w of ['We make your workout plan', 'Make my plan', 'Or pick the body parts to train', 'What is your goal?', 'How much experience do you have?', 'How many days a week?', 'Good for a start', 'Where do you train?', 'Your plan is ready', 'Workout 1: ', 'Start workout 1', 'Save, start later', 'Change my answers']) {
+    for (const w of ['We make your workout plan', 'Make my plan', 'Or pick body parts', 'What is your goal?', 'How much experience do you have?', 'How many days a week?', 'Good for a start', 'Where do you train?', 'Your plan is ready', 'Workout 1: ', 'Start workout 1', 'Save, start later', 'Change my answers']) {
       expect(words, w).toContain(w);
     }
   });

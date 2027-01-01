@@ -32,7 +32,7 @@ answer. A server that is away SHALL never close Plus of a paying member.
 
 #### Scenario: still works: prices
 - **WHEN** Google Play gives no price words
-- **THEN** the buttons show 149, 999 and 2,499 rupees
+- **THEN** the buttons show 99 rupees a month, 599 rupees a year and 2,499 rupees once, for life
 
 ### Requirement: Store answer and server answer together
 A store that gives no answer SHALL never be read as "owns nothing".

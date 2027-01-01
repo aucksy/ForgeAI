@@ -14,7 +14,7 @@ describe('R-147: kgHero', () => {
   it('his Triceps day: 1,925 kg vs 1,880 kg → "+45 kg more than last time"', () => {
     const h = kgHero({ kg: 1925, reps: 45 }, { kg: 1880, reps: 44, against: 'Push 2 on 13 Oct' }, 'metric')!;
     expect(h.mode).toBe('kg');
-    expect(h.label).toBe('Kg lifted');
+    expect(h.label).toBe('Total kg lifted');
     expect(h.big).toBe('1,925 kg');
     expect(h.tone).toBe('up');
     expect(h.line).toBe('+45 kg more than previous');
@@ -80,7 +80,7 @@ describe('R-147: kgHero', () => {
 
   it('pounds for a member on lb', () => {
     const h = kgHero({ kg: 1000, reps: 30 }, { kg: 900, reps: 30, against: null }, 'imperial')!;
-    expect(h.label).toBe('Lb lifted');
+    expect(h.label).toBe('Total lb lifted');
     expect(h.big).toMatch(/ lb$/);
     expect(h.line).toMatch(/^\+\d+ lb more than previous$/);
   });
