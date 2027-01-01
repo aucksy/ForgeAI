@@ -8,7 +8,7 @@
 - Computer of 1280 px or wider: a pill of the same colours, 32 px high, triangle + "Help videos", 13 px, weight 700. From 861 to 1279 px: the round button, because the title bar needs the room for its own buttons. Touch area 44 high.
 - The touch area must not make the title bar higher: the button has a vertical margin of -8 px. So nothing moves when the button comes. One exception, accepted: on the page of ONE member with a long name on a phone, the name may take a second line. It happens at most once for each opening of the panel, because the answer is known after that.
 - On Today (phone) the date stays at the right end of the same line.
-- The AI Assistant page draws its own title (`AssistantHome.tsx`), so it takes the same context itself; its side panel does not.
+- The AI Assistant page draws its own title (`AssistantHome.tsx`), so it takes the same context itself; its side panel does not. At 360 px its credits then stand on the next line (seen in the picture, accepted: the text stays large and clear).
 - Name for screen readers: "Help videos" (one video: "Help video"); `aria-haspopup="dialog"`. It stands right after the title, so it needs no page name.
 - No badge with a number, no movement, no dot of its own. The dot of a new feature stays left of it.
 

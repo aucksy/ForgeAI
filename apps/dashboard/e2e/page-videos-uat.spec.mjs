@@ -68,9 +68,11 @@ async function load(page, path, { width = 360, theme = 'dark', lang = 'en' } = {
   await see(title(page), { timeout: 15_000 });
 }
 
-/** The height of the title bar, and where the part under it starts. */
+/** The height of the title bar, and where the part under it starts. The letters of the page are loaded first: they are higher. */
 const titleBar = (page) =>
-  page.getByRole('main').evaluate((m) => {
+  page.getByRole('main').evaluate(async (m) => {
+    await document.fonts.ready;
+    await new Promise((done) => requestAnimationFrame(() => done()));
     const h = m.querySelector('header');
     const next = h.nextElementSibling?.getBoundingClientRect().top ?? 0;
     return [h.getBoundingClientRect().height, next].map((n) => Math.round(n * 10) / 10);
@@ -128,16 +130,16 @@ test('F685 owner: the button, the list and YouTube in a new tab; phone and compu
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(list(page)).toHaveCount(0);
   await expect(button(page)).toBeFocused();
-  await button(page).click();
-  await page.getByTestId('page-videos-all').click();
-  await expect(title(page)).toHaveText('Help and feedback');
-  await expect(list(page)).toHaveCount(0);
   for (const width of [1280, 360]) {
-    if (width === 360) await load(page, '/feedback/videos'); // the same address, opened new on a phone
+    await load(page, '/members', { width });
+    await button(page).click();
+    await page.getByTestId('page-videos-all').click();
+    await expect(title(page)).toHaveText('Help and feedback');
+    await expect(list(page)).toHaveCount(0);
     await expect(rows(card(page))).toHaveCount(ALL.length);
     await expect(page.getByTestId('all-videos-show')).toHaveText('Hide the videos');
-    await expect(card(page).getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 1 });
-    await expect(rows(card(page)).first()).toBeInViewport({ ratio: 1 });
+    await expect(card(page).getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 1 }); // in-view: the page opens at the card
+    await expect(rows(card(page)).first()).toBeInViewport({ ratio: 1 }); // in-view: the first video too
     await shot(page, `see-all-${width}`);
   }
   await page.getByTestId('all-videos-show').click();
