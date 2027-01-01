@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import prepush_fast as pf  # noqa: E402
+import e2e_names as en  # noqa: E402
 import quick_check as qc  # noqa: E402
 
 SHA, BASE, OTHER, ZERO = "a" * 40, "b" * 40, "c" * 40, "0" * 40
@@ -694,6 +695,33 @@ class UploadLog(unittest.TestCase):
         with open(os.path.join(ROOT, "scripts", "githooks", "pre-push"), encoding="utf-8") as f:
             text = f.read()
         self.assertLess(text.index("export MU_PUSH_START"), text.index("exec $py"))
+
+
+class UnknownNames(unittest.TestCase):
+    """TF-667 (1 Jan 2027): a repair took a word away that a later line of the browser test still used (e2e_names.py)."""
+    def look(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            at = os.path.join(d, "x.spec.mjs")
+            with open(at, "w", encoding="utf-8") as f:
+                f.write(text)
+            return en.unknown([at])
+
+    @unittest.skipUnless(en.typescript(), "no TypeScript next to this folder")
+    def test_the_line_of_tf_667_is_found_and_the_repaired_one_is_not(self):
+        head = "import { statfsSync } from 'node:fs';\nconst say = (left) => left;\n"
+        self.assertEqual(self.look(head + "const { bavail: left } = statfsSync('/');\nsay(left * bsize);\n"), ["x.spec.mjs:4: bsize"])
+        self.assertEqual(self.look(head + "const { bavail: left, bsize } = statfsSync('/');\nsay(left * bsize);\n"), [])
+
+    @unittest.skipUnless(en.typescript(), "no TypeScript next to this folder")
+    def test_names_of_node_the_browser_and_the_service_worker_are_known(self):
+        self.assertEqual(self.look("console.log(process.env.X, window.innerWidth, Buffer.from(''));\n"
+                                   "export const go = (w) => w.evaluate((r) => openPanel(r), 1);\n"), [])
+
+    def test_without_typescript_it_says_that_it_cannot_tell(self):
+        self.assertIsNone(en.unknown(["x.mjs"], ts=os.path.join("no", "such", "folder")))
+
+    def test_the_laptop_asks_it_before_each_push(self):
+        self.assertIn("e2e_names.py", [script for _what, script in qc.BASE_RULES])
 
 
 if __name__ == "__main__":
