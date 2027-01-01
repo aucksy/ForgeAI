@@ -57,7 +57,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "legalPages.test.ts (the times, the ranking and the same day on all four pages), termsReask.test.ts (the notice has its entry), helpArticles.test.mjs (only a hidden article may name a screen that is not there yet). Before the package the first two were red for the new words."
+      "evidence": "legalPages.test.ts (the times, the ranking and the same day on all four pages), termsReask.test.ts (the notice has its entry), helpArticles.test.mjs (only a hidden article may name a screen that is not there yet)."
     },
     "G4_build": {
       "done": true,
