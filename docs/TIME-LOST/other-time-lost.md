@@ -4,6 +4,15 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 2 Jan 2027 (00:00 to 03:50 IST): the night of the video button and the Gym feed tests, main chat
+- No release and no live step was late. The video button (R-1437) came to main at 01:57 with all tests green.
+- FAULTY TESTS, in time-lost-to-faulty-tests.md: TF-684 (run 53182107269, 30 minutes) and TF-686 (run 53182409729, 5 minutes). Run 53183510023 (10 minutes) had one more wrong step of the same picture script; its row comes with its repair. TF-681 (run 53156861534, 293 minutes) began on 1 January and is counted there.
+- PROCESS, no red run: the plan for one test report of the Gym feed had a gap. A member can share only with a plan at the gym and a proven number, and the plan did not say so. The test report waits for the owner's answer.
+- PROCESS, no cost: a chat wrote a file into the folder of the live gym guard with a shell command, and the guard did not stop that write. The live tool was not changed. It goes to the weekly review of 5 January.
+- FAULTY TEST, 22 minutes: run 53195145073, the landing of the system map (TF-685). The cause is proven now (Mobile chat, 03:49): a fixed wait was too short on a slow machine. Three tests are repaired (6125b7465); the repair lands with the Gym feed. The system map is not on main yet.
+- REAL BUG: F690, small and old. After a wait ends, the big orange button tells a screen reader only "busy" and not its name.
+- Stops next time: a test that waits for the app waits until the loading parts are in, and not for a number of turns (as the repair of TF-527). A plan for a live test names what the server asks first.
+
 ## 1 Jan 2027 (00:04 to 01:10 IST): the new year broke a test, and two quick checks of my own work were red, Mobile chat
 - No release and no live step was late.
 - FAULTY TEST, 13 machine minutes: run 53017861309 (the robot's landing of the system map). Since midnight a test of "Share as text" waited for "(9 Oct)", and the app rightly writes "(9 Oct 2026)" for an earlier year. TF-654. It would have stopped every landing of this night; the repair (84b83276c) went to the Watch chat a few minutes after it was found.
