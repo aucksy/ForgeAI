@@ -69,8 +69,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main 3bcbb5ca2 since 1 Jan 2027, 21:28. CI 53159491510 on a78b3799a: every job green, with the panel build that makes these pages and the tests of the pages, the notice and the help. Quick check 53157632534 green on the same commit. Each page is read live after the deploy (that is G7)."
     },
     "G7_delivered": {
       "done": false,
