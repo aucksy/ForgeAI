@@ -3073,6 +3073,8 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
+          # TF-674 (run 53101086541): the small iPhone had just started, the app got no answer in 15 s. Wait first (TF-457).
+          . "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"
           mine="${TRYOUT_MINE:-}"  # this Mac's part (tryout_plan.ios_mac_parts, step "Check groups (R-963)")
           case "$MINE" in *,ios-r1402-feed,*) mine="apps/mobile/qa/ios-gym-feed.yaml" ;; esac  # R-1402: a trial with this same step
           [ -n "$mine" ] || { echo "try-out: no tried flow without a trial name"; exit 0; }
@@ -3105,6 +3107,7 @@ jobs:
           bad=0
           set +e
           run_one() {  # $1 device, $2 tag, $3 flow (repo path), then the -e TAG option
+            wait_trust "$1"
             dev=$1; tag=$2; f=$3; shift 3
             n=$(basename "$f" .yaml)
             extra=()
