@@ -280,6 +280,44 @@ class StopOld(Folder):
             self.assertIn("a wrong film would play again",
                           C.history_problems(a_list(9, deadlift=now), [a_list(8, deadlift={**row(2), "from": 2})])[0])
 
+    def test_a_clip_that_was_taken_away_does_not_come_back_with_an_older_list(self):
+        before, without = a_list(1, deadlift=row(1), lateral_raise=row(7)), a_list(2, lateral_raise=row(7))
+        back = a_list(3, deadlift=row(1), lateral_raise=row(7))
+        self.assertIn("deadlift: it was taken away after number 1", C.history_problems(back, [without, before])[0])
+        # A laptop with a cut history wrote no `from`: the cloud, with all of it, refuses.
+        self.assertIn("taken away", C.history_problems(a_list(3, deadlift=row(2, b"two")), [without, before])[0])
+        good = a_list(3, deadlift={**row(2, b"two"), "from": 2})
+        self.assertEqual(C.history_problems(good, [good, without, before]), [])
+        later = a_list(4, deadlift={**row(3, b"three"), "from": 2})
+        self.assertEqual(C.history_problems(later, [good, without, before]), [])
+
+    def test_an_older_film_whose_ok_was_taken_back_stops_the_build_until_it_is_stopped(self):
+        old = self.add()
+        now = self.add(n=2, body=b"two", history=[old])
+        self.reviews[0]["verdict"] = "DANGER"
+        self.save_reviews()
+        release = {"deadlift.v2.mp4": b"two", "deadlift.v2.still.webp": b"still",
+                   "deadlift.v1.mp4": b"film", "deadlift.v1.still.webp": b"still"}
+        with self.assertRaisesRegex(C.Refused, "deadlift.v1.mp4: its review says DANGER.*`stop-old deadlift`"):
+            self.build(release, [now, old])
+        C.stop_old(self.root, "deadlift", history=lambda _r: [now, old])
+        self.build(release, [now, old])
+        self.assertNotIn("deadlift.v1.mp4", os.listdir(self.path(C.PUBLIC_DIR)))
+
+    def test_stop_old_keeps_to_the_history(self):
+        self.add()
+        with self.assertRaisesRegex(C.Refused, "rev must go up"):
+            C.stop_old(self.root, "deadlift", history=lambda _r: [a_list(7, deadlift=row(1))])
+        self.assertNotIn("from", C.read_list(self.root)["clips"]["deadlift"])
+
+    def test_a_refused_add_leaves_the_files_that_wait_for_upload(self):
+        self.add()
+        self.add(n=2, body=b"two")
+        for n in (1, 2):
+            with self.assertRaisesRegex(C.Refused, "needs a higher one"):
+                self.add(n=n, body=b"film" if n == 1 else b"two")
+        self.assertEqual(len(os.listdir(self.path(C.READY_DIR))), 4)
+
     def test_a_clip_that_comes_back_never_brings_its_older_films(self):
         self.save_list(a_list(2))
         new = self.add(n=2, body=b"two", history=[a_list(2), a_list(1, deadlift=row(1))])
@@ -371,6 +409,7 @@ class Build(Folder):
         super().setUp()
         self.save_list(a_list(3, deadlift=row(2, b"new")))
         self.say_ok("deadlift", 2, b"new")
+        self.say_ok("deadlift", 1, b"film")
         self.history = [a_list(2, deadlift=row(1), lateral_raise=row(7)), a_list(1, lateral_raise=row(7))]
 
     def test_the_older_number_of_a_listed_key_is_in_the_build_and_a_taken_away_clip_is_not(self):
@@ -385,6 +424,7 @@ class Build(Folder):
     def test_every_older_number_stays_not_only_the_newest_one(self):
         self.save_list(a_list(3, deadlift=row(3, b"three")))
         self.say_ok("deadlift", 3, b"three")
+        self.say_ok("deadlift", 2, b"two")
         release = {C.film_name("deadlift", n): b for n, b in ((1, b"film"), (2, b"two"), (3, b"three"))}
         release.update({C.still_name("deadlift", n): b"still" for n in (1, 2, 3)})
         self.build(release, [a_list(2, deadlift=row(2, b"two")), a_list(1, deadlift=row(1))])
@@ -453,6 +493,20 @@ class History(WithGit):
         self.assertEqual(C.earlier_lists(shallow, whole=False), lists[-1:])  # `add` on the laptop
 
 
+class Merged(WithGit):
+    def test_a_list_that_was_changed_only_in_a_merge_is_found_one_time(self):
+        self.git("init", "-q", "-b", "main")
+        self.commit_list(a_list(1, deadlift=row(1)))
+        self.git("checkout", "-q", "-b", "side")
+        self.commit_list(a_list(2, deadlift=row(2)))
+        self.git("checkout", "-q", "main")
+        self.commit_list(a_list(3, deadlift=row(3)))
+        self.git("merge", "-q", "--no-commit", "-s", "ours", "side")
+        self.commit_list(a_list(4, deadlift=row(4)))
+        self.commit_list(a_list(5, deadlift=row(5)))
+        self.assertEqual(sorted(one["rev"] for one in C.earlier_lists(self.root)), [1, 2, 3, 4, 5])
+
+
 class Drafts(WithGit):
     def test_a_draft_in_git_with_files_that_never_went_up_does_not_stop_the_build(self):
         self.git("init", "-q")
@@ -507,6 +561,33 @@ class Upload(Folder):
         self.assertEqual([c[1] for c in self.calls], ["view"])
         self.assertEqual(len(self.upload(there[:948])), 2)
 
+    def many(self, count):
+        keys = [f"move_{i}" for i in range(count)]
+        C._write(self.root, C.LIBRARY_PATH, "".join(f'  {{"key": "{k}", "name": "x"}},\n' for k in keys))
+        self.save_list(a_list(9, **{k: row(1) for k in keys}))
+        self.reviews = [reviewed(k, 1) for k in keys]
+        self.save_reviews()
+        for k in keys:
+            self.put(f"{C.READY_DIR}/{k}.v1.mp4", b"film")
+            self.put(f"{C.READY_DIR}/{k}.v1.still.webp", b"still")
+        return [name for k in keys for name in (f"{k}.v1.mp4", f"{k}.v1.still.webp")]
+
+    def test_more_than_one_load_goes_up_and_comes_back_whole(self):
+        names = self.many(30)
+        self.assertEqual(sorted(self.upload(None)), sorted(names))
+        sent = [os.path.basename(f) for c in self.calls if c[1] == "upload" for f in c[3:]]
+        self.assertEqual(sorted(sent), sorted(names))
+        asked = []
+        C.fetch_from_release(names, "x", gh=lambda *a: asked.append(a) or types.SimpleNamespace(returncode=0))
+        self.assertEqual(sorted(n for a in asked for n in a if n.startswith("move_")), sorted(names))
+
+    def test_an_upload_that_stopped_is_red(self):
+        def gh(*args):
+            ok = args[1] != "upload"
+            return types.SimpleNamespace(returncode=0 if ok else 1, stdout='{"assets": []}', stderr="HTTP 502")
+        with self.assertRaisesRegex(C.Refused, "the upload stopped .*502"):
+            C.upload(self.root, gh=gh, history=lambda _r: [])
+
     def test_only_what_is_not_there_goes_up(self):
         there = [self.asset("deadlift.v1.mp4", b"film")]
         self.assertEqual(self.upload(there), ["deadlift.v1.still.webp"])
@@ -536,6 +617,7 @@ class Upload(Folder):
     def test_an_older_number_that_is_nowhere_stops_the_upload(self):
         self.save_list(a_list(2, deadlift=row(1), lateral_raise=row(8)))
         self.add("lateral_raise", 9, b"nine")
+        self.say_ok("lateral_raise", 8, b"film")
         with self.assertRaisesRegex(C.Refused, "lateral_raise.v8.mp4: not on the release and not in deploy/clips/ready"):
             self.upload([], [a_list(2, deadlift=row(1), lateral_raise=row(8))])
         self.assertEqual([c[1] for c in self.calls], ["view"])
@@ -562,6 +644,7 @@ class Verify(WithGit):
         super().setUp()
         self.git("init", "-q")
         self.say_ok("deadlift", 2, b"new")
+        self.say_ok("deadlift", 1, b"film")
         self.commit_list(a_list(1, deadlift=row(1)))
         self.commit_list(a_list(2, deadlift=row(2, b"new")))
         for name, body in self.FILES.items():
@@ -610,6 +693,25 @@ class Verify(WithGit):
         self.commit_list(a_list(3))
         self.refused("list-1.json: not the list of this commit")
 
+    def test_a_film_without_its_ok_does_not_go_live(self):
+        self.reviews[0]["verdict"] = "FIX"
+        self.save_reviews()
+        self.refused("says FIX")
+
+    def test_an_older_copy_of_main_does_not_go_live(self):
+        far = tempfile.mkdtemp(prefix="clips-far-")
+        self.addCleanup(shutil.rmtree, far, True)
+        self.git("clone", "-q", "--bare", ".", far)
+        self.git("remote", "add", "origin", far)
+        self.git("push", "-q", "origin", "HEAD:refs/heads/main")
+        self.assertEqual(len(C.verify(self.root)), 4)
+        self.commit_list(a_list(3, deadlift={**row(2, b"new"), "from": 2}))
+        self.git("push", "-q", "origin", "HEAD:refs/heads/main")
+        self.git("checkout", "-q", "HEAD~1")
+        self.refused("main has another list")
+        self.git("remote", "set-url", "origin", far + "-gone")
+        self.refused("the newest main cannot be read")
+
     def test_a_changed_list_that_is_not_committed_does_not_count(self):
         self.save_list(a_list(3))
         self.assertEqual(len(C.verify(self.root)), 4)
@@ -644,7 +746,7 @@ class Committed(unittest.TestCase):
         data = C.read_list(ROOT)
         with mock.patch.object(C, "FIRST_REV", 1000):
             self.assertEqual(C.list_problems(data, C.read_library(ROOT)), [])
-        self.assertEqual(C.unreviewed(data, C.load_reviewed(ROOT)), [])
+        self.assertEqual(C.unreviewed(data, [], C.load_reviewed(ROOT)), [])
         self.assertTrue(data["clips"])
         self.assertEqual(C._read(ROOT, C.LIST_PATH), C.list_text(data), "the site serves this form: write it with add")
         # v6 was the old look, on phones of today: the new one starts at 7 (design decision 4)

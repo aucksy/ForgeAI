@@ -24,6 +24,7 @@ jobs:
           fetch-depth: 0  # the older numbers of a clip come from the history of the list
           filter: blob:none
           sparse-checkout: |
+            .github/workflows
             scripts
             deploy/clips
             apps/mobile/src/tracker

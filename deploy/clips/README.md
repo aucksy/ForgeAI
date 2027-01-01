@@ -17,5 +17,5 @@
   `npx wrangler deploy` in `deploy/clips`. It stops when the folder is not exactly the site of your commit.
 - Look after it: open https://clips.mettleup.fit/list-1.json and one film.
 - Way back for one clip: take its row out of `list-1.json`, `rev` + 1, `app`, push, build, publish. Phones follow in 24 hours.
-- Way back for the site: put the older list back in git with `rev` + 1 (higher than ever), `app`, push, build, publish. A clip whose number
+- Way back for the site (leave out each clip that was taken away because it was wrong; the tool refuses it): put the older list back in git with `rev` + 1 (higher than ever), `app`, push, build, publish. A clip whose number
   went up since then keeps the higher number: `add` its old film once more with a new number.

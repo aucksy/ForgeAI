@@ -171,6 +171,15 @@ def history_problems(data: dict, earlier: list[dict]) -> list[str]:
                 out.append(f"{key}: number {row['n']} is lower than the earlier number {was['n']}")
             elif row["n"] == was["n"]:
                 out.append(f"{key}: number {row['n']} had other files before; a changed clip needs a new number")
+    for key, row in data["clips"].items():  # a clip that was taken away was wrong: none of its old films comes back
+        had = [old for old in earlier if old != data and key in old["clips"]]
+        if not had:
+            continue
+        newest = max(old["rev"] for old in had)
+        top = max(old["clips"][key]["n"] for old in had)
+        if any(old != data and old["rev"] > newest for old in earlier) and row.get("from", 1) <= top:
+            out.append(f"{key}: it was taken away after number {top}; it comes back only with a higher number and `from` "
+                       f"above {top} (`add` a new film)")
     return sorted(set(out))
 
 
@@ -200,9 +209,16 @@ def review_problems(reviewed: dict, key: str, n: int, sha: str) -> list[str]:
     return []
 
 
-def unreviewed(data: dict, reviewed: dict) -> list[str]:
-    """Only the numbers of the list: an older one had its OK when it was on a list, and `from` stops the wrong ones."""
-    return [p for key, row in sorted(data["clips"].items()) for p in review_problems(reviewed, key, row["n"], row["sha"])]
+def unreviewed(data: dict, earlier: list[dict], reviewed: dict) -> list[str]:
+    """Each film that goes on the site needs its OK: the numbers of the list, and the older ones that still may play."""
+    out = [p for key, row in data["clips"].items() for p in review_problems(reviewed, key, row["n"], row["sha"])]
+    for old in earlier:
+        for key, row in old["clips"].items():
+            now = data["clips"].get(key)
+            if now and now.get("from", 1) <= row["n"] < now["n"]:
+                out += [f"{p}. It is an older film: `stop-old {key}` takes it off the site"
+                        for p in review_problems(reviewed, key, row["n"], row["sha"])]
+    return sorted(set(out))
 
 
 def wanted_files(data: dict, earlier: list[dict]) -> dict[str, tuple[int, str]]:
@@ -282,7 +298,9 @@ def earlier_lists(root: str, whole: bool = True) -> list[dict]:
                           "Get it with `git fetch --deepen=500 origin main` (again, until this step goes on) or, all of "
                           "it, `git fetch --unshallow origin`; in GitHub Actions: fetch-depth: 0")
     out = []
-    for sha in git("log", "--full-history", LIST_BORN, "--diff-filter=AM", "--format=%H", "--", LIST_PATH).split():
+    # -m: also a list that was changed only in a merge; git then names that commit one time for each parent.
+    shas = git("log", "--full-history", "-m", LIST_BORN, "--diff-filter=AM", "--format=%H", "--", LIST_PATH).split()
+    for sha in dict.fromkeys(shas):
         out.append(json.loads(git("show", f"{sha}:{LIST_PATH}")))
     return [one for one in out if one["rev"] >= FIRST_REV]
 
@@ -382,8 +400,8 @@ def _add_all(root: str, films: list[tuple[str, str, int]], stop_old: bool, probe
            "clips": {**data["clips"], **{key: row for key, row, _ in taken if row}}}
     problems = [why for _, _, why in taken if why] or list_problems(new, keys) or history_problems(new, earlier)
     if problems:
-        # A film that is on the list keeps its files: they may still wait for `upload`.
-        _drop_ready(root, [(k, n) for _, k, n in films if data["clips"].get(k, {}).get("n") != n])
+        # Only what this run wrote: files of an earlier `add` may still wait for `upload`.
+        _drop_ready(root, [(key, row["n"]) for key, row, _ in taken if row])
         raise Refused("nothing is written:\n  " + "\n  ".join(problems))
     _write(root, LIST_PATH, list_text(new))
     return new
@@ -436,7 +454,7 @@ def upload(root: str, gh=_gh, history=earlier_lists) -> list[str]:
     data = read_list(root)
     _refuse_if(list_problems(data, read_library(root)), "the list is refused:")
     earlier = history(root)
-    _refuse_if(history_problems(data, earlier) or unreviewed(data, load_reviewed(root)), "the list is refused:")
+    _refuse_if(history_problems(data, earlier) or unreviewed(data, earlier, load_reviewed(root)), "the list is refused:")
     seen = gh("release", "view", RELEASE, "--json", "assets")
     if seen.returncode and "release not found" not in seen.stderr:
         raise Refused(f"the release {RELEASE} cannot be read: {seen.stderr.strip()}")
@@ -501,7 +519,7 @@ def build(root: str, fetch=fetch_from_release, history=earlier_lists) -> dict[st
     data = read_list(root)
     _refuse_if(list_problems(data, read_library(root)), "the list is refused:")
     earlier = history(root)
-    _refuse_if(history_problems(data, earlier) or unreviewed(data, load_reviewed(root)), "the list is refused:")
+    _refuse_if(history_problems(data, earlier) or unreviewed(data, earlier, load_reviewed(root)), "the list is refused:")
     files = wanted_files(data, earlier)
     public = os.path.join(root, PUBLIC_DIR)
     shutil.rmtree(public, ignore_errors=True)
@@ -517,13 +535,31 @@ def build(root: str, fetch=fetch_from_release, history=earlier_lists) -> dict[st
     return files
 
 
+def newest_problems(root: str) -> list[str]:
+    """An older copy of main with its own older folder must not go live: it would bring back a film that was stopped."""
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8")
+
+    if "origin" not in git("remote").stdout.split():
+        return []  # only a copy of a test has no origin; the deploy gate refuses it
+    got = git("fetch", "-q", "origin", "main")
+    if got.returncode:
+        return [f"the newest main cannot be read: {got.stderr.strip()}"]
+    if git("show", f"FETCH_HEAD:{LIST_PATH}").stdout != git("show", f"HEAD:{LIST_PATH}").stdout:
+        return ["main has another list than this commit: take the newest main and its own build"]
+    return []
+
+
 def verify(root: str, history=earlier_lists) -> dict[str, tuple[int, str]]:
     """Reads the list of the commit, not the file on the disk: the commit is what the deploy gate judges."""
     r = subprocess.run(["git", "show", f"HEAD:{LIST_PATH}"], cwd=root, capture_output=True, text=True, encoding="utf-8")
     if r.returncode:
         raise Refused(f"this commit has no {LIST_PATH}: {r.stderr.strip()}")
     data = json.loads(r.stdout)
-    files = wanted_files(data, history(root))
+    earlier = history(root)
+    _refuse_if(list_problems(data, read_library(root)) or history_problems(data, earlier)
+               or unreviewed(data, earlier, load_reviewed(root)) or newest_problems(root), "the list is refused:")
+    files = wanted_files(data, earlier)
     public = os.path.join(root, PUBLIC_DIR)
     problems = []
     for name, text, what in (("list-1.json", list_text(data), "the list of this commit"),
