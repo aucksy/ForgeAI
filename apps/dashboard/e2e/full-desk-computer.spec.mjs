@@ -72,6 +72,22 @@ function grow(server, seed) {
   }
 }
 
+/** Fills a disk of its own to the last byte. The browser writes to it at the same time, so a count of free bytes is old at
+ *  once (TF-666): the big part goes first, then small quick parts, and each part asks for the count again. */
+function fillDisk(disk) {
+  for (let n = 1; n <= 60; n += 1) {
+    const { bavail, bsize } = statfsSync(disk);
+    if (bavail === 0) return;
+    const blocks = bavail > 1024 ? bavail - 512 : Math.max(1, Math.floor(bavail / (n > 20 ? 2 : 1)));
+    try {
+      execFileSync('fallocate', ['-l', String(blocks * bsize), `${disk}/filler-${n}`], { stdio: 'pipe' });
+    } catch {
+      // quiet: the browser took a part of this room first; the next turn asks how much is left
+    }
+  }
+  throw new Error(`the small disk is not full after 60 parts: ${statfsSync(disk).bavail} blocks are free`);
+}
+
 /** Chrome asks for the room of a site only every 30 seconds of real time and trusts its last answer in between. */
 const chromeLooksAgain = () => new Promise((r) => setTimeout(r, 35_000));
 
@@ -211,8 +227,7 @@ test('a real small disk with no space left: the desk never loses the payment and
     try {
       const server = await bigGym(page);
       await goOffline(page, server);
-      const { bavail, bsize } = statfsSync(disk);
-      execFileSync('fallocate', ['-l', String(Math.max(1, bavail * bsize)), `${disk}/filler`]);
+      fillDisk(disk);
       await chromeLooksAgain();
 
       await page.getByRole('button', { name: 'Collect payment' }).tap();
