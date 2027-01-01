@@ -123,7 +123,7 @@ test('F685 owner: the button, the list and YouTube in a new tab; phone and compu
     await expect(button(page)).toBeFocused();
   }
 
-  // The cross closes it too, and "See all help videos" goes to the card with all of them.
+  // The cross closes it too, and "See all help videos" opens the card with all of them, on the screen.
   await button(page).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(list(page)).toHaveCount(0);
@@ -132,15 +132,37 @@ test('F685 owner: the button, the list and YouTube in a new tab; phone and compu
   await page.getByTestId('page-videos-all').click();
   await expect(title(page)).toHaveText('Help and feedback');
   await expect(list(page)).toHaveCount(0);
-  await see(card(page));
+  for (const width of [1280, 360]) {
+    if (width === 360) await load(page, '/feedback/videos'); // the same address, opened new on a phone
+    await expect(rows(card(page))).toHaveCount(ALL.length);
+    await expect(page.getByTestId('all-videos-show')).toHaveText('Hide the videos');
+    await expect(card(page).getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 1 });
+    await expect(rows(card(page)).first()).toBeInViewport({ ratio: 1 });
+    await shot(page, `see-all-${width}`);
+  }
+  await page.getByTestId('all-videos-show').click();
+  await expect(rows(card(page))).toHaveCount(0);
+  // Under this address the button has no way to where you already are.
+  await button(page).click();
+  await see(list(page));
+  await expect(page.getByTestId('page-videos-all')).toHaveCount(0);
 });
 
 test('F685 one video, no video, other addresses of a page, and another page while the list is open', async ({ page }) => {
   await videos(page, ALL);
   await openApp(page);
   await startOnlineGym(page);
-  await load(page, '/money');
+  await load(page, '/money', { lang: 'hinglish' });
   await button(page).click();
+  await see(page.getByRole('dialog', { name: 'Is page ka help video' }));
+  await expect(list(page)).toContainText('Video Hindi mein hai aur YouTube par khulta hai.');
+  await load(page, '/money', { width: 1280 });
+  await expect(button(page)).toHaveText('Help video');
+  await load(page, '/money');
+  await expect(button(page)).toHaveAccessibleName('Help video');
+  await button(page).click();
+  await see(page.getByRole('dialog', { name: 'Help video for this page' }));
+  await expect(list(page)).toContainText('The video is in Hindi and opens on YouTube.');
   await expect(rows(list(page))).toHaveCount(1);
 
   // Another page closes the list; a page with no video has no button.
@@ -168,7 +190,7 @@ test('F685 nothing moves when the answer comes late; a page with no video is the
   const web = await videos(page, ALL);
   await openApp(page);
   await startOnlineGym(page);
-  for (const width of [320, 360, 1000, 1280]) {
+  for (const width of [320, 360, 1000, 1180, 1280]) {
     for (const path of ['/', '/members']) {
       let free;
       web.hold = new Promise((done) => { free = done; });
@@ -195,16 +217,23 @@ test('F685 nothing moves when the answer comes late; a page with no video is the
 });
 
 test('F685 one member with a long name: the button stays on the screen', async ({ page }) => {
-  await videos(page, ALL);
+  const web = await videos(page, ALL);
   await openApp(page);
   await startOnlineGym(page);
   const name = 'Venkatanarasimha Rajagopal'; // 26 letters
   await addMember(page, { name, phone: '98290 11223' });
   await openMember(page, name);
   const path = await page.evaluate(() => window.location.hash.slice(1));
-  for (const width of [320, 360, 1000]) {
+  for (const width of [320, 360, 1000, 1180, 1280]) {
+    let free;
+    web.hold = new Promise((done) => { free = done; });
     await load(page, path, { width });
+    const before = await titleBar(page);
+    web.hold = null;
+    free();
     await see(button(page));
+    // On a phone a long name may take a second line, once (design D2). On a computer nothing moves.
+    if (width >= 1000) expect(await titleBar(page), `at ${width}`).toEqual(before);
     const box = await button(page).boundingBox();
     expect(box.x + box.width, `at ${width}`).toBeLessThanOrEqual(width);
     if (width < 400) await expectFitsPhone(page, `(one member at ${width})`);
@@ -219,7 +248,7 @@ test('F685 the front desk: only videos of its own work', async ({ page, browser 
   await startOnlineGym(page);
   await addDeskPerson(page);
   const desk = await secondPhone(browser, server);
-  await videos(desk, ALL);
+  await videos(desk, [...ALL, V('expenses', ['/expenses'], 'Write down what the gym spends', 'Gym ka kharcha likho', 70)]);
   await signIn(desk, DESK.phone);
   await go(desk, '/members');
   await button(desk).click();
@@ -370,6 +399,29 @@ test('F685 the real list with every film: the words fit on a small phone, Englis
     await expectFitsPhone(page, `(all films, ${lang})`);
     await shot(page, `real-all-${lang}`, true);
   }
+});
+
+test('F685 the AI Assistant draws its own title: the button stands there too', async ({ page }) => {
+  await videos(page, [...ALL, V('assistant', ['/assistant'], 'Ask the AI Assistant a question, or give it a job', 'AI Assistant se sawaal poochho, ya usse kaam karao', 68, true)]);
+  const server = await openApp(page);
+  const base = server.answer.bind(server);
+  server.answer = (fn, args) => {
+    if (fn === 'owner_ai_wallet') return { ok: true, balance: 84, free_left: 34, monthly_free: 100, plan: 'pro', billing: 'yearly', trial: false, month: '2026-10', low_at: 5, packs: [], recent: [] };
+    if (fn === 'owner_ai_tasks') return { ok: true, tasks: [] };
+    return base(fn, args);
+  };
+  await startOnlineGym(page);
+  for (const width of [360, 1280]) {
+    await load(page, '/assistant', { width });
+    await see(button(page));
+    await expect(title(page)).toHaveAccessibleName('AI Assistant');
+    const [a, b] = [await title(page).boundingBox(), await button(page).boundingBox()];
+    expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2), `at ${width}`).toBeLessThan(8);
+    if (width === 360) await expectFitsPhone(page, '(the AI Assistant with the button)');
+    await shot(page, `assistant-${width}`);
+  }
+  await button(page).click();
+  await expect(rows(list(page))).toHaveCount(1);
 });
 
 test('F685 a page with a new feature and a video: the dot first, then the button', async ({ page }) => {

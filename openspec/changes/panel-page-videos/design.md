@@ -5,10 +5,11 @@
 
 ## D2. The look
 - Round button: 32 px circle, `accentSoft` fill, 1 px accent border, a plain filled triangle (16 px) in the accent colour. The touch area is 44 x 44.
-- Computer wider than 1100 px: a pill of the same colours, 32 px high, triangle + "Help videos", 13 px, weight 700. From 861 to 1100 px: the round button, because the title bar needs the room for its own buttons. Touch area 44 high.
+- Computer of 1280 px or wider: a pill of the same colours, 32 px high, triangle + "Help videos", 13 px, weight 700. From 861 to 1279 px: the round button, because the title bar needs the room for its own buttons. Touch area 44 high.
 - The touch area must not make the title bar higher: the button has a vertical margin of -8 px. So nothing moves when the button comes. One exception, accepted: on the page of ONE member with a long name on a phone, the name may take a second line. It happens at most once for each opening of the panel, because the answer is known after that.
 - On Today (phone) the date stays at the right end of the same line.
-- Name for screen readers: "Help videos"; `aria-haspopup="dialog"`. It stands right after the title, so it needs no page name.
+- The AI Assistant page draws its own title (`AssistantHome.tsx`), so it takes the same context itself; its side panel does not.
+- Name for screen readers: "Help videos" (one video: "Help video"); `aria-haspopup="dialog"`. It stands right after the title, so it needs no page name.
 - No badge with a number, no movement, no dot of its own. The dot of a new feature stays left of it.
 
 ## D3. The list
@@ -16,7 +17,7 @@
 1. The line "The videos are in Hindi and open on YouTube."
 2. One row for each video. The WHOLE row is one link (`target="_blank" rel="noopener noreferrer"`), at least 64 px high: triangle in a circle; the Hindi title (`lang="hi"`, 16 px, 700); the small line in the language of the panel (14 px); the length at the right ("2:33").
 3. The line "Video not opening? Your Wi-Fi may block YouTube. Try mobile data."
-4. The link "See all help videos" -> `/feedback`. It closes the list. On `/feedback` itself it is not shown.
+4. The link "See all help videos" -> `/feedback/videos`. It closes the list, and Help and feedback opens AT its card, with the videos open. On Help and feedback itself the link is not shown.
 One video also opens the list: the person sees what it is and how long it is before YouTube opens.
 A tap on a video leaves the list open, so the person comes back to the same place. Another page, Escape and the cross close it, and the focus goes back to the button (the `Sheet` does that).
 
@@ -94,6 +95,7 @@ The name over each group is in the card's own list, drawn through `t()`, because
 | Line 1 | The videos are in Hindi and open on YouTube. | Videos Hindi mein hain aur YouTube par khulte hain. |
 | No internet | You are offline. Connect to the internet to watch a video. | Internet nahi hai. Video dekhne ke liye internet on karo. |
 | Does not open | Video not opening? Your Wi-Fi may block YouTube. Try mobile data. | Video nahi khul raha? Ho sakta hai aapka Wi-Fi YouTube block karta hai. Mobile data try karo. |
+| One video: button, title, line 1 | Help video / Help video for this page / The video is in Hindi and opens on YouTube. | Help video / Is page ka help video / Video Hindi mein hai aur YouTube par khulta hai. |
 | Link | See all help videos | Saare help videos dekho |
 | Card title | Help videos for the admin app | Admin app ke help videos |
 | Card line | Short Hindi videos show you how to use the pages. | Chhote Hindi videos dikhate hain ki pages kaise use karein. |

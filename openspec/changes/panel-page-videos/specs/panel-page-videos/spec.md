@@ -40,6 +40,10 @@ The gym panel SHALL show a round play button beside the title of a page that has
 - **THEN** there is no button
 - **AND** on a page with both kinds, the list has only the videos of work that the desk may do
 
+#### Scenario: the AI Assistant page
+- **WHEN** the owner opens the page of the AI Assistant and it has a video
+- **THEN** the button stands beside its title too, and not in the side panel
+
 #### Scenario: a page this person cannot open
 - **WHEN** the front desk opens the address of a page of the owner
 - **THEN** there is no button
@@ -66,7 +70,11 @@ A tap on the button SHALL open a list of the videos for this page. Each row SHAL
 
 #### Scenario: one video
 - **WHEN** the page has one video
-- **THEN** the list opens with one row
+- **THEN** the list opens with one row, and every line speaks of one video ("Help video")
+
+#### Scenario: see all
+- **WHEN** the person taps "See all help videos"
+- **THEN** Help and feedback opens at the card of all videos, and the videos are open
 
 #### Scenario: close
 - **WHEN** the person uses Escape or the cross

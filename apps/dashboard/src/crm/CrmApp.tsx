@@ -488,7 +488,7 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
     case 'feed':
       return <GymFeedScreen />;
     case 'feedback':
-      return <FeedbackScreen />;
+      return <FeedbackScreen showVideos={id === 'videos'} />;
     case 'branches':
       return <AllBranchesScreen />;
     case 'growth':

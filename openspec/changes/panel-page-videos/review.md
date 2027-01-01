@@ -16,3 +16,15 @@ goldfish-critic, 1 Jan 2027, plan version 1: 3 A, 8 B, 1 C. Every point was chec
 | 10 B | D1 and D2 did not agree on the name | Repaired: "Help videos" |
 | 11 B | Seven lines that a weak reader misreads | Repaired in D10 |
 | 12 C | One video, kept answers, the dot | Repaired: D9, D4, task 2.6 |
+
+## Fresh proof round, 1 Jan 2027
+A fresh helper proved the 29 scenarios on the build: 28 PASS, 0 FAIL, 1 waited for the whole round (verify.md). It found five weak points that no scenario named.
+
+| # | Point | Answer |
+| --- | --- | --- |
+| 1 | "See all help videos" landed at the top of the page, with the card closed and far below | Repaired: `/feedback/videos` opens at the card, videos open; browser test at 360 and 1280 px |
+| 2 | The AI Assistant page draws its own title, so it had no button | Repaired, browser test at 360 and 1280 px |
+| 3 | The pill at 1101 to 1279 px could push the buttons of a page | Repaired: round up to 1279 px; "nothing moves" now also at 1180 px, and for a long name on a computer |
+| 4 | One video, but "Help videos" | Repaired: words for one (D10) |
+| 5 | The line about the Wi-Fi stands under a long list | Not repaired on purpose: a page has at most five videos, and the list scrolls |
+| 6 | The check of the desk on Expenses could not fail | Repaired: the test now has a video for Expenses |

@@ -41,7 +41,7 @@ import { takeWantedReply } from '../useHelpReplies';
 
 const POLL_MS = 5_000;
 
-export function FeedbackScreen() {
+export function FeedbackScreen({ showVideos = false }: { showVideos?: boolean }) {
   // R-1392: what was already asked in the AI Assistant.
   const [text, setText] = useState(() => takeHelpDraft(FEEDBACK_MAX));
   const [sending, setSending] = useState(false);
@@ -167,7 +167,7 @@ export function FeedbackScreen() {
         <SupportLine />
       </Card>
       <HelpVideosCard />
-      <AllVideosCard />
+      <AllVideosCard show={showVideos} />
       <YourQuestions history={history} setHistory={setHistory} forgeKey={forgeKey} />
       {online && owner && <ForgeAccessCard />}
     </>

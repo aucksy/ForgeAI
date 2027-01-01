@@ -6,7 +6,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import { useRole } from '../auth/AuthProvider';
 import { getLang, t } from '../lang/lang';
-import { lengthWords, usePageVideos, videosFor, type PageVideo } from '../logic/pageVideos';
+import { lengthWords, pageKey, usePageVideos, videosFor, type PageVideo } from '../logic/pageVideos';
 import { PageHelpContext, Sheet, TOUCH, color, font, radius, space, useMediaQuery } from './kit';
 import { useOffline } from './offlineContext';
 import { navigate, useRoute } from './router';
@@ -23,20 +23,21 @@ export function PageVideosProvider({ enabled, children }: { enabled: boolean; ch
   if (openOn !== null && openOn !== path) setOpenOn(null);
   return (
     <>
-      <PageHelpContext.Provider value={videos.length > 0 ? <PageVideosButton onOpen={() => setOpenOn(path)} /> : null}>{children}</PageHelpContext.Provider>
-      {open && <PageVideosSheet videos={videos} all={path !== '/feedback'} onClose={() => setOpenOn(null)} />}
+      <PageHelpContext.Provider value={videos.length > 0 ? <PageVideosButton one={videos.length === 1} onOpen={() => setOpenOn(path)} /> : null}>{children}</PageHelpContext.Provider>
+      {open && <PageVideosSheet videos={videos} all={pageKey(path) !== '/feedback'} onClose={() => setOpenOn(null)} />}
     </>
   );
 }
 
-function PageVideosButton({ onOpen }: { onOpen: () => void }) {
+function PageVideosButton({ one, onOpen }: { one: boolean; onOpen: () => void }) {
   // The words only where the title bar has room for them beside its buttons.
-  const round = useMediaQuery('(max-width: 1100px)');
+  const round = useMediaQuery('(max-width: 1279px)');
+  const words = one ? t('Help video') : t('Help videos');
   return (
     <button
       type="button"
       data-testid="page-videos"
-      aria-label={t('Help videos')}
+      aria-label={words}
       aria-haspopup="dialog"
       onClick={onOpen}
       style={{
@@ -57,7 +58,7 @@ function PageVideosButton({ onOpen }: { onOpen: () => void }) {
     >
       <span style={{ ...mark, width: round ? ROUND : undefined, padding: round ? 0 : '0 14px 0 11px' }}>
         <Triangle size={round ? 15 : 13} nudge={round ? 1.5 : 0} />
-        {!round && t('Help videos')}
+        {!round && words}
       </span>
     </button>
   );
@@ -65,11 +66,18 @@ function PageVideosButton({ onOpen }: { onOpen: () => void }) {
 
 function PageVideosSheet({ videos, all, onClose }: { videos: readonly PageVideo[]; all: boolean; onClose: () => void }) {
   const { offline } = useOffline();
+  const one = videos.length === 1;
   const away = offline || (typeof navigator !== 'undefined' && navigator.onLine === false);
   return (
-    <Sheet title={t('Help videos for this page')} onClose={onClose}>
+    <Sheet title={one ? t('Help video for this page') : t('Help videos for this page')} onClose={onClose}>
       <div data-testid="page-videos-list">
-        <p style={small}>{away ? t('You are offline. Connect to the internet to watch a video.') : t('The videos are in Hindi and open on YouTube.')}</p>
+        <p style={small}>
+          {away
+            ? t('You are offline. Connect to the internet to watch a video.')
+            : one
+              ? t('The video is in Hindi and opens on YouTube.')
+              : t('The videos are in Hindi and open on YouTube.')}
+        </p>
         <div style={{ display: 'grid', gap: space.md, margin: `${space.lg}px 0` }}>
           {videos.map((v) => (
             <PageVideoRow key={v.key} video={v} />
@@ -77,7 +85,7 @@ function PageVideosSheet({ videos, all, onClose }: { videos: readonly PageVideo[
         </div>
         <p style={small}>{t('Video not opening? Your Wi-Fi may block YouTube. Try mobile data.')}</p>
         {all && (
-          <button type="button" data-testid="page-videos-all" onClick={() => navigate('/feedback')} style={link}>
+          <button type="button" data-testid="page-videos-all" onClick={() => navigate('/feedback/videos')} style={link}>
             {t('See all help videos')}
           </button>
         )}
