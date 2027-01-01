@@ -83,7 +83,7 @@ class Gate(unittest.TestCase):
         name = "Device QA (partial {}, own server on Android {}, profile {})"
         self.assertEqual(pg.partial_kind(name.format("u1405real noaffected", "34", "owner")), "owner")
         self.assertEqual(pg.partial_kind(name.format("u1405real", "34", "default")), "default")
-        for p in ("u1422real", "ufeedreal"):  # TF-688
+        for p in ("u1422real", "ufeedreal"):  # R-1293
             self.assertEqual(pg.partial_kind(name.format(p + " noaffected", "34", "owner")), "owner")
         self.assertEqual(pg.partial_parts(name.format("u1405real noaffected", "34", "owner")), {"u1405real", "noaffected"})
         for title in (name.format("u704", "34", "owner"), name.format("u1405real,u704", "34", "owner"),
@@ -95,7 +95,7 @@ class Gate(unittest.TestCase):
     def test_a_part_of_the_small_server_really_refuses_the_live_one(self):
         root = pathlib.Path(pg.__file__).resolve().parents[2] / "apps/mobile/qa"
         runner = (root / "run-device-qa.sh").read_text(encoding="utf-8")
-        # TF-688: the runner says which parts begin with "is this the small server?"; each of them is in the list, no other is.
+        # R-1293: the runner says which parts begin with "is this the small server?"; each of them is in the list, no other is.
         parts = {b.split("() {", 1)[0]: b.split("\n}\n", 1)[0] for b in runner.split("\npart_")[1:]}
         small = {p: m.group(1) for p, body in parts.items() if (m := re.search(r"\{ (\w+_server) ready && ", body))}
         self.assertIn("u1422real", small)
@@ -356,7 +356,7 @@ class RoundParts(unittest.TestCase):
         self.assertEqual(pg.pack_runs(["u1405real"]), ["u1405real"])
         self.assertEqual(pg.pack_runs(["u1405real", "u750"]), ["u750", "u1405real"], "the small server: a run of its own")
         self.assertEqual(pg.pack_runs(["u1422real", "u1405real", "u750"]), ["u750", "u1405real", "u1422real"],
-                         "TF-688: one run for each of them; nobody tried two of them on one small server")
+                         "R-1293: one run for each of them; nobody tried two of them on one small server")
         self.assertEqual(pg.pack_runs(["j", "c", "u750"], k=3), ["c,j", "u750"])
         runs = pg.pack_runs(["uatc", "u725", "u344", "u701", "u942", "w"], k=3)
         self.assertEqual(len(runs), 3)
