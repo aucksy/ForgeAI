@@ -135,7 +135,7 @@ test.describe('phone', () => {
 
     const section = page.getByRole('list', { name: 'Ready-made challenges' });
     await expect(section).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('These challenges are ready to use. Turn one on, and members see it with their progress under My gym in the MettleUp app.', { exact: false })).toBeVisible();
+    await expect(page.getByText('These challenges are ready to use. Turn one on, and members see it with their progress on the leaderboard in the MettleUp app.', { exact: false })).toBeVisible();
     // Without 0091 the server cannot count visits: only the workout cards show.
     await expect(card(page, 'workout-habit')).toBeVisible();
     await expect(card(page, 'easy-start')).toBeVisible();

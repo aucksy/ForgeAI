@@ -1369,19 +1369,6 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
-    // R-1402 (gym-feed, task 3.11): moves to the top of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel deploy
-    // on the day that the app with Feed is in both stores (design D3.6, step 5).
-    id: 'pending-gym-feed-members',
-    lines: [
-      {
-        text: "Members can now share their workouts with each other. In the members' app, it is under Gym, then Feed. Only members who share see each other's workouts and the ranking with names.",
-      },
-      {
-        text: "In the members' app, your monthly challenge is now under Gym, then My gym. Shop is the second tab.",
-      },
-    ],
-  },
-  {
     // R-1424 (F664), R-1208 (F221): moves to ADMIN_NEWS at the first panel deploy after the owner taps "Start the offer" in HQ
     // (app 0.89.0 is on Google Play for everyone). Until then the setup step it opens is not there (ui/spotStepStore.ts). No
     // `feature` dot: "Set up your gym" is not in the menu.

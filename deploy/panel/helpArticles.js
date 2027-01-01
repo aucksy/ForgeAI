@@ -555,10 +555,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Run a challenge and see the leaderboard',
     text:
-      'Members who reach a goal can win free days. Only the owner can start or change a challenge. Open Challenges (on a phone, under More) and tap "Turn on". "Change" sets the goal, days or free days. ' +
+      'Set a goal, and members who reach it can win free days. Only the owner can start or change a challenge. Open Challenges (on a phone, under More) and tap "Turn on". "Change" picks its goal, days or free days. ' +
       'For your own, tap "New challenge", set "What counts", "First day", "How many days" and the goal, and tap "Start challenge". Members see it within 10 minutes. ' +
-      'With "Visits", each gym day counts once. Gave free days by hand? Tap "Mark as given". "Copy this list" copies names and results for WhatsApp, not phone numbers. Only members who share see the ranking. ' +
-      '"Kg lifted" counts the weight on the bar, dumbbells or machine. From app 0.88.0, pull-ups and dips count only added weight.',
+      'With "Visits", each day at your gym counts once. Gave the free days by hand? Tap "Mark as given". "Copy this list" copies names and results for WhatsApp, not phone numbers. ' +
+      '"Kg lifted" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight.',
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
   {
@@ -836,9 +836,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'What your gym can see, the leaderboard, and leaving a gym',
     text:
-      'In Profile, tap Settings, then "Your gym". "What my gym can see" lists what it sees. You can turn these on or off there: "Share my workouts with gym mates" (other members see your name and workouts only while it is on) ' +
-      'and "Share my workouts with my trainers". "Leave" leaves the gym. Your workouts stay on this phone. "Gym logo on my home screen" adds the gym\'s icon. ' +
-      'The ranking is in the Gym tab, in "Feed", for members who share. "Total kg lifted" counts the weight on the bar, dumbbells or machine. ' +
+      'In Profile, tap Settings, then "Your gym". "What my gym can see" lists what it sees, with these switches: "Show my name on my gym\'s leaderboard" (if off, others see "A member"), ' +
+      '"Let my gym mates see my workouts" and "Share my workouts with my trainers". "Leave" leaves the gym. Your workouts stay on this phone. "Gym logo on my home screen" adds the gym\'s icon. ' +
+      'The leaderboard is in the Gym tab, under "Ranking". "Kg lifted" counts the weight on the bar, dumbbells or machine. ' +
       'From app version 0.88.0, pull-ups and dips count only added weight. The totals in Profile also count body weight.',
     screens: [
       'apps/mobile/src/app/settings/gym-sees.tsx',
@@ -850,6 +850,7 @@ export const ALL_HELP_ARTICLES = [
     // R-1402: the Gym feed. The words of the buttons are those of apps/mobile/src/shop/feed/feedWords.ts.
     id: 'gym-feed-and-ranking',
     who: 'member',
+    unreleased: 'app 0.90.0: the Gym feed comes with this app version (R-1402)',
     title: 'Feed and ranking: see what your gym mates train',
     text:
       'Open Gym, then "Feed", and turn on "Share my workouts with gym mates". Gym mates who also share then see your name, photo, profile and workouts, and you see theirs and the ranking. ' +
@@ -878,7 +879,7 @@ export const ALL_HELP_ARTICLES = [
       '2. In a gym, choose your "Optional features". You stay in your gym even if you switch them off. ' +
       '3. Tick "I\'m 18 or older and agree to the Terms and Privacy notice" and tap "Continue". ' +
       'If you go back without agreeing, the app still works, and it asks again next time. ' +
-      'Until you agree, the optional features are paused. Your gym still sees your name, check-ins, payments and daily numbers.',
+      'Until you agree, the optional features are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.',
     screens: ['apps/mobile/src/app/terms-changed.tsx'],
   },
   {

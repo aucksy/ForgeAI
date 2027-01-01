@@ -17,8 +17,8 @@ const MAX_WORDS = 120;
 // about 250 more words of input at most, and both stay out of the prompt until they are live.
 // Raised to 49,000 (F673, 31 Dec 2026): the owner's and the member's article about the winners of a challenge, 1,133 letters.
 // 1,500 letters are about 400 more words of input at most, and both stay out of the prompt until they are live.
-// Raised to 50,000 (R-1402, 1 Jan 2027): the owner's article about the Gym feed, 700 letters, and the member's article about Feed
-// and the ranking. 2,500 letters are about 600 more words of input at most.
+// Raised to 50,000 (R-1402, 1 Jan 2027): the owner's article about the Gym feed, 700 letters; the member's article comes with the
+// app. About 250 more words of input at most, and both stay out of the prompt until they are live.
 const MAX_TOTAL_CHARS = 50000;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
@@ -128,6 +128,17 @@ test('F673: the help about challenges promises free days to nobody who cannot ge
 
 test('every screen on disk has a help decision (help_coverage.mjs)', () => {
   assert.deepEqual(coverageProblems(screensOnDisk(), ALL_HELP_ARTICLES, NO_HELP_SCREENS), []);
+});
+
+// R-1402: the papers and the help of the Gym feed go live before the app that brings its screens.
+test('only an article that is still hidden may name a screen that is not on disk yet', () => {
+  const on = ['a.tsx'];
+  const early = { id: 'x', screens: ['new.tsx'], unreleased: 'app 9.9.9: a new screen' };
+  const ready = { id: 'y', screens: ['a.tsx'] };
+  assert.deepEqual(coverageProblems(on, [ready, early], {}), []);
+  assert.equal(coverageProblems(on, [ready, { ...early, unreleased: undefined }], {}).length, 1);
+  assert.equal(coverageProblems(on, [ready], { 'new.tsx': 'not live yet' }).length, 1);
+  assert.equal(coverageProblems([...on, 'b.tsx'], [ready, early], {}).length, 1);
 });
 
 test('every NO_HELP_SCREENS entry has a real one-line reason', () => {
