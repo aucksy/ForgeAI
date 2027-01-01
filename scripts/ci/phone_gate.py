@@ -234,9 +234,12 @@ def journey_run(title):
     return (title or "").startswith("Cross-role journeys")
 
 
-# These parts refuse to run on the live gym server, so that a test never touches a live offer (apps/mobile/qa/life_server.py).
+# These parts refuse to run on the live gym server, so that a test never touches a live offer or a live feed (their first
+# step is life_server.py, offer_server.py or feed_server.py "ready" in apps/mobile/qa).
 # A run with the phone's own small server is their only proof (R-1405, 30 Dec 2026). No other part may join a run like that.
-OWN_SERVER_ONLY = frozenset({"u1405real"})
+# TF-688 (2 Jan 2027): u1422real and ufeedreal were not named, so nothing could ever prove them. ufeedreal comes with the
+# Gym feed (R-1402). test_phone_gate.py reads the runner: a new part like these cannot be forgotten again.
+OWN_SERVER_ONLY = frozenset({"u1405real", "u1422real", "ufeedreal"})
 OWN_SERVER_RUN = ", own server on Android 34,"
 
 
@@ -932,11 +935,11 @@ def pack_runs(parts, k=RERUN_RUNS):
         return qa_shards.PART_MINUTES.get(p) or OLD_MINUTES.get(p) or UNKNOWN_MINUTES
 
     parts = sorted({p.lower() for p in parts}, key=_part_order)
-    own = [p for p in parts if p in OWN_SERVER_ONLY]  # their own run: qa_dispatch.py starts it with --own-server
+    own = [p for p in parts if p in OWN_SERVER_ONLY]  # one run each: qa_dispatch.py starts it with --own-server
     parts = [p for p in parts if p not in OWN_SERVER_ONLY]
     if not parts:
-        return [",".join(own)] if own else []
-    k = max(1, k - bool(own))
+        return own
+    k = max(1, k - len(own))
     runs = []  # [minutes, [parts]]
     chain = [p for p in parts if p in ftc.CHAIN]
     if chain:
@@ -951,7 +954,7 @@ def pack_runs(parts, k=RERUN_RUNS):
             low[1].append(p)
     if max(r[0] for r in runs) > RUN_MINUTES_MAX:
         return None
-    return [",".join(sorted(r[1], key=_part_order)) for r in runs] + ([",".join(own)] if own else [])
+    return [",".join(sorted(r[1], key=_part_order)) for r in runs] + own
 
 
 # ------------------------------------------------------------------ R-1099: one verdict per part

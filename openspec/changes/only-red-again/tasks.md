@@ -29,6 +29,10 @@
       round. Proof: test_phone_gate.py, 2 tests of G5Review, the first red on the old code
 - [x] 1.15 `scripts/ci/card_ready.py` PAGE_IS_OFF: R-1112 changed words in the test of "Muscles ready", a page that is
       switched off (R-372). Proof: test_release_items.py, test_the_flow_of_a_switched_off_page_is_no_lost_test
+- [x] 1.16 `scripts/ci/phone_gate.py` OWN_SERVER_ONLY names u1422real and ufeedreal too (TF-688, 2 Jan 2027), and pack_runs
+      gives each part of the small server its own run. Both parts refuse the live server, so no run could ever count: not
+      for a test app, not for the release. Proof: test_phone_gate.py, 3 tests, red on the old code; one of them reads the
+      runner, so a new part like these cannot be forgotten
 ## 2. Part B (R-1294), own commit, not started
 - [x] 2.1 openspec/config.yaml, operations.apply.guidance: "Fix by family - find every other place with the same cause and
       fix it in the same change." becomes the sister-places line of the brief
