@@ -11,8 +11,8 @@
 - [ ] 2.3 `deploy/panel/worker.js`: the import and one line after the redirect line. Proof: a case in `ownerStats.test.mjs` through the Worker's `fetch`.
 
 ## 3. Pictures
-- [ ] 3.1 `apps/dashboard/e2e/owner-stats-page.spec.mjs`: the real page with the real public numbers, at 360 x 800, at his phone (412 wide, text 1.3) and at 1280 x 800; "not here"; "did not open"; no sideways scroll; the button's address. Proof: pictures of the cloud run, read one by one.
-- [ ] 3.2 BEFORE everything else: the page code of 2.2 and the pictures of 3.1 on the branch `try/owner-stats-page`, with the numbers he agreed to show. The days and kinds of the 5 previous workouts and the reps of the best lifts are examples there, because the repository is public; the live page shows the real ones. He sees the pictures at 360, at his phone and on a computer. His yes to the look goes in the Gate. Only then 1, 2 and 4.
+- [x] 3.1 `apps/dashboard/e2e/owner-stats-page.spec.mjs`: the real page with the real public numbers, at 360 x 800, at his phone (412 wide, text 1.3) and at 1280 x 800; "not here"; "did not open"; no sideways scroll; the button's address. Proof: pictures of the cloud run, read one by one. DONE: run 53112359784, pictures read, his yes to the look on 01 Jan 2027 13:58 IST.
+- [x] 3.2 BEFORE everything else: the page code of 2.2 and the pictures of 3.1 on the branch `try/owner-stats-page`, with the numbers he agreed to show. The days and kinds of the 5 previous workouts and the reps of the best lifts are examples there, because the repository is public; the live page shows the real ones. He sees the pictures at 360, at his phone and on a computer. His yes to the look goes in the Gate. Only then 1, 2 and 4. DONE: run 53112359784, pictures read, his yes to the look on 01 Jan 2027 13:58 IST.
 
 ## 4. Papers and landing
 - [ ] 4.1 `docs/system-map/features.json`: one new row for the page, and hosts.js in F-server-100. `docs/OWNER-INBOX.md` row F689. Proof: `scripts/ci/test_system_map.py`.
