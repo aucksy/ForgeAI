@@ -105,7 +105,7 @@ Panel words (English; each one also in lang/hinglish.ts):
 - Button on a list: "Message all {n}". Page title: "{kind} · {n} members".
 - "{n} get it in the app" / "{n} should get today’s automatic reminder" / "{n} do not get it in the app" / "{n} need no message now" (this line only when there is one). For 1: "1 gets it in the app" / "1 should get today’s automatic reminder" / "1 does not get it in the app" / "1 needs no message now".
 - Fold row: "See who". Reasons, not in the app: "No MettleUp app", "Pop-ups are off, or an iPhone", "App not opened for 7 days", "Archived member". Reasons, no message now: "Told in the app today", "Paid already", "Renewed already", "Pays by {date}", "Payment not saved yet", "Not on the list any more".
-- Main: "Send to {n} in the app" ("Send to 1 member in the app"). Sending: "Sending…". Second: "WhatsApp the other {n}, one by one". Quiet: "WhatsApp all {n}, one by one".
+- Main: "Send to {n} in the app" ("Send to 1 member in the app"). Sending: "Sending…". Second: "WhatsApp the other {n}, one by one". For 1: "WhatsApp the other member". Quiet: "WhatsApp all {n}, one by one".
 - Under the fee message: "The locked phone shows only “Your gym fee is due”. The amount shows inside the app."
 - After: "Sent to {n} members in the app." plus, when somebody fell out, "{n} did not get it: see who."
 - Nobody in the app: "None of these members gets it in the app. Send it on WhatsApp." and WhatsApp is the main button.
@@ -121,7 +121,7 @@ Panel words (English; each one also in lang/hinglish.ts):
 
 **D7. Screens.**
 - New `ui/AppNoticeSheet.tsx`, because a list with three numbers has no page today. It uses `Sheet`, `Button`, `LanguagePicker` and the fold row of kit.tsx. Order: numbers, "See who" (closed), the words of the first member, buttons. It opens WhatsAppQueue for the second button with the people in the order not in the app, then automatic. The group "need no message now" is never in "WhatsApp the other {n}", so a second desk one hour later does not tell everybody again. "WhatsApp all {n}" has everybody except paid, later, renewed, gone and not saved yet; people told today come last in it, with their line "Told in the app".
-- (Found in the pictures of 2 January 2027.) The text box for one member uses `autoGrow`: without it the last line (the UPI ID) is hidden. After the send the message chips go away.
+- (Found in the pictures of 2 January 2027.) The text box for one member uses `autoGrow`: without it the last line (the UPI ID) is hidden. The text boxes of WhatsAppSheet and WhatsAppQueue get it too: today "Both" hides the Hindi half there. After the send the message chips go away.
 - New `ui/MessageSheet.tsx` for one member: it asks `desk_notice_look`, shows the app view when the state is 'app', and the present WhatsAppSheet when it is not (with the reason line) or when the person taps "Send on WhatsApp instead". The words can be changed for one member (400 letters at most); for a list they can not (the server refuses it, D3). Each opening of a page asks the server again, so two desks see the same.
 - MemberDetail's button "WhatsApp" and the link "WhatsApp" in Your numbers become "Message". Today and Stopped coming say "Message" already.
 - The Sent list: `whatsAppLeft` (shop/messages.ts) gives nothing for such a send, else the owner reads the wrong hint "Some members of this group may not have the app". `sentFromRow` reads `notice` and `byName`.
