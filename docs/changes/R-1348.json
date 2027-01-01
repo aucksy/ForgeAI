@@ -42,8 +42,8 @@
       "evidence": "test_clips_site.py: 69 tests, 1 skipped until the app part; 19 wrong changes of the tool, each caught; 804 files read back from the release with the right sha256 (openspec/changes/clips-from-our-own-site/verify.md). No screen in this card."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live 1 Jan 2027, 15:31 IST, https://clips.mettleup.fit, from main d2fdc59f4 (build run 53121173668, tag deploy-clips-20270101T100027Z). Read from outside: list rev 1000 with 402 rows, 804 of 804 files 200 with the right size, 8 films and 8 still pictures with the right sha256, a wrong address 404 (verify.md, tasks 1.5 and 1.6)."
     }
   },
   "escapes": [],
