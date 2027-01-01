@@ -42,7 +42,8 @@
   ],
   "screens": [
     "Every page of the gym panel that has a video: Today, Members, one member, Visits, Money, Enquiries, Plans, Messages & offers",
-    "Help and feedback"
+    "Help and feedback",
+    "AI Assistant"
   ],
   "neighbour_screens": [
     "Pages with no video",
@@ -75,13 +76,38 @@
       "evidence": "pageVideos.test.ts, panelVideos.test.mjs and page-videos-uat.spec.mjs: the address, the button and the lists do not exist on the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Quick cloud check 53165901600 on 9ab7e3c45, green: 13 browser tests of this change, all unit tests of the panel, the panel server, HQ and the member app"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "A fresh helper proved 29 scenarios with the pictures of run 53160533904 (28 PASS, 0 FAIL, 1 waits for the whole round) and found 6 weak points: 5 repaired, 1 kept with its reason (review.md). The repaired screens were read again in the pictures of rounds 3 and 4",
+      "feel_findings": [
+        {
+          "screen": "Help and feedback",
+          "what": "See all help videos landed at the top of the page, far from the videos",
+          "status": "fixed",
+          "fix": "c939f17e9: the link opens the page at the videos"
+        },
+        {
+          "screen": "AI Assistant",
+          "what": "The page had no button, because it draws its own title",
+          "status": "fixed",
+          "fix": "c939f17e9: the button stands beside its own title"
+        },
+        {
+          "screen": "Every page of the gym panel that has a video: Today, Members, one member, Visits, Money, Enquiries, Plans, Messages & offers",
+          "what": "The wide button could push the buttons of the page",
+          "status": "fixed",
+          "fix": "c939f17e9: round button up to 1279 px"
+        },
+        {
+          "screen": "Every page of the gym panel that has a video: Today, Members, one member, Visits, Money, Enquiries, Plans, Messages & offers",
+          "what": "One video, but words for many",
+          "status": "fixed",
+          "fix": "c939f17e9: words for one video"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,

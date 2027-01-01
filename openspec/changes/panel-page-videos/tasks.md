@@ -22,6 +22,6 @@ Order: 1 and 2 may run on `try/f685-design` for the pictures. Nothing goes to `l
 - [x] 3.3 `e2e/page-videos-uat.spec.mjs`, made-up links: every scenario of the panel, at 360 and 320 px and on a computer, dark and light, English and Hinglish. "nothing moves": the place of the first card before and after the answer is the same number. "demo gym": no button, and no console line "[demo] a request was refused" for this address. Also one member with a 24-letter name at 320, 360 and 1000 px.
 - [ ] 3.4 Push to `check/`, read the result. Then `land/`, whole run (a shared part changed).
 - [x] 3.5 The two owed points: the check of TF-676 (`startOnlineGym` says at once "WhatsApp is on: verify first"), and a fresh reader checks the words in D10, line by line (MAIN, 1 Jan 2027: no Gemini).
-- [ ] 3.6 A fresh reader of the pictures; repair each real find. A fresh agent proves each scenario and writes `verify.md`.
+- [x] 3.6 A fresh reader of the pictures; repair each real find. A fresh agent proves each scenario and writes `verify.md`.
 - [ ] 3.7 After his yes for live and the deploy by Websites: read `https://app.mettleup.fit/api/panel-videos` and `/api/videos`, and look at Members in the test gym. Write the date, the time and the answer in `verify.md`.
 - [ ] 3.8 Update `docs/system-map` and archive.
