@@ -35,11 +35,9 @@ appId: com.mettleup.app
       # removed-check: no check goes, only a wait of 45 s that never ended early (TF-669, run 53052485552: iOS asked in 0 of 7 cases,
       # and the link reached the app in 2 s). iOS asks "Open in MettleUp?" once for each phone, and ios-r1140-link-late.yaml, which
       # runs before this file, still waits 45 s for it. The seven cases had 40 minutes and needed 41.
-      # in-view: iOS's own question, a system alert in front of everything
-      - extendedWaitUntil:
-          visible: "^Open$"
-          timeout: 12000
-          optional: true
+      # A pause of 12 s, no look: the link reaches the app, and the shared steps right below answer a question that came (TF-671).
+      - evalScript: "${output.t0 = Date.now()}"
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 12000) {} return 1; })()}"
       - runFlow:
           file: ios-sub-open-prompt.yaml
           env:
@@ -50,11 +48,9 @@ appId: com.mettleup.app
     commands:
       - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=back&units=lb&gym=QA%20Old%20Gym"
       # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
-      # in-view: iOS's own question, a system alert in front of everything
-      - extendedWaitUntil:
-          visible: "^Open$"
-          timeout: 12000
-          optional: true
+      # A pause of 12 s, no look: the link reaches the app, and the shared steps right below answer a question that came (TF-671).
+      - evalScript: "${output.t0 = Date.now()}"
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 12000) {} return 1; })()}"
       - runFlow:
           file: ios-sub-open-prompt.yaml
           env:
@@ -66,11 +62,9 @@ appId: com.mettleup.app
       - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&then=fail"
       # removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
       # TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
-      # in-view: iOS's own question, a system alert in front of everything
-      - extendedWaitUntil:
-          visible: "^Open$"
-          timeout: 12000
-          optional: true
+      # A pause of 12 s, no look: the link reaches the app, and the shared steps right below answer a question that came (TF-671).
+      - evalScript: "${output.t0 = Date.now()}"
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 12000) {} return 1; })()}"
       - runFlow:
           file: ios-sub-open-prompt.yaml
           env:
