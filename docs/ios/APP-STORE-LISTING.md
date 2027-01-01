@@ -72,7 +72,8 @@ BETTER WITH YOUR GYM
 • Check in with one scan, and see your gym plan, its end date and the days left.
 • See your gym's messages and offers, its opening hours, and how busy it is right now.
 • Ask the gym desk to pause or renew your plan from the app.
-• You also get your trainer's workout and diet plans, the gym's shop, and a monthly challenge with a leaderboard, if your gym offers these.
+• You also get your trainer's workout and diet plans, the gym's shop, and a monthly challenge, if your gym offers these.
+• If your gym uses MettleUp, share your workouts, see what your gym mates train, and find your place in the ranking.
 
 There are no ads. Download MettleUp and start your first workout.
 ```
@@ -187,8 +188,11 @@ Developer's Advertising, Analytics, Product Personalization or Other):
 | Audio Data | No | Voice message sent through our server to the speech-to-text service; not kept (`src/lib/feedbackVoice.ts`) |
 | Diagnostics > Crash Data | No | Crash reports to our Worker `/api/crash`; no personal data and no install ID (`src/lib/crashReport.ts`), kept 90 days; a report can wait on the phone |
 
+**From the version with the Gym feed (R-1402):** Photos or Videos and Name are also collected, linked, by choice; the
+answers are in `docs/launch/GYM-FEED-STORE-FORMS.md`.
+
 **Not collected:** physical address, precise or coarse location, contacts, photos or
-videos (progress and profile photos stay on the phone), browsing or search history, financial
+videos (before the Gym feed: progress and profile photos stay on the phone), browsing or search history, financial
 info, sensitive info, advertising data, performance data, other diagnostic data.
 
 Sources: `docs/legal/privacy.body.html` (29 Nov 2026), `docs/launch/PLAY-DATA-SAFETY-2026-11-03.md`,
@@ -203,7 +207,7 @@ is not counted; if it is ever turned on, add its data flows first.
 |---|---|
 | Parental controls / age assurance in the app | No / No |
 | Unrestricted web access | No |
-| User-generated content (shared with other users) | Yes. Inside a gym only, and only if the member turns on "Let my gym mates see my workouts": a bio of up to 160 characters and workout names (`supabase/migrations/0040_gym_mate_profiles.sql`). Desk messages go only to gym staff |
+| User-generated content (shared with other users) | Yes. From the version with the Gym feed: see `docs/launch/GYM-FEED-STORE-FORMS.md`. Before it: inside a gym only, and only if the member turns on "Let my gym mates see my workouts": a bio of up to 160 characters and workout names (`supabase/migrations/0040_gym_mate_profiles.sql`). Desk messages go only to gym staff |
 | Messaging and chat | Yes (member to their gym desk and trainer only) |
 | Advertising | No |
 | Contests | No (a gym's monthly challenge is a training leaderboard; MettleUp runs no prizes) |

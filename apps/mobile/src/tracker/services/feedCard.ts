@@ -89,7 +89,10 @@ export function feedMonthHeading(ym: string, count: number): FeedMonthHeading {
   return { title, count: n, label: `${title} · ${n}` };
 }
 
-type CardItem = Pick<HistoryItem, 'title' | 'dayType' | 'dateISO' | 'startedAt' | 'endedAt' | 'exercises' | 'totalVolumeKg' | 'distanceM'>;
+/** Of an exercise only its id and name, of a set only its reps and warm-up mark: a gym mate's workout has no more (F153). */
+type CardItem = Pick<HistoryItem, 'title' | 'dayType' | 'dateISO' | 'startedAt' | 'endedAt' | 'totalVolumeKg' | 'distanceM'> & {
+  exercises: readonly { exercise: { id: string; name: string }; sets: readonly { reps: number; isWarmup: boolean }[] }[];
+};
 
 export function feedCardFacts(item: CardItem, records: number, units: UnitSystem): FeedCardFacts {
   const working = (g: CardItem['exercises'][number]) => g.sets.filter((s) => !s.isWarmup);

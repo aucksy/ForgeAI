@@ -11,8 +11,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Show my name on my gym's leaderboard$"
-# below: the trainers row stands lower on the page than the name row; its title in the middle brings its switch in view
+      FIND: "^Share which machines I use$"
+# below: the trainers row stands lower on the page than the machines row; its title in the middle brings its switch in view
 - runFlow:
     file: sub-find.yaml
     env:

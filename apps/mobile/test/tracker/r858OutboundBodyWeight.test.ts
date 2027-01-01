@@ -14,6 +14,7 @@ import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setDisplayUnits } from '@/lib/units';
+import { feedItemFrom } from '@/shop/feed/feedText';
 import type { SetMeta } from '@/tracker/db/trackerSets';
 import * as volumeMod from '@/tracker/engine/volume';
 import { exerciseRecords, type RecordSession } from '@/tracker/engine/records';
@@ -225,6 +226,40 @@ describe('R-858 guard: nothing on this card\'s surfaces changes when only body w
   }
 });
 
+// ---------------------------------------------------------------- 1b. F153: a post in the Gym feed
+
+describe('F153 Gym feed: the text of a post never holds the body weight', () => {
+  /** The post of a workout, from the same saved data as the finish screen. */
+  const postOf = (d: SessionSummaryData) =>
+    feedItemFrom({
+      id: d.session.id,
+      day: d.session.dateISO,
+      name: 'Pull A',
+      minutes: 60,
+      records: 0,
+      exercises: d.session.exercises.map((g) => ({
+        name: g.exercise.name,
+        key: g.exercise.id,
+        logType: d.kinds[g.exercise.id]!.logType,
+        loadMode: d.kinds[g.exercise.id]!.loadMode,
+        muscles: { primary: ['lats' as const], secondary: [] },
+        sets: g.sets,
+      })),
+    });
+
+  it('pull-ups and dips with and without added weight: the same post at 61 kg and at 97 kg, kg = the added weight only', () => {
+    const groups: Group[] = [
+      { move: 'pullup', sets: [[0, 14], [10, 8]] },
+      { move: 'dip', sets: [[0, 12]] },
+    ];
+    const light = workout(TODAY, groups, 61);
+    const heavy = workout(TODAY, groups, 97);
+    expect(heavy.totalVolumeKg).toBeGreaterThan(light.totalVolumeKg); // the app's own number has the body weight in it
+    expect(postOf(heavy)).toEqual(postOf(light));
+    expect(postOf(light)).toMatchObject({ kg: 80, ex: 'Pull-Up\tpullup\tw\t0x14,+10x8\nChest Dip\tdip\tr\t12' });
+  });
+});
+
 // ---------------------------------------------------------------- 2. the picture-line rules (section 4 Sees)
 
 describe('R-858: the picture line counts in the picture\'s own box', () => {
@@ -366,7 +401,9 @@ describe('R-858 source scans', () => {
   /** Files allowed to read full volume, each with its reason. */
   const FULL_VOLUME_OK: Record<string, string> = {
     'shop/mateProfile.ts': 'full volume only as an upper cap: Math.min(bar kg, total)',
-    'shop/mateSync.ts': 'reads the totals that mateProfile uses as the cap',
+    'shop/feed/feedOutbox.ts': 'reads the weeks of feedSync.ts: bar kg by sharedKg, in the field of the chart',
+    'shop/feed/feedSync.ts': 'full volume only as an upper cap, by sharedKg of mateProfile (F153, the numbers of the own Profile)',
+    'shop/feed/feedLook.ts': "reads none: it puts the bar kg of a post (feedKg) in the card's field of that name",
   };
   const outbound = ALL.filter(
     (f) => f.startsWith('tracker/share/') || f.startsWith('shop/') || /Share\.share|shareAsync|wa\.me|whatsapp/.test(read(f)),

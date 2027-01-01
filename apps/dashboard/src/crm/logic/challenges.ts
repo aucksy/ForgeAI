@@ -716,4 +716,4 @@ export function countedWords(measure: ChallengeMeasure): string {
 export const MEMBERS_SEE_CHALLENGE =
   'Members see the challenge on the Gym tab of the MettleUp app, with how far they have got. It can take up to 10 minutes to show up.';
 export const MEMBERS_SEE_LEADERBOARD =
-  'Members see the top 10 and their own place. Their name shows only if they switch it on in the app (first name and initial). Everyone else shows as “A member”.';
+  'This list is for you and shows all members. In the app, only members who share their workouts see a ranking, and it shows only those who share. The ranking leaves out members you hide here. Members with an older app still see the old list.';

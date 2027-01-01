@@ -13,6 +13,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^What my gym can see$"
     timeout: 30000
+# F153: what other members see, in the paragraph at the top
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your gym's staff always see your name, .*Other members see your name and workouts only if you share with gym mates\\..*$"
 - runFlow:
     file: sub-see.yaml
     env:

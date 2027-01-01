@@ -173,7 +173,9 @@ describe('F199 reading the workouts of a period', () => {
   });
   it('the chart card uses the rule for its box and keeps See these workouts as the list', () => {
     const card = read('tracker', 'components', 'profile', 'HistoryChartCard.tsx');
-    expect(card).toMatch(/onOpenPicked=\{bar && bar\.workouts > 0 \? \(\) => openPicked\(bar\) : undefined\}/);
+    // F153: on the own Profile (no `visitor`); on a gym mate's page nothing opens.
+    expect(card).toMatch(/visitor = false,/);
+    expect(card).toMatch(/onOpenPicked=\{bar && bar\.workouts > 0 && !visitor \? \(\) => openPicked\(bar\) : undefined\}/);
     expect(card).toMatch(/periodTarget\(range, ids\)/);
     expect(card).toMatch(/testID="chart-see-workouts"\s+onPress=\{\(\) => openWorkouts\(bar\)\}/);
   });

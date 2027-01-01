@@ -27,17 +27,14 @@ export function keptAfterSetUp(p: PhonePrefsState, inGym: boolean): Kept {
 }
 
 /**
- * The demo load. The phone stays in the gym, so every gym setting stays as it is and says what the gym has. Nothing of
- * the demo goes out: each sender looks at the demo mark itself.
+ * The demo load. The phone stays in the gym, so every gym setting stays as it is and says what the gym has; of the two old
+ * switches only the mark stays that the gym must still be told (F153, feedOldSwitches.ts). Nothing of the demo goes out: each
+ * sender looks at the demo mark itself.
  */
 export function keptWithDemo(p: PhonePrefsState, inGym: boolean): Kept {
   if (!inGym) return {};
   return {
     ...keptAfterSetUp(p, true),
     gymRemindersOn: p.gymRemindersOn,
-    showNameOnBoard: p.showNameOnBoard,
-    boardNamePending: p.boardNamePending,
-    shareWorkoutsWithGym: p.shareWorkoutsWithGym,
-    mateSharePending: p.mateSharePending,
   };
 }
