@@ -928,7 +928,7 @@ test('R-1402 Needs you: 0, 1 and 2 open reports with the time of the oldest; ove
 });
 
 test('R-1402: a new report rings, the same one does not', () => {
-  const one = { feedReports: { open: 1, oldest: new Date().toISOString() } };
+  const one = { feedReports: { open: 1, oldest: null } };
   assert.deepEqual(needsRose({ feedReports: null }, one).map((l) => l.key), ['feed-reports']);
   assert.deepEqual(needsRose(one, one), []);
 });

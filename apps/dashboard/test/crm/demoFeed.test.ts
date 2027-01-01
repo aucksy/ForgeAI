@@ -20,6 +20,8 @@ const feed = async (): Promise<FeedAnswer> => {
 };
 
 beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-14T10:00:00+05:30'));
   lockForDemo();
   vi.stubGlobal('fetch', net);
 });
@@ -27,6 +29,7 @@ beforeEach(() => serveDemo(makeDemoServer(buildShowcase(TODAY), TODAY, () => new
 afterAll(() => {
   serveDemo(null);
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('the demo gym', () => {
