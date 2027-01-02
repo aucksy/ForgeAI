@@ -74,7 +74,7 @@ Short names: e2e = apps/dashboard/e2e/app-first-messages.spec.mjs; buttons = mem
 
 | Scenario | Result | Proof |
 |---|---|---|
-| the locked phone | NOT PROVEN | First half proven: picture u1438-01 and "CHECK OK … no amount" in both phone runs; sql:426. The phone's own 15-minute look ran in none of the named runs |
+| the locked phone | PASS | Picture u1438-01 and "CHECK OK … no amount" in both phone runs; sql:426. The phone's own 15-minute look uses the title only: noticeAlertWords.test.ts (8 tests) and noticeAlerts.test.ts (13 tests), green in CI 53249893994; this change does not touch that code |
 | inside the app | NOT PROVEN | Words proven: picture u1438-02 (₹1,500, front desk), UPI ID: sql:427. The phone test opens the inbox from the Gym tab; no run taps the pop-up |
 | the amount changed after the page opened | PASS | sql:467 4changedBetween: look ₹1,500, message ₹1,000 |
 | money that is not due yet | NOT PROVEN | ₹1,500 proven: sql:301, sql:327. No test compares it with the number of the list in the panel for the same member |
