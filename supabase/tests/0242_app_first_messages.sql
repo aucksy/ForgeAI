@@ -659,12 +659,20 @@ begin
   -- "Remove test member" leaves no line with this person.
   gt := pg_temp.t242_gym('Test Gym', 'T242GT');
   perform pg_temp.t242_person(gt, 't1', 'Testa T', '9876524371');
-  perform set_config('forgeai.hq', 'on', true);
+  perform set_config('mettleup.gym_mark', 'on', true);
   update public.gyms set owner_test_gym = true where gym_id = gt;
-  perform set_config('forgeai.hq', 'off', true);
+  perform set_config('mettleup.gym_mark', 'off', true);
   r := pg_temp.t242_send('t242-own-T242GT', 'welcome', 'en', array['t1']);
   perform pg_temp.t242_ck('7testMember', pg_temp.t242_say(r) || ' ' || pg_temp.t242_run(format('select public.owner_remove_test_member(%L, %L, null, null, true)', 't242-own-T242GT', 't1')) || ' '
     || (select count(*) from public.gym_message_to t where t.message_id = (r->>'messageId')::uuid and (t.body is not null or t.roster_id is not null)), '1 ok 0');
+
+  -- Who did not get it, with the day for "Pays by {date}".
+  perform pg_temp.t242_person(gt, 't2', 'Wait One', '9876524372');
+  perform pg_temp.t242_plan(gt, 't2-1', 't2', 1500, -1, 29, jsonb_build_object('dueOn', iso5));
+  perform pg_temp.t242_person(gt, 't3', 'Due One', '9876524373');
+  perform pg_temp.t242_plan(gt, 't3-1', 't3', 1500, -3, 27);
+  r := pg_temp.t242_send('t242-own-T242GT', 'fees', 'en', array['t2', 't3']);
+  perform pg_temp.t242_ck('7notSentDay', pg_temp.t242_say(r) || ' ' || coalesce(r->'notSent'->0->>'payBy', 'no day'), '1 t2:later ' || iso5);
 
   -- ---------------------------------------------------------------- 8. a long list: 1,000 people in less than 3 seconds
   gs := pg_temp.t242_gym('Speed Gym', 'T242GS');

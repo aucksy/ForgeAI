@@ -428,7 +428,7 @@ begin
     'title', public._notice_title(p_kind, p_lang, jsonb_array_length(people) = 1 and public._notice_is_new(g, p_people[1])));
 end $$;
 
--- {ok, messageId, sent, notSent: [{id, state}], again}. The states and the words are worked out again here, under the gym's
+-- {ok, messageId, sent, notSent: [{id, state, payBy}], again}. The states and the words are worked out again here, under the gym's
 -- row lock: the amount is the one of this second, and two desks never tell the same person twice.
 create or replace function public.desk_notice_send(p_key text, p_kind text, p_lang text, p_people text[], p_once text, p_text text default null)
   returns jsonb language plpgsql volatile security definer set search_path = public as $$
@@ -444,14 +444,16 @@ begin
   if coalesce(btrim(p_once), '') = '' then raise exception 'INVALID'; end if;
   -- Own words: for exactly one person, so nobody can send free text to a list.
   if p_text is not null and (not single or length(own) not between 1 and 400) then raise exception 'INVALID'; end if;
+  -- The gym's row BEFORE the once key: a new key holds the gym's row a little (its foreign key), so two desks with two new keys
+  -- would each wait for the other one, and one of them would fail (deadlock; found by app_first_race.sh).
+  select x.status into hold from public.gyms x where x.gym_id = g for update;
   prev := public._once_begin('desk_notice_send', p_once, g, who);
   if prev is not null then return prev || jsonb_build_object('again', true); end if;
 
-  select x.status into hold from public.gyms x where x.gym_id = g for update;
   if hold = 'suspended' then raise exception 'SUSPENDED'; end if;
   if public._notice_full(g) then raise exception 'TOO_MANY'; end if;
 
-  select jsonb_agg(jsonb_build_object('nr', w.nr, 'id', w.id, 'state', w.state, 'apps', w.apps) order by w.nr), count(*) filter (where w.state = 'app')
+  select jsonb_agg(jsonb_build_object('nr', w.nr, 'id', w.id, 'state', w.state, 'payBy', w.pay_by, 'apps', w.apps) order by w.nr), count(*) filter (where w.state = 'app')
     into seen, n from public._notice_who(g, p_kind, p_people) w;
   if n > 0 then
     insert into public.gym_messages(gym_id, kind, title, body, recipients, to_group, apart, notice, by_name)
@@ -468,7 +470,7 @@ begin
       select mid, a::uuid, p.words, p.due_key, p.no, p.id from person p, jsonb_array_elements_text(p.apps) a;
   end if;
   answer := jsonb_build_object('ok', true, 'messageId', mid, 'sent', n, 'again', false,
-    'notSent', coalesce((select jsonb_agg(jsonb_build_object('id', e->>'id', 'state', e->>'state') order by (e->>'nr')::int)
+    'notSent', coalesce((select jsonb_agg(jsonb_build_object('id', e->>'id', 'state', e->>'state', 'payBy', e->'payBy') order by (e->>'nr')::int)
                            from jsonb_array_elements(seen) e where e->>'state' <> 'app'), '[]'::jsonb));
   perform public._once_done('desk_notice_send', p_once, g, who, answer);
   return answer;

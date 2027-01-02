@@ -206,6 +206,7 @@ begin
        'gym_known_browsers.mark_hash',         -- only a hash of a long random mark; the mark itself is in the browser only
        'gym_members.key_hash',                 -- only a hash of a long random key; without it each member's app must join again
        'gym_members.join_hash',                -- only a hash of a random join number, of use for one day
+       'gym_message_to.due_key',               -- a sum of what was due, to see that it changed; opens nothing, empty after 90 days
        'gym_owner_keys.key_hash',              -- only a hash of a long random key; a very old owner key must still open its gym
        'gym_sessions.key_hash',                -- only a hash of 24 random bytes, and a restore ends each open sign-in
        'gym_stopped_told.member_key',          -- the id of a member's record, not a secret; without it each old name is told again
