@@ -267,6 +267,8 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; accent-color:
 .note.good { color: var(--good); }
 .code { font-size: 38px; letter-spacing: 8px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 6px 0; }
 .quote { white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0; padding: 10px 14px; border-radius: 12px; background: var(--panel-2); border-left: 3px solid var(--line-2); }
+.feed-photo { margin: 10px 0; }
+.feed-photo img { display: block; width: 160px; height: 160px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
 .steps { padding-left: 22px; }
 .steps li { margin: 10px 0; }
 .plain { list-style: none; padding: 0; margin: 6px 0; }

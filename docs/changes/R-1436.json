@@ -1,0 +1,81 @@
+{
+  "id": "R-1436",
+  "title": "Gym feed: the papers and the help go live before the app",
+  "lane": "full",
+  "family": "The gym feed replaces the leaderboard (F153)",
+  "findings": [
+    "F153",
+    "openspec/changes/gym-feed",
+    "openspec/changes/gym-feed/design.md D3.6 step 3b"
+  ],
+  "approved_by": "Owner, 31 Dec 2026, 15:07 IST (MAIN chat), for the Gym feed: \"And yes, all three, yes, the features that I've already said yes to, yes again.\" MAIN, 1 Jan 2027, 19:19 IST: build and land this package. NOT the deploy: MAIN asks the owner one question that names it, for 2 January 2027 after 20:00.",
+  "status": "active",
+  "waiting_for": "The owner's yes to the panel deploy of 2 January 2027.",
+  "session_id": "f53e6344-7efc-43bd-8093-a9f1de8f4dfd",
+  "dark": false,
+  "file_boundary": [
+    "docs/legal/",
+    "apps/dashboard/public/",
+    "apps/dashboard/test/crm/legalPages.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "scripts/ci/help_coverage.mjs",
+    "openspec/changes/gym-feed/",
+    "docs/changes/R-1436.json"
+  ],
+  "screens": [
+    "Privacy notice (website)",
+    "Terms (website)",
+    "Delete account (website)",
+    "Data agreement (website)"
+  ],
+  "neighbour_screens": [
+    "Help in the app and in the panel"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "web pages; nothing in the apps changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "All papers that name the leaderboard or gym mates: privacy (English and Hindi), terms, delete account, data agreement, help. The refund, delivery, contact and about pages do not name them."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new look: text on the present pages (design D3.5). The live order is design D3.6, step 3b."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/gym-feed/review.md for the plan."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "legalPages.test.ts (the times, the ranking and the same day on all four pages), termsReask.test.ts (the notice has its entry), helpArticles.test.mjs (only a hidden article may name a screen that is not there yet)."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Quick check 53150068425 on d7d6e90c7, 1 Jan 2027 19:50: all green, with all app and panel tests."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "A fresh reader held each sentence about the feed against the built feed (1 Jan 2027, 19:33): 9 wordings, all repaired in English and Hindi, each fact read again in 0239_gym_feed.sql.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "On main 3bcbb5ca2 since 1 Jan 2027, 21:28. CI 53159491510 on a78b3799a: every job green, with the panel build that makes these pages and the tests of the pages, the notice and the help. Quick check 53157632534 green on the same commit. Each page is read live after the deploy (that is G7)."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

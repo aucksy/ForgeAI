@@ -17,7 +17,9 @@ const MAX_WORDS = 120;
 // about 250 more words of input at most, and both stay out of the prompt until they are live.
 // Raised to 49,000 (F673, 31 Dec 2026): the owner's and the member's article about the winners of a challenge, 1,133 letters.
 // 1,500 letters are about 400 more words of input at most, and both stay out of the prompt until they are live.
-const MAX_TOTAL_CHARS = 49000;
+// Raised to 50,000 (R-1402, 1 Jan 2027): the owner's article about the Gym feed, 700 letters; the member's article comes with the
+// app. About 250 more words of input at most, and both stay out of the prompt until they are live.
+const MAX_TOTAL_CHARS = 50000;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 
@@ -25,9 +27,9 @@ const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 
 // R-319: the library grows with the app (every new screen gets an article or a reason). The real limit is the prompt
 // size (MAX_TOTAL_CHARS below); this count is only a sanity bound. Raised 60 -> 80 for F56 (12 Nov 2026, 35,548 chars),
-// 80 -> 90 for F484 (24 Dec 2026).
-test('12 to 95 articles, each with an id, who, title and text (and optional screens)', () => {
-  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 95, `${ALL_HELP_ARTICLES.length} articles`);
+// 80 -> 90 for F484 (24 Dec 2026), 90 -> 95 for R-1208, 95 -> 100 for the Gym feed's member article (R-1402, 1 Jan 2027).
+test('12 to 100 articles, each with an id, who, title and text (and optional screens)', () => {
+  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 100, `${ALL_HELP_ARTICLES.length} articles`);
   const allowed = new Set(['id', 'who', 'title', 'text', 'screens', 'unreleased', 'onlyWhen', 'onlyVideos']);
   for (const a of ALL_HELP_ARTICLES) {
     for (const k of Object.keys(a)) assert.ok(allowed.has(k), `${a.id}: unknown key ${k}`);
@@ -126,6 +128,17 @@ test('F673: the help about challenges promises free days to nobody who cannot ge
 
 test('every screen on disk has a help decision (help_coverage.mjs)', () => {
   assert.deepEqual(coverageProblems(screensOnDisk(), ALL_HELP_ARTICLES, NO_HELP_SCREENS), []);
+});
+
+// R-1402: the papers and the help of the Gym feed go live before the app that brings its screens.
+test('only an article that is still hidden may name a screen that is not on disk yet', () => {
+  const on = ['screen-a'];
+  const early = { id: 'x', screens: ['screen-new'], unreleased: 'app 9.9.9: a new screen' };
+  const ready = { id: 'y', screens: ['screen-a'] };
+  assert.deepEqual(coverageProblems(on, [ready, early], {}), []);
+  assert.equal(coverageProblems(on, [ready, { ...early, unreleased: undefined }], {}).length, 1);
+  assert.equal(coverageProblems(on, [ready], { 'screen-new': 'not live yet' }).length, 1);
+  assert.equal(coverageProblems([...on, 'screen-b'], [ready, early], {}).length, 1);
 });
 
 test('every NO_HELP_SCREENS entry has a real one-line reason', () => {

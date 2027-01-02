@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import { APP_ORIGIN, GYMS_HOST, GYMS_ORIGIN, JOIN_LINK_PATHS, MOVE_KEYS, OLD_HOST, handleMove, joinOrigin, linksAnswer, routeFor, safePath } from './hosts.js';
 import { videosNow } from './helpVideos.js';
+import { panelVideosNow } from './panelVideos.js';
 import worker from './worker.js';
 import { STAMP } from './proxy.js';
 import { ASSET_LINKS, PLAY_PREVIOUS_SIGNING_SHA256, PLAY_SIGNING_SHA256, PREVIEW_KEY_SHA256, RELEASE_KEY_SHA256 } from './wellKnown.js';
@@ -38,6 +39,33 @@ test('mettleup.fit is the member page (F184); /gyms and the old /home go to gyms
   // R-119: the demo gym lives at app.mettleup.fit/demo; an old link on the landing host lands there too.
   assert.deepEqual(go('mettleup.fit', '/demo'), { kind: 'redirect', to: `${APP_ORIGIN}/demo`, status: 301 });
   assert.deepEqual(go('mettleup.fit', '/sb/rest/v1/x', '', 'POST'), { kind: 'redirect', to: `${APP_ORIGIN}/sb/rest/v1/x`, status: 308 });
+});
+
+test('F689: mettleup.fit/@... is the public stats page, /aucksy goes there, and only on mettleup.fit', () => {
+  for (const p of ['/@aucksy', '/@AUCKSY', '/@aucksy/', '/@aucksy.json', '/@someone', '/@', '/@a/b', '/%40aucksy', '/%40aucksy.json', '/@%E0%A4%A']) {
+    assert.deepEqual(go('mettleup.fit', p), { kind: 'person' }, p);
+  }
+  assert.deepEqual(go('METTLEUP.FIT', '/@aucksy', '?utm=x'), { kind: 'person' });
+  assert.deepEqual(go('mettleup.fit', '/@aucksy', '', 'POST'), { kind: 'person' }); // the page itself says 405
+  for (const p of ['/aucksy', '/Aucksy', '/AUCKSY/']) {
+    assert.deepEqual(go('mettleup.fit', p), { kind: 'redirect', to: 'https://mettleup.fit/@aucksy', status: 301 }, p);
+  }
+  assert.deepEqual(go('mettleup.fit', '/aucksy', '?from=cv'), { kind: 'redirect', to: 'https://mettleup.fit/@aucksy?from=cv', status: 301 });
+  // A name that only looks like it goes where every other path goes.
+  for (const p of ['/aucksy2', '/aucksy/x', '/aucksy.json', '/x/@aucksy', '/start', '/j/ABC123']) {
+    assert.deepEqual(go('mettleup.fit', p), { kind: 'redirect', to: `${APP_ORIGIN}${p}`, status: 301 }, p);
+  }
+  // Every other address answers as it did before this page.
+  for (const p of ['/@aucksy', '/%40aucksy', '/aucksy']) {
+    assert.deepEqual(go('gyms.mettleup.fit', p), { kind: 'redirect', to: `${APP_ORIGIN}${p}`, status: 301 }, p);
+    assert.deepEqual(go('app.mettleup.fit', p), { kind: 'app' }, p);
+    assert.deepEqual(go('join.mettleup.fit', p), { kind: 'gympage' }, p);
+    assert.deepEqual(go(OLD_HOST, p), { kind: 'app' }, p);
+    assert.deepEqual(go('www.mettleup.fit', p), { kind: 'redirect', to: `https://mettleup.fit${p}`, status: 301 }, p);
+  }
+  // The legal pages and the demo form stay where they are.
+  for (const p of ['/privacy', '/terms', '/refund', '/delivery', '/contact', '/about', '/data-agreement', '/delete-account']) assert.deepEqual(go('mettleup.fit', p), { kind: 'app' }, p);
+  assert.deepEqual(go('mettleup.fit', '/api/lead', '', 'POST'), { kind: 'app' });
 });
 
 test('gyms.mettleup.fit is the gym landing page with its files and demo form (F184)', () => {
@@ -276,6 +304,16 @@ test('Worker: /api/videos gives the two names with no sign-in, also with no link
   assert.equal((await worker.fetch(new Request('https://app.mettleup.fit/api/videos', { method: 'POST', body: '{}' }), env, ctx)).status, 405);
 });
 
+test('Worker: /api/panel-videos gives the videos of the panel with no sign-in, and only for a read (F685)', async () => {
+  const { env, seen } = fakeEnv();
+  const res = await worker.fetch(new Request('https://app.mettleup.fit/api/panel-videos'), env, ctx);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('X-Robots-Tag'), 'noindex');
+  assert.deepEqual(await res.json(), { videos: panelVideosNow() });
+  assert.equal((await worker.fetch(new Request('https://app.mettleup.fit/api/panel-videos', { method: 'POST', body: '{}' }), env, ctx)).status, 405);
+  assert.deepEqual(seen, [], 'it asks nobody else');
+});
+
 test('Worker: /api/links says where the links point; join.mettleup.fit refuses everything but its two pages', async () => {
   let { env, seen } = fakeEnv();
   assert.deepEqual(await (await linksAnswer(env)).json(), { join: APP_ORIGIN });
@@ -288,7 +326,7 @@ test('Worker: /api/links says where the links point; join.mettleup.fit refuses e
   assert.deepEqual(await (await worker.fetch(new Request('https://app.mettleup.fit/api/links'), env, ctx)).json(), { join: 'https://join.mettleup.fit' });
 
   // join.mettleup.fit with the gym pages off (today): the admin app, its gym server and its other calls are "not here".
-  for (const p of ['/', '/start', '/index.html', '/sw.js', '/sb/rest/v1/rpc/crm_pull', '/j/ABC123', '/c/ABC123', '/api/feedback', '/api/links', '/api/videos', '/api/moved']) {
+  for (const p of ['/', '/start', '/index.html', '/sw.js', '/sb/rest/v1/rpc/crm_pull', '/j/ABC123', '/c/ABC123', '/api/feedback', '/api/links', '/api/videos', '/api/panel-videos', '/api/moved']) {
     const res = await worker.fetch(new Request(`https://join.mettleup.fit${p}`), env, ctx);
     assert.equal(res.status, 404, p);
     assert.match(await res.text(), /This gym page is not here/, p);

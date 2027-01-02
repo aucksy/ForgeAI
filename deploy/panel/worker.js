@@ -29,6 +29,7 @@
 //  - /api/links  R-539: {join}: the address the admin app and the member app make those two links with (hosts.js
 //               joinOrigin: join.mettleup.fit once the var JOIN_HOST says so, else app.mettleup.fit).
 //  - /api/videos  R-1334: {join, workout}: the YouTube links of the Hindi help videos, "" until one is ready (helpVideos.js).
+//  - /api/panel-videos  F685: {videos}: the Hindi help videos about the pages of the gym panel (panelVideos.js).
 //  - /api/feedback  "Send feedback" from both apps (feedback.js, launch H7).
 //  - /api/call-me   "Ask MettleUp to call me" on the gym panel's sign-in page (callMe.js, R-1194).
 //  - /api/help, /api/help/rate  "Help and feedback": the message saved as above, then a Claude answer (help.js, T22).
@@ -86,6 +87,8 @@ import { handleWhatsAppStatus } from './whatsappStatus.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
 import { videosAnswer, videosNow } from './helpVideos.js';
+import { panelVideosAnswer } from './panelVideos.js';
+import { handleOwnerStats } from './ownerStats.js';
 import { appBoot, deviceOf, goTo, handleAppLink, handleGetApp, joinPlayTarget, joinRedirect, joinSkipsPage, ownView } from './appLink.js';
 import { wellKnownResponse } from './wellKnown.js';
 
@@ -105,6 +108,7 @@ export default {
     // MettleUp (R-105): which address shows what (hosts.js). Redirects first, then the landing page.
     const where = routeFor(url.hostname, url.pathname, url.search, request.method, { moveOld: env.MOVE !== 'off' });
     if (where.kind === 'redirect') return new Response(null, { status: where.status, headers: { Location: where.to, 'Cache-Control': 'max-age=3600' } });
+    if (where.kind === 'person') return handleOwnerStats(request, ctx, url); // F689: mettleup.fit/@aucksy
     // F207: join.mettleup.fit/<gym> is a gym's own page (gymPageServe.js). Off unless GYM_PAGES is "live"; the host is
     // not in wrangler.jsonc's routes yet either (docs/gym-page/PLAN.md).
     // R-539: 'joinlink' (join.mettleup.fit/f/..., /m/... and their calls) goes on below like app.mettleup.fit.
@@ -201,6 +205,8 @@ export default {
     if (url.pathname === '/api/switches') return switchesAnswer(await withNewApp(env)); // R-1424: HQ says if the new member app is out
     // R-1334: the Hindi help videos on YouTube, for the member app and the gym panel (helpVideos.js).
     if (url.pathname === '/api/videos') return videosAnswer(request);
+    // F685: the Hindi help videos about the pages of the gym panel (panelVideos.js).
+    if (url.pathname === '/api/panel-videos') return panelVideosAnswer(request);
     if (url.pathname === '/api/lead') return env.LANDING === 'live' ? handleLead(request, env) : new Response('Not found', { status: 404 });
     // Launch I2: the landing page goes public only when the owner says yes (wrangler.jsonc vars.LANDING).
     if (url.pathname === '/home' || url.pathname.startsWith('/home/') || url.pathname === '/member-site' || url.pathname.startsWith('/member-site/')) {

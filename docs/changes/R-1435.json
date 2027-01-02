@@ -1,0 +1,153 @@
+{
+  "id": "R-1435",
+  "title": "A public stats page for the owner only, mettleup.fit/@aucksy",
+  "lane": "full",
+  "family": "A public page with one person's training numbers (F689)",
+  "findings": [
+    "F689",
+    "openspec/changes/archive/2027-01-01-owner-stats-page"
+  ],
+  "approved_by": "Owner, 01 Jan 2027 14:10 IST (chat 860e4894), typed: \"I am happy with the look of my stats page, build it\" = the look and the build. NOT the database step 0241 and NOT the deploy. Then in the build chat fd15d206, 01 Jan 2027: about 14:55 IST, typed: \"It's fine, just put it live, bro.\" = this page goes live; about 15:03 IST, typed: \"yes\" = database step 0241.",
+  "status": "active",
+  "waiting_for": "The website deploy, after the live step of the evening of 1 Jan 2027. Database step 0241 is live since 1 Jan 2027, about 15:10 IST.",
+  "session_id": "860e4894-ac85-4624-b399-b758ecdd01bb",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/ownerStats.js",
+    "apps/dashboard/e2e/owner-stats-page.spec.mjs",
+    "openspec/changes/archive/2027-01-01-owner-stats-page/",
+    "deploy/panel/ownerStats.test.mjs",
+    "deploy/panel/hosts.js",
+    "deploy/panel/hosts.test.mjs",
+    "deploy/panel/worker.js",
+    "supabase/migrations/0241_public_stats_page.sql",
+    "supabase/tests/0241_public_stats_page.sql",
+    "supabase/tests/security.sql",
+    "apps/mobile/test/cloud/publicStatsCatalog.test.ts",
+    "docs/system-map/features.json"
+  ],
+  "screens": [
+    "Public stats page"
+  ],
+  "neighbour_screens": [
+    "Member website"
+  ],
+  "touches": [
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "a web page; nothing in the apps changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/archive/2027-01-01-owner-stats-page/proposal.md: no public page or user name exists in the product today."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Real cloud pictures, runs 53112359784 and 53113778208 (the same 7 pictures, whole check green), on a private board; his typed yes of 1 Jan 2027."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/archive/2027-01-01-owner-stats-page/review.md: 15 findings, all repaired in the plan."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "hosts.test.mjs and ownerStats.test.mjs were red before the code (1 Jan 2027, laptop), then 19 of 19 and 24 of 24 green. supabase/tests/0241_public_stats_page.sql and publicStatsCatalog.test.ts run in the landing run."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Commits f6d5544cd, 95236df46 and a8a95f599 on build/owner-stats-2. Laptop: ownerStats.test.mjs 24/24, hosts.test.mjs 19/19, both red before the code. GitHub run 53123587932 on 065311246: every job green."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Two fresh readers (first-time visitor and designer), 1 Jan 2027, on the 7 pictures of cloud run 53123587932 (commit 065311246): no layout fault, nothing cut, 535 = the sum of the years. Critic of the plan: review.md. Fresh check of the code: verify.md, no serious find. The owner approved the look and the words; no word was changed.",
+      "feel_findings": [
+        {
+          "screen": "Public stats page",
+          "what": "The newest previous workout is 9 Jan 2026, but the page says Updated 1 Jan 2027",
+          "status": "not_a_problem",
+          "why": "The dates in the picture are marked examples, because the real days may not be in this public repository. The server gives the 5 newest workouts, newest first (test of 0241, part 2)."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "One previous workout is named only Workout",
+          "status": "not_a_problem",
+          "why": "Agreed in design.md: a title that he typed never leaves the database, so a kind that is not push, pull, legs, upper, lower or full body shows as Workout."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "Lifting since May 2022 beside He logs every workout in MettleUp can read as if he used MettleUp from 2022",
+          "status": "not_a_problem",
+          "why": "The sentence is in the present tense and says what he does now; the owner read it on the pictures and approved these words on 1 Jan 2027. He is told about this remark."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "58 weeks in a row does not say what counts as a week or if it runs now",
+          "status": "not_a_problem",
+          "why": "The label says his best streak, so it is a record and not a running count; words approved by the owner."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "Best lifts does not say what best means, and each row shows 10 reps",
+          "status": "not_a_problem",
+          "why": "Best = the heaviest set, with the reps of that same set (design.md, test of 0241). The 10 reps are marked examples. Each row shows its weight and its reps."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "Nothing says that he is the founder; free is said three times",
+          "status": "not_a_problem",
+          "why": "The words of the page are the owner's choice, approved on the pictures."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "Updated stands at the bottom",
+          "status": "not_a_problem",
+          "why": "It is there on purpose, as in design.md; the total is a sum of years and does not change its meaning from one day to another."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "The links Get the app and See the MettleUp app look the same on the page for a wrong name",
+          "status": "not_a_problem",
+          "why": "They open two places: the app page, and the home page of mettleup.fit. Agreed in design.md."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "The page for a wrong name gives no way to repair the link",
+          "status": "not_a_problem",
+          "why": "It has one button that goes on to mettleup.fit, so it is no dead end; the page must not say which names exist."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "The Privacy link and the small button in the head are a little under 48 px",
+          "status": "not_a_problem",
+          "why": "The button is 44 px high in the code, and the link has 10 px of room above and below; both are far apart from other links, and above the 24 px that WCAG 2.2 AA asks."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "The two message pages have no Privacy link",
+          "status": "not_a_problem",
+          "why": "They show and keep nothing about a person, and the site's home page, one tap away, has the link."
+        },
+        {
+          "screen": "Public stats page",
+          "what": "Taste: a straight apostrophe in can't, one word alone on a line, tight digits in the big total",
+          "status": "not_a_problem",
+          "why": "Taste only; the owner approved this look."
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/archive/2027-01-01-owner-stats-page/verify.md: 27 scenarios, 27 PASS, graded by two fresh checkers. Whole runs 53123587932 (landed as 374632672) and 53165400598 (landed as d5b311e3a), every job green. Database step 0241 is live. The outage watch reads the page (run 53168122769: OK)."
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "Live on 1 Jan 2027, 20:48 IST, on the owner's yes typed at 16:26: panel version 690d3336 from commit 8aa7f78a9 (gate PASS inside the deploy; way back e1849ddd). Read after it: mettleup.fit/@aucksy 200 with 535 workouts and 2,691,645 kg, /aucksy 301 to it, /@aucksy.json 200, /@someone 404, home, privacy, /j/3A9DE2, gyms and app the same as before. Live page looked at on 360x800 and on a computer: no layout fault."
+    }
+  }
+}

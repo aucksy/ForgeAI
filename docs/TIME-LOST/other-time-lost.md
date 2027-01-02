@@ -4,6 +4,20 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 2 Jan 2027 (00:00 to 03:50 IST): the night of the video button and the Gym feed tests, main chat
+- No release and no live step was late. The video button (R-1437) came to main at 01:57 with all tests green.
+- FAULTY TESTS, in time-lost-to-faulty-tests.md: TF-684 (run 53182107269, 30 minutes) and TF-686 (run 53182409729, 5 minutes). Run 53183510023 (10 minutes) had one more wrong step of the same picture script; its row comes with its repair. TF-681 (run 53156861534, 293 minutes) began on 1 January and is counted there.
+- PROCESS, no red run: the plan for one test report of the Gym feed had a gap. A member can share only with a plan at the gym and a proven number, and the plan did not say so. The test report waits for the owner's answer.
+- PROCESS, no cost: a chat wrote a file into the folder of the live gym guard with a shell command, and the guard did not stop that write. The live tool was not changed. It goes to the weekly review of 5 January.
+- FAULTY TEST, 22 minutes: run 53195145073, the landing of the system map (TF-685). The cause is proven now (Mobile chat, 03:49): a fixed wait was too short on a slow machine. Three tests are repaired (6125b7465); the repair lands with the Gym feed. The system map is not on main yet.
+- REAL BUG: F690, small and old. After a wait ends, the big orange button tells a screen reader only "busy" and not its name.
+- FAULTY TESTS, 40 minutes together: TF-689 (run 53212213804) and TF-690 (run 53212277174), Mobile chat, 05:49. Both parts run outside the whole round. Two changes of 31 December (R-1425 and F671) broke them, and nobody ran them then. The test app check of 2 January asked for them.
+- FAULTY TEST, no time lost: TF-691 (run 53222867091), Mobile chat, 06:30. The repeat of the real feed test touched the tab Shop and not the row under it. Repaired before the whole round.
+- FAULTY TEST, 15 minutes: TF-693 (run 53226942478), Mobile chat, 06:41. A new test knew only the Indian way to write a big number. Repaired, and the laptop runner counts like the cloud machine now.
+- FAULTY TEST, 15 minutes: TF-694 (run 53244531938), Mobile chat, 09:32. A stand-in in one feed test did not know the name of a post. Repaired. I had run 4 of the 15 feed test files before the push; now all of them run first.
+- PROCESS, 6 minutes: TF-692 (run 53222831433), Mobile chat. A check commit brought 8 old commit titles with no card number. The app tests in it were green.
+- Stops next time: a test that waits for the app waits until the loading parts are in, and not for a number of turns (as the repair of TF-527). A plan for a live test names what the server asks first.
+
 ## 1 Jan 2027 (00:04 to 01:10 IST): the new year broke a test, and two quick checks of my own work were red, Mobile chat
 - No release and no live step was late.
 - FAULTY TEST, 13 machine minutes: run 53017861309 (the robot's landing of the system map). Since midnight a test of "Share as text" waited for "(9 Oct)", and the app rightly writes "(9 Oct 2026)" for an earlier year. TF-654. It would have stopped every landing of this night; the repair (84b83276c) went to the Watch chat a few minutes after it was found.
@@ -847,3 +861,6 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - TF-613, run 52727885051 (quick check of the guard for changed words): PROCESS. The rule for test lines was not run on the laptop first. Repaired; the look before a push runs it now. Price: 9 minutes of cloud machines.
 - TF-628, run 52860788250 (quick check of the phone repairs, 31 Dec): PROCESS. The check of this log was red on row TF-618, which came from main with the join. No app fault. Main repaired the row. Price: 7 minutes of cloud machines.
 - TF-671, run 53080389076 (quick check of the app package, 1 January 2027): PROCESS. Two repaired phone tests broke three rules for the writing of tests. No app fault. The small check before a push knows these rules now. Price: 7 minutes of cloud machines, and about 30 minutes of waiting, because my script did not see the red.
+- TF-677, run 53132375321 (quick check of the Gym feed, 1 January 2027): PROCESS. The help list may hold 95 articles, and the Gym feed brought number 96. No app fault. The laptop could not start this test before; now it can, and the small check before a push runs it. Price: 16 minutes of cloud machines. The iPhone round beside it was green and counts.
+- TF-678, runs 53158793467 and 53160533904 (quick check of the help video button, 1 January 2027): WRONG_TEST. One step of a new test waited for the end of an error answer, which is never told. Two small lists also had to grow: HQ's list of help names, and the list of outside addresses (youtu.be). No app fault. Price: 18 minutes of cloud machines.
+- TF-680, run 53164346697 (quick check of the help video button, round 3, 1 January 2027): WRONG_TEST. The new test loaded a page again where a person taps, and it read the height of a title before its letters were loaded. No app fault. Price: 9 minutes of cloud machines.

@@ -20,6 +20,7 @@ import { STARTER_DIETS } from '../logic/dietPlans';
 import { planClosing, planRequestRowFrom } from '../logic/planRequests';
 import { reminderPayload, defaultReminderSettings } from '../logic/autoReminders';
 import type { Member } from '../types';
+import { demoFeed } from './demoFeed';
 import { sharedTraining, type SharedTraining, type TrainingStory } from './demoTraining';
 import { DEMO_STAFF, type DemoShowcase, type DemoStaff } from './showcase';
 
@@ -383,6 +384,9 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
     },
   ];
 
+  // ---------------------------------------------------------------- the Gym feed (R-1402): 14 made-up people who share, 24 posts
+  const feed = demoFeed(app, gym.gymId, today);
+
   // ---------------------------------------------------------------- members' requests from the app
   const views = snap.members.filter((m) => !m.archived);
   const ending = views.filter((m) => app.includes(m) && !trained.includes(m)).slice(0, 2);
@@ -653,6 +657,20 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
         const regulars = [...app].sort((a, b) => (training.has(b.id) ? 1 : 0) - (training.has(a.id) ? 1 : 0));
         return { canEdit: role === 'owner', members: Math.round(app.length * 0.8), workouts: board(regulars, (i) => 17 - i), kg: board(regulars, (i) => 48_000 - i * 3_700), hiddenMembers: [] };
       }
+
+      // The Gym feed
+      case 'owner_feed':
+        return feed.page(role === 'owner', args.p_before);
+      case 'owner_feed_report':
+        return feed.report(Number(args.p_report), args.p_remove === true, me().name);
+      case 'owner_feed_post':
+        return feed.post(Number(args.p_post), args.p_show === true, me().name);
+      case 'owner_feed_stop':
+        ownerOnly();
+        return feed.stop(String(args.p_roster), args.p_stop === true, String(args.p_reason ?? ''), me().name);
+      case 'owner_feed_switch':
+        ownerOnly();
+        return feed.turn(args.p_on === true);
 
       // Gym timings
       case 'owner_gym_timings':

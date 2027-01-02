@@ -43,6 +43,7 @@ import { ShopScreen } from './shop/ShopScreen';
 import { CrmProvider, useCrm } from './store';
 import { AppShell, type NavItem } from './ui/AppShell';
 import { NewDotsProvider } from './ui/NewDots';
+import { PageVideosProvider } from './ui/PageVideos';
 import { AttendanceScreen } from './ui/screens/Attendance';
 import { ImportMembersScreen } from './ui/screens/ImportMembers';
 import { MemberDetailScreen } from './ui/screens/MemberDetail';
@@ -70,6 +71,8 @@ import { QuestionsScreen } from './ui/screens/Questions';
 import { useMemberMessageCount } from './ui/MemberMessageParts';
 import { MemberMessagesScreen } from './ui/screens/MemberMessages';
 import { ChallengesScreen } from './ui/screens/Challenges';
+import { GymFeedScreen } from './ui/screens/GymFeed';
+import { useFeedAccess } from './ui/useFeedAccess';
 import { FeedbackScreen } from './ui/screens/Feedback';
 import { MessagesScreen } from './ui/screens/Messages';
 import { Welcome } from './ui/Welcome';
@@ -192,6 +195,8 @@ export function Routes({ online }: { online: boolean }) {
   const questionsOpen = useQuestionCount(trainerNav);
   // Owner, 12 Nov 2026: "Message your gym" from members, badged with those waiting (null: hidden, no 0069 yet).
   const talkWaiting = useMemberMessageCount();
+  // R-1402: the Gym feed, for the owner and the desk, once the gym's server has it (0239).
+  const feedOn = useFeedAccess();
   // F201: the AI Assistant, for the owner of a real online gym, once the server's wallet answers (0071).
   const assistantOn = useAssistant().on;
   // F207: "Your web page", once the gym's server has the web page part (0080) and the gym is online (pageState.ts).
@@ -294,6 +299,8 @@ export function Routes({ online }: { online: boolean }) {
         : []),
       // R-133 (26 Oct 2026): a monthly challenge and the leaderboard. The owner changes; the desk reads.
       { path: '/challenges', label: t('Challenges'), icon: 'trophy', group: 'training' },
+      // R-1402: what members share with each other, and the reports about it (owner and desk; a trainer has no such page).
+      ...(feedOn ? [{ path: '/feed', label: t('Gym feed'), icon: 'feed', group: 'training' } as NavItem] : []),
 
       // -- Reach members --
       // 22 Oct 2026: notices, offers and wishes to members, moved out of Shop (owner only).
@@ -317,7 +324,7 @@ export function Routes({ online }: { online: boolean }) {
       ...(setupAtTop ? [] : [setup]),
     ]);
     // `lang`: the labels are words, so a language switch makes them again.
-  }, [memberViews, snapshot, today, newCount, role, allBranches, demo, lang, trainerNav, questionsOpen, talkWaiting, needsTotal, assistantOn, setupAtTop, setupProgress, webPageOn]);
+  }, [memberViews, snapshot, today, newCount, role, allBranches, demo, lang, trainerNav, questionsOpen, talkWaiting, feedOn, needsTotal, assistantOn, setupAtTop, setupProgress, webPageOn]);
   // Step 3 (15 Oct 2026): five on a phone's bottom bar, like GoGym4U and GymBook — Aaj, Members,
   // Hisaab, Hazri and More (Plans, Shop, Settings). Six or seven icons were too small to read.
   const phoneNav = useMemo<NavItem[]>(() => {
@@ -336,6 +343,7 @@ export function Routes({ online }: { online: boolean }) {
   return (
     // F198 (R-389): new-feature dots, for the owner of a real online gym only (the features are the owner's pages).
     <NewDotsProvider enabled={role === 'owner' && online && !demo} since={snapshot.gym.createdAt} menuPaths={nav.map((n) => n.path)}>
+    <PageVideosProvider enabled={!demo}>
     <AppShell gymName={snapshot.gym.name} nav={nav} phoneNav={phoneNav}>
       {/* Owner, 1 Nov 2026: "Next step" on a screen opened from Get started; the gym code once after "Create my gym". */}
       <NextStepBar path={route.path} />
@@ -351,6 +359,7 @@ export function Routes({ online }: { online: boolean }) {
       <InviteFab />
       {canOpen(role, `/${route.segments.join('/')}`) ? <Screen segments={route.segments} role={role} /> : <OwnerOnly />}
     </AppShell>
+    </PageVideosProvider>
     </NewDotsProvider>
   );
 }
@@ -476,8 +485,10 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
       return <MemberMessagesScreen key={id ?? 'all'} startWith={id} />;
     case 'challenges':
       return <ChallengesScreen />;
+    case 'feed':
+      return <GymFeedScreen />;
     case 'feedback':
-      return <FeedbackScreen />;
+      return <FeedbackScreen showVideos={id === 'videos'} />;
     case 'branches':
       return <AllBranchesScreen />;
     case 'growth':

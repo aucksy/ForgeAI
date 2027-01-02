@@ -1,6 +1,6 @@
 {
   "_about": "R-631 slice A: the one list of where personal data really goes and is kept. One row per flow; the columns are design note R-631 section 7. The test apps/dashboard/test/legal/dataFlows.test.ts reads the code and fails when an outside address, library, table, storage binding or Android backup rule is not on this list (or on data-flows-allow.json), and when a row points at code that is gone. 'code' says where each row is in the code; it is for the test, not for the notice. 'unknown: ...' means the fact could not be read from the code. This repo is public: no real names, numbers or e-mails here.",
-  "updated": "2026-12-24",
+  "updated": "2027-01-01",
   "columns": ["what", "from", "to", "platform", "who_sees", "why", "keep_for", "how_deleted", "switch", "live_or_test", "under18", "notice_section_en", "notice_section_hi", "source_link"],
   "own_hosts": [
     { "host": "mettleup.fit", "why": "MettleUp's own websites and Workers (app., gyms., hq., join.); they run on Cloudflare: see rows cloudflare-workers and cloudflare-d1." },
@@ -39,6 +39,7 @@
       { "host": "www.google.com", "in": ["apps/dashboard/src/crm/logic/checkinSpot.ts"], "kind": "link", "why": "F221: \"See the spot on Google Maps\" in the gym owner's settings. The link holds the gym's own spot, opened when the owner taps it; nothing about a member is in it." },
       { "host": "maps.app.goo.gl", "in": ["apps/dashboard/src/crm/ui/screens/WebPage.tsx"], "kind": "example", "why": "Example text in the gym page form (what a maps link looks like)." },
       { "host": "www.youtube.com", "in": ["deploy/panel/helpVideos.js"], "kind": "link", "why": "R-1334: the two Hindi help videos of MettleUp. The person opens the link in the app, on the gym link page or in the gym panel. The address is the same for everyone: no gym code and nothing about the person is in it, and MettleUp keeps nothing about the tap." },
+      { "host": "youtu.be", "in": ["deploy/panel/panelVideos.js"], "kind": "link", "why": "F685: the Hindi help videos about the pages of the gym panel. The person taps a video and it opens on YouTube in a new tab. The address is the same for everyone: no gym code and nothing about the person or the page is in it, and MettleUp keeps nothing about the tap." },
       { "host": "youtu.be", "in": ["apps/dashboard/src/crm/ui/screens/WorkoutPlans.tsx"], "kind": "example", "why": "Example text in the workout plan form (what a video link looks like)." },
       { "host": "example.invalid", "in": ["apps/mobile/src/shop/mateQaSample.ts"], "kind": "example", "why": "Made-up photo addresses inside the QA-only stand-in gym mate (R-862), in test builds only. A '.invalid' address can never be reached and nothing is ever sent to it." },
       { "host": "fcm.googleapis.com", "in": ["deploy/hq/alarmPhoneFixture.mjs"], "kind": "example", "why": "R-1238: a made-up phone address in the test helper for HQ alarm alerts. Only tests load the file; it answers the call itself and nothing is sent." },
@@ -110,6 +111,7 @@
       { "key": "supabase:bucket:product-photos", "why": "Shop item pictures. Public on purpose; no person." }
     ],
     "bindings": [
+      { "key": "clips:assets:ASSETS", "why": "The exercise clips and their list, the same for everybody (deploy/clips). No data." },
       { "key": "hq:assets:ASSETS", "why": "HQ's own page files (apps/hq/public). No data." },
       { "key": "hq:send_email:ALARM_MAIL", "why": "F551 (R-1223): an email from HQ to MettleUp's own address when WhatsApp stops or works again (what broke and since when). It can send to that one address only. No person." },
       { "key": "panel:assets:ASSETS", "why": "The admin app's and websites' own page files. No data." },
@@ -593,7 +595,7 @@
       "platform": "Android, iPhone",
       "who_sees": "gym staff with the name; members see 'A member' unless the member shows their name",
       "why": "the gym's leaderboard",
-      "keep_for": "62 days; all of it when the member leaves",
+      "keep_for": "62 days, also the numbers of an old phone; all of it when the member leaves",
       "how_deleted": "nightly clean-up; Leave gym; the under-18 delete",
       "switch": "always while in a gym; 'Show my name on my gym's leaderboard' (off)",
       "live_or_test": "live",
@@ -656,6 +658,42 @@
       "notice_section_hi": "hi-collect/B, hi-keep",
       "source_link": "supabase/migrations/0040_gym_mate_profiles.sql",
       "code": { "tables": ["supabase:public.gym_mate_profiles", "supabase:public.gym_mate_workouts"] }
+    },
+    {
+      "id": "gym-feed",
+      "what": "For a member who switched on 'Share my workouts with gym mates': the name on the gym's list, a small profile picture and the bio, each workout from then on (name, day, minutes, kg without body weight, exercises and sets), the numbers of the own Profile (workouts, weeks in a row, records, the past 14 weeks) and of the ranking, and who likes a post. The number on the gym's list is kept beside it and never shown",
+      "from": "member app; name, number and plan dates from the gym's member list",
+      "to": "gym server (gym_feed_people, gym_feed_posts, gym_feed_likes)",
+      "platform": "Android, iPhone, server",
+      "who_sees": "members of the same gym who share too; the gym's owner and staff on the page Gym feed; HQ only a post or person that somebody reported",
+      "why": "gym mates see each other's training",
+      "keep_for": "a post 90 days; a post that the member deletes or hides goes at once; all of it goes when the member switches it off, leaves the gym or deletes the account, 30 days after the person leaves the gym's list, and 105 days after the plan ended. A post that the gym removed or somebody reported: its text goes, an empty row stays for 7 days so that it cannot come back",
+      "how_deleted": "the switch; Hide; delete the workout; Leave gym; delete the account; the under-18 delete; nightly clean-up",
+      "switch": "'Share my workouts with gym mates' (off); the owner's switch for the whole gym",
+      "live_or_test": "not deployed",
+      "under18": "delete",
+      "notice_section_en": "collect/B, keep",
+      "notice_section_hi": "hi-collect/B, hi-keep",
+      "source_link": "supabase/migrations/0239_gym_feed.sql",
+      "code": { "tables": ["supabase:public.gym_feed_people", "supabase:public.gym_feed_posts", "supabase:public.gym_feed_likes"] }
+    },
+    {
+      "id": "gym-feed-safety",
+      "what": "Reports of a post or a person (who, the reason, and a copy of what was reported), who blocked whom, who may not post any more and why, and which gym switched the feed off. People are named by their entry and their number on the gym's list; the number of a person who reports is kept as a code",
+      "from": "member app, gym panel, HQ",
+      "to": "gym server (gym_feed_reports, gym_feed_blocks, gym_feed_stops, gym_feed_gyms)",
+      "platform": "Android, iPhone, web, server",
+      "who_sees": "the gym's owner and staff see a report without the name of the person who reported; HQ sees reports; nobody is told who blocked them",
+      "why": "keep the feed safe",
+      "keep_for": "a report 180 days; a block or a stop by the gym until the person is on no list of the gym any more; a stop by MettleUp until MettleUp takes it back or the gym is deleted",
+      "how_deleted": "nightly clean-up; 'Unblock' in the app; the owner takes a stop back; deleting the account removes the blocks that the person made and cuts the link to the person who reported; the under-18 delete also removes the reports by and about the person, and keeps the blocks that others made",
+      "switch": "none: made only when somebody reports, blocks or stops",
+      "live_or_test": "not deployed",
+      "under18": "keep",
+      "notice_section_en": "collect/B, keep",
+      "notice_section_hi": "hi-collect/B, hi-keep",
+      "source_link": "supabase/migrations/0239_gym_feed.sql",
+      "code": { "tables": ["supabase:public.gym_feed_reports", "supabase:public.gym_feed_blocks", "supabase:public.gym_feed_stops", "supabase:public.gym_feed_gyms"] }
     },
     {
       "id": "member-push-token",
@@ -851,7 +889,7 @@
     },
     {
       "id": "challenges",
-      "what": "A gym challenge and, when it ends, the winners: name, mobile number and total",
+      "what": "A gym challenge and, when it ends, the winners: name, mobile number, total and number of days",
       "from": "member app and admin app",
       "to": "gym server (gym_challenges, gym_challenge_hits)",
       "platform": "Android, iPhone, web",
@@ -2012,6 +2050,24 @@
       "notice_section_hi": "hi-collect/A, hi-keep",
       "source_link": "supabase/migrations/0231_plus_gift_two_pools.sql",
       "code": { "tables": ["supabase:public.member_plus_life"] }
+    },
+    {
+      "id": "public-stats-page",
+      "what": "The public workout page of one person, the owner of MettleUp, who asked for it: workouts, kilos, hours, weeks in a row, best lifts, and the days and kinds of the 5 newest workouts, counted from his own account copy. No e-mail, phone number, gym, body weight, photo or note. No other account has a page, and nobody can turn one on in the app",
+      "from": "MettleUp server (the owner's own account copy, member_items)",
+      "to": "MettleUp server (Supabase: public_stats_pages, at most one row), then anyone who opens mettleup.fit/@aucksy",
+      "platform": "server, web",
+      "who_sees": "everyone who opens the page",
+      "why": "the owner shows his own training in public",
+      "keep_for": "the finished numbers are made again after 6 hours; the row stays until it is taken out or the account is deleted",
+      "how_deleted": "deleting the account removes the row (on delete cascade); taking the row out turns the page off",
+      "switch": "the one row in public_stats_pages, added by hand on the owner's yes; no row, no page",
+      "live_or_test": "live",
+      "under18": "keep",
+      "notice_section_en": "none",
+      "notice_section_hi": "none",
+      "source_link": "supabase/migrations/0241_public_stats_page.sql",
+      "code": { "tables": ["supabase:public.public_stats_pages"] }
     }
   ]
 }

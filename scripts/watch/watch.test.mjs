@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { fenceSafe, issueFor, main as crashMain, newKinds, sigOfTitle } from './crashes.mjs';
-import { CHECKS, NOTICES, backupOk, main as outageMain, noticePlan, plan, reportBody, runCheck, titleFor, whatsappOk, whatsappRepliesOk } from './outage.mjs';
+import { CHECKS, NOTICES, backupOk, main as outageMain, noticePlan, ownerStatsOk, plan, reportBody, runCheck, titleFor, whatsappOk, whatsappRepliesOk } from './outage.mjs';
 
 const HQ_STATUS = 'https://hq.mettleup.fit/room/status';
+const STATS = 'https://mettleup.fit/@aucksy.json';
 const quiet = { tries: 2, gapMs: 0, timeoutMs: 1000, wait: async () => undefined };
 
 /** A fake internet: the sites answer as told; GitHub keeps issues in memory. */
@@ -49,6 +50,7 @@ function world({ downUrls = [], issues = [], d1Rows = [], isPrivate = true, what
     if (downUrls.includes(url)) return new Response('Bad gateway', { status: 502 });
     if (url.includes('/rest/v1/')) return new Response('[]', { status: 200 });
     if (String(url).endsWith('/backup/status')) return new Response('{"setUp":true,"fresh":true,"lastRunOk":true}', { status: 200 });
+    if (url === STATS) return json(200, { kg: 1000, workouts: 5 });
     return new Response('<html><div id="root"></div></html>', { status: 200 });
   };
   return { fetchImpl, state, calls };
@@ -162,6 +164,30 @@ test('the nightly backup check: anything but a fresh copy is an alarm (F566: als
   const check = CHECKS.find((c) => c.url.endsWith('/backup/status'));
   const late = async () => new Response('{"setUp":true,"fresh":false}', { status: 200 });
   assert.match(await runCheck(check, { fetchImpl: late, ...quiet }), /failed or is late/);
+});
+
+test('the owner stats page (F689): only an answer with a total above 0 kg is fine; an alarm says members are not affected', async () => {
+  assert.equal(ownerStatsOk(200, '{"kg":1000,"workouts":5}'), true);
+  for (const [status, text] of [[200, '{"kg":0}'], [200, '{"kg":"1000"}'], [200, '{}'], [200, 'null'], [200, '<html>'], [404, '{"kg":1000}'], [503, '']]) {
+    assert.equal(ownerStatsOk(status, text), false, `${status} ${text}`);
+  }
+  const check = CHECKS.find((c) => c.url === STATS);
+  const log = console.log;
+  console.log = () => {};
+  try {
+    assert.match(await runCheck(check, { fetchImpl: async () => new Response('{"kg":0}', { status: 200 }), ...quiet }), /does not show the total kilos/);
+    const w = world({ downUrls: [STATS] });
+    await outageMain({ env, fetchImpl: w.fetchImpl, checkOpts: quiet });
+    assert.equal(w.state.issues.length, 1);
+    assert.equal(w.state.issues[0].title, 'Outage: Owner stats page not working');
+    assert.match(w.state.issues[0].body, /answered 502/);
+    assert.match(w.state.issues[0].body, /Members and gyms are not affected/);
+    const back = world({ issues: w.state.issues });
+    await outageMain({ env, fetchImpl: back.fetchImpl, checkOpts: quiet });
+    assert.equal(back.state.issues[0].state, 'closed');
+  } finally {
+    console.log = log;
+  }
 });
 
 // F551 (R-1223): the second way beside HQ's email, with no part of HQ in it: the watch asks the panel itself.

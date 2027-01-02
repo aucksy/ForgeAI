@@ -74,6 +74,14 @@ describe('F673: the winners of a challenge', () => {
   });
 });
 
+describe('R-1402: a report in the Gym feed', () => {
+  it('waits until somebody answers it: opened or read is not done', () => {
+    const a = alert('feed_report', { route: '/feed' });
+    expect(handledHow(a)).toBe('server');
+    expect(alertState(a, facts({ seenInfo: new Set([a.id]) }))).toBe('waiting');
+  });
+});
+
 describe('member messages: question, feedback, complaint', () => {
   const q = alert('member_question');
   it('waiting: the member wrote, nobody replied', () => {

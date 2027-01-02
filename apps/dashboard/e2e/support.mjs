@@ -1471,6 +1471,9 @@ export class FakeServer {
     await context.route('**/api/videos', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ join: '', workout: '' }) }),
     );
+    // F685: the help videos about the panel's pages (deploy/panel/panelVideos.js): none by default, so no page has the play
+    // button; page-videos-uat.spec.mjs sets them.
+    await context.route('**/api/panel-videos', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"videos":[]}' }));
     // F187: WhatsApp codes live on the Worker too (deploy/panel/phoneCode.js): switched off by default;
     // whatsapp-code-uat.spec.mjs routes /api/phone-code/** on its page (a page route wins).
     await context.route('**/api/phone-code/**', (route) =>
@@ -2002,6 +2005,11 @@ export async function startOnlineGym(page, { gym = OWNER.gym, name = OWNER.name,
   const setUp = page.getByRole('button', { name: 'Set up a new gym', exact: true });
   if (await setUp.count()) await setUp.click();
   const start = page.locator('form').filter({ has: page.getByRole('button', { name: 'Create my gym' }) });
+  // TF-676: with the WhatsApp code on, the form's button is "Verify with WhatsApp", and this step waited 4 minutes for a form
+  // that never comes. Now it says at once what is wrong.
+  const verify = page.getByRole('button', { name: 'Verify with WhatsApp' });
+  await expect(start.or(verify).first()).toBeVisible({ timeout: 15_000 }); // in-view
+  if (await verify.count()) throw new Error('startOnlineGym: WhatsApp is on: verify first, or switch WhatsApp on after the gym is made');
   await start.getByLabel('Gym name').fill(gym);
   await start.getByLabel('Your name').fill(name);
   await start.getByLabel('Your mobile number').fill(phone);

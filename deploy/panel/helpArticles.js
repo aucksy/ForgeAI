@@ -562,11 +562,22 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
   {
-    // F673: true from 0236 and 0237 on; its `unreleased` line goes in the commit of the live day (openspec challenge-days-right).
+    // R-1402: true from 0239 and the panel deploy with the page on.
+    id: 'gym-feed-owner',
+    who: 'owner',
+    title: 'The Gym feed: see and remove what members post',
+    text:
+      'Members who share see each other’s workouts in the MettleUp app. Each member turns it on under Gym, then Feed. Only members of your gym can see it. ' +
+      'Open "Gym feed" (on a phone, under More). To remove a workout, tap the three dots, then "Remove from the feed". You can put it back within 30 days. ' +
+      'Reports stand at the top. Please answer each one within 24 hours. MettleUp sees them too. ' +
+      'Only the owner can tap "Stop this member", or switch the feed off for everyone. Switched off, the posts are kept for 30 days.',
+    screens: ['apps/dashboard/src/crm/ui/screens/GymFeed.tsx'],
+  },
+  {
+    // F673: true from 0236 and 0237 on.
     id: 'challenge-winners-and-free-days',
     who: 'owner',
     title: 'Check the winners of a challenge and give free days',
-    unreleased: 'db 0236: the winners are final at 12 noon, and the owner is told',
     text:
       'The list of winners is final at 12 noon on the day after the last day. The owner then gets an alert. Open Challenges. Under "Check the winners", tap "Give 7 free days" or "Skip" for each winner. ' +
       'If that member got days by hand before, the admin app asks you if these were the reward. ' +
@@ -813,7 +824,6 @@ export const ALL_HELP_ARTICLES = [
     id: 'how-a-gym-challenge-counts',
     who: 'member',
     title: 'How a gym challenge counts your workouts',
-    unreleased: 'db 0236: late workouts count until 12 noon, and a new phone keeps the count',
     text:
       'If your gym runs a challenge, you see it in the Gym tab, under "Ranking", with your count and the last day. ' +
       'Only workouts that reach your gym before 12 noon on the day after the last day count. So open the app with internet after your last workout. ' +
@@ -834,6 +844,27 @@ export const ALL_HELP_ARTICLES = [
       'apps/mobile/src/app/settings/gym-sees.tsx',
       'apps/mobile/src/app/settings/gym.tsx',
       'apps/mobile/src/app/shop/mate/[id].tsx',
+    ],
+  },
+  {
+    // R-1402: the Gym feed. The words of the buttons are those of apps/mobile/src/shop/feed/feedWords.ts.
+    id: 'gym-feed-and-ranking',
+    who: 'member',
+    unreleased: 'app 0.90.0: the Gym feed comes with this app version (R-1402)',
+    title: 'Feed and ranking: see what your gym mates train',
+    text:
+      'Open Gym, then "Feed", and turn on "Share my workouts with gym mates". Gym mates who also share then see your name, photo, profile and workouts, and you see theirs and the ranking. ' +
+      'Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm. Your own number in the ranking goes up at once. ' +
+      'The three dots on your post have "Hide from the Gym feed". Your workout stays in the app. On a gym mate\'s post, you can report the post or block the person. ' +
+      'To stop, turn the switch off in "What my gym can see". ' +
+      'Older versions of the app cannot turn this sharing off. Update the app, then turn it off in Settings.',
+    screens: [
+      'apps/mobile/src/app/shop/feed/index.tsx',
+      'apps/mobile/src/app/shop/feed/person/[id].tsx',
+      'apps/mobile/src/app/shop/feed/post/[id].tsx',
+      'apps/mobile/src/app/shop/feed/ranking.tsx',
+      'apps/mobile/src/app/shop/feed/settings.tsx',
+      'apps/mobile/src/app/shop/feed/blocked.tsx',
     ],
   },
   {
@@ -1254,6 +1285,17 @@ export const ALL_HELP_ARTICLES = [
     who: 'both',
     title: 'Help videos in Hindi (हिंदी वीडियो)',
     text: 'Short videos in Hindi on YouTube show how to use the MettleUp app.',
+  },
+  {
+    // F685: the button beside a page title (apps/dashboard/src/crm/ui/PageVideos.tsx) and the card of all videos.
+    id: 'watch-how-a-page-works',
+    who: 'owner',
+    title: 'Watch a Hindi video about a page',
+    text:
+      'Many admin app pages have a short Hindi video. ' +
+      'Tap the play button beside the page title, then tap a video. It opens on YouTube. ' +
+      '"Help and feedback" has all the videos. ' +
+      'If YouTube does not open, your Wi-Fi may block it. Try mobile data.',
   },
   {
     id: 'replies-from-the-team',

@@ -195,7 +195,14 @@ declare
     -- that gym; only that gym's own members and lines; no number, no words of the message, no amount).
     'desk_mark_message','desk_message_marks',
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
-    'owner_app_member_twin'];
+    'owner_app_member_twin',
+    -- 0239 (F153): the Gym feed and its ranking (each checks the member's key itself via _feed_member; a member who left is refused).
+    'member_feed','member_feed_on','member_feed_off','member_feed_me','member_feed_send','member_feed_person',
+    'member_feed_like','member_feed_report','member_feed_block','member_feed_unblock','member_ranking',
+    -- 0239: the panel's page "Gym feed" (each checks the key itself via _feed_team: owner or desk, never a trainer; stop and switch: the owner).
+    'owner_feed','owner_feed_post','owner_feed_report','owner_feed_stop','owner_feed_switch',
+    -- 0241 (R-1435): the owner's public stats page (no input, one fixed account, finished numbers only).
+    'public_stats_page'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).
   auth_only_ok text[] := array['delete_my_cloud_data','join_gym_by_code',
     'member_account_delete','member_copy_count','member_copy_get','member_copy_put',
@@ -309,6 +316,23 @@ begin
   if has_function_privilege('anon', 'public.member_plus_life_ask(jsonb, boolean)', 'execute')
      or not has_function_privilege('authenticated', 'public.member_plus_life_ask(jsonb, boolean)', 'execute') then
     fails := fails || ' 4e:member_plus_life_ask is not for signed-in members only'; end if;
+  checks := checks + 1;
+
+  -- 4g. 0239: the tables of the Gym feed are for the server only.
+  foreach x in array array['gym_feed_gyms','gym_feed_people','gym_feed_posts','gym_feed_likes','gym_feed_blocks','gym_feed_stops','gym_feed_reports'] loop
+    if has_table_privilege('anon', 'public.' || x, 'select, insert, update, delete')
+       or has_table_privilege('authenticated', 'public.' || x, 'select, insert, update, delete') then
+      fails := fails || ' 4g:apps can use ' || x; end if;
+  end loop;
+  checks := checks + 1;
+
+  -- 4h. 0241: the row of the public stats page and the two helpers (one takes an account id) are for the server only.
+  foreach x in array array['anon', 'authenticated'] loop
+    if has_table_privilege(x, 'public.public_stats_pages', 'select, insert, update, delete')
+       or has_function_privilege(x, 'public._public_stats_make(uuid)', 'execute')
+       or has_function_privilege(x, 'public._public_stats_json(text)', 'execute') then
+      fails := fails || ' 4h:' || x || ' can reach the stats page''s own parts'; end if;
+  end loop;
   checks := checks + 1;
 
   -- Two gyms with records, owner keys and a member, so the reads below have something to hide.
