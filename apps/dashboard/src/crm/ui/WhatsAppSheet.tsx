@@ -224,13 +224,13 @@ export function WhatsAppQueue({ views, kind, onClose, onOpened }: {
               <p style={{ ...body, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: `0 ${space.md}px`, fontVariantNumeric: 'tabular-nums' }}>
                 <span>
                   {t('{i} of {n}', { i: i + 1, n: people.length })}
-                  {isSent && <span style={{ fontWeight: 600, color: color.goodText }}> · sent</span>}
+                  {isSent && <span style={{ fontWeight: 600, color: color.goodText }}> · {t('WhatsApp opened')}</span>}
                 </span>
-                <span>{t('{n} sent so far', { n: sent.size })}</span>
+                <span>{t('{n} opened so far', { n: sent.size })}</span>
               </p>
             </div>
           </div>
-          <div role="progressbar" aria-label={t('{n} sent so far', { n: sent.size })} aria-valuemin={0} aria-valuemax={people.length} aria-valuenow={sent.size} style={{ height: 4, borderRadius: 2, background: color.border, overflow: 'hidden' }}>
+          <div role="progressbar" aria-label={t('{n} opened so far', { n: sent.size })} aria-valuemin={0} aria-valuemax={people.length} aria-valuenow={sent.size} style={{ height: 4, borderRadius: 2, background: color.border, overflow: 'hidden' }}>
             <div style={{ height: '100%', width: `${(100 * sent.size) / people.length}%`, borderRadius: 2, background: color.good }} />
           </div>
           {skipped > 0 && <p style={body}>{t('{n} without a full mobile number left out', { n: skipped })}</p>}

@@ -298,6 +298,24 @@ class EndToEnd(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(G.main(["--base", self.base, "--root", str(self.d)]), 0)
 
+    def panel_drops_sent(self, hq_says: str) -> int:
+        """F687: the panel's one-by-one page no longer says "· sent on"; a test of HQ still wants it."""
+        self.write("apps/dashboard/src/queue.tsx", "export const line = 'Paid by UPI · sent on 6 Nov';\n")
+        self.write("apps/hq/public/logic.js", f"export const words = '{hq_says}';\n")
+        self.write("apps/hq/test/logic.test.mjs", "assert.equal(words, 'Paid by UPI · sent on 6 Nov');\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "both say it")
+        base = self.git("rev-parse", "HEAD").strip()
+        self.write("apps/dashboard/src/queue.tsx", "export const line = 'WhatsApp opened';\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            return G.main(["--base", base, "--root", str(self.d)])
+
+    def test_a_word_that_hq_still_says_is_no_old_word(self):
+        self.assertEqual(self.panel_drops_sent("Paid by UPI · sent on 6 Nov"), 0)
+
+    def test_a_word_that_no_product_says_any_more_is_found(self):
+        self.assertEqual(self.panel_drops_sent("Paid by UPI"), 1)
+
 
 class ChangedRule(unittest.TestCase):
     """TF-193 (F444 CI run 50726204787): termsReask.ts shownFeatures changed; r917Build.test.ts still expected the

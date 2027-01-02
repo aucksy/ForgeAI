@@ -947,7 +947,8 @@ def run(root: Path, base: str) -> tuple[list[str], int]:
     old, code = removed_old_text(diff)
     if not old and not code.strip():
         return [], len(names)
-    return stale_hits(old, code, test_files(root), lambda: corpus_now(root)), len(names)
+    # The pages of HQ too: a test of HQ may want a word that the panel drops and HQ still says (F687: "· sent").
+    return stale_hits(old, code, test_files(root), lambda: corpus_now(root, SRC_DIRS + ("apps/hq/public/",))), len(names)
 
 
 FILE_NAME = re.compile(r"[\w.-]+/[\w.-]+\.(?:ya?ml|py|sh|json|gradle|xml|kt|swift|toml|js|mjs|cjs|ts)\b")
