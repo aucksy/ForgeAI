@@ -114,6 +114,15 @@ class WaitTrust(unittest.TestCase):
             self.assertLess(s.find("scripts/ci/ios_wait_trust.sh"), s.find('wait_trust "'), s.splitlines()[0])
             self.assertIn('. "$GITHUB_WORKSPACE/scripts/ci/ios_wait_trust.sh"', s, s.splitlines()[0])
 
+    def test_a_fresh_phone_with_an_online_gym_waits_first(self):
+        # TF-674 (run 53101086541, 1 Jan 2027): the try-out step started a new small iPhone and joined an online gym at
+        # once. The phone was busy, our server's answer did not come in 15 s, and the flow went red on its first try.
+        text = (ROOT / ".github/workflows/ios.yml").read_text(encoding="utf-8")
+        steps = [s for s in re.split(r"\n      - name: ", text) if 'boot "$SMALL"' in s and "gym_create_online" in s]
+        self.assertGreaterEqual(len(steps), 7)
+        for s in steps:
+            self.assertRegex(s, r'wait_trust "|process == "trustd"', s.splitlines()[0])
+
 
 if __name__ == "__main__":
     unittest.main()

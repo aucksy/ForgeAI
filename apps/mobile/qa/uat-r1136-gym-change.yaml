@@ -269,6 +269,13 @@ appId: com.mettleup.app
     file: sub-r1136-list-close.yaml
     env:
       FIND: "^QA answer from my trainer$"
+# R-1402 (L20): a member who never opened the Gym tab sees "Feed" first. "Message your gym" is on "My gym".
+# in-view: the small tabs stand right under the gym's name, at the top of the page
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 20000
+# in-view: the same row of tabs
+- tapOn: "^My gym$"
 - runFlow:
     file: sub-find.yaml
     env:

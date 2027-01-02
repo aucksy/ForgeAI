@@ -66,7 +66,7 @@ export function OrangePill({
       disabled={inactive}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
-      accessibilityState={loading ? { busy: true } : undefined}
+      accessibilityState={{ busy: Boolean(loading) }}
       style={{ borderRadius: radius.pill, opacity: disabled ? 0.45 : 1, ...(inactive ? null : shadow.glow) }}
     >
       <LinearGradient
@@ -116,7 +116,7 @@ export function OutlinePill({
       onPress={onPress}
       disabled={loading}
       testID={testID}
-      accessibilityState={loading ? { busy: true } : undefined}
+      accessibilityState={{ busy: Boolean(loading) }}
       style={{
         minHeight: 52,
         paddingVertical: space.sm,

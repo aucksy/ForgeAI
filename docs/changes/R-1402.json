@@ -30,6 +30,7 @@
     "apps/mobile/src/tracker/components/BodyMap.tsx",
     "apps/mobile/src/tracker/components/SegmentedTabs.tsx",
     "apps/mobile/test/shop/feedAnswer.test.ts",
+    "apps/mobile/test/shop/feedLook.test.ts",
     "apps/mobile/test/shop/feedScreens.test.ts",
     "apps/mobile/test/shop/feedText.test.ts",
     "apps/mobile/test/shop/feedWords.test.ts",
@@ -44,19 +45,35 @@
     "scripts/ci/flows_to_check.py",
     "scripts/ci/test-name-exempt.txt",
     "scripts/ci/test_release_items.py",
-    "scripts/ci/whole-run-allowlist.json"
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/src/app/(tabs)/profile.tsx",
+    "apps/mobile/src/app/session/[id].tsx",
+    "apps/mobile/src/tracker/components/WorkoutDetail.tsx",
+    "apps/mobile/src/tracker/components/profile/FeedCard.tsx",
+    "apps/mobile/src/tracker/components/profile/HistoryChartCard.tsx",
+    "apps/mobile/src/tracker/components/profile/ProfileParts.tsx",
+    "apps/mobile/src/tracker/services/feedCard.ts",
+    "apps/mobile/src/app/edit-profile.tsx",
+    "apps/mobile/test/tracker/f199ProgressInProfile.test.ts",
+    "apps/mobile/src/app/settings/gym-sees.tsx",
+    "apps/mobile/src/components/ui/Icon.tsx",
+    "docs/DESIGN-LANGUAGE.md"
   ],
   "screens": [
     "Gym tab: Feed",
-    "Gym feed: a post",
-    "Gym feed: a profile",
-    "Gym feed: How gym mates see you",
-    "Finished workout"
+    "Gym feed: a gym mate's page",
+    "Gym feed: a gym mate's workout",
+    "Gym feed settings",
+    "Finished workout",
+    "What my gym can see",
+    "Your profile"
   ],
   "neighbour_screens": [
     "Gym tab: My gym",
     "Gym tab: Shop",
-    "Profile: a workout"
+    "Profile: a workout",
+    "Profile",
+    "A saved workout"
   ],
   "gates": {
     "G0_family": {

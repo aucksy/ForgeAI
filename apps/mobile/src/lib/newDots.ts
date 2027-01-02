@@ -16,7 +16,7 @@
  *  - Seen unknown (storage could not be read): no dots at all, never dots that cannot be cleared.
  * PURE (no React, no storage).
  */
-import type { GymSection } from '@/shop/gymTab';
+import type { GymSectionAsk } from '@/shop/gymTab';
 
 import type { WhatsNewEntry, WhatsNewLine } from './whatsNew';
 
@@ -38,7 +38,7 @@ export interface NewFeature {
   id: string;
   version: string;
   href: string;
-  section?: GymSection;
+  section?: GymSectionAsk;
   /** The day it went live: midnight, India time, as epoch ms. */
   liveAt: number;
   trail: readonly DotSpot[];

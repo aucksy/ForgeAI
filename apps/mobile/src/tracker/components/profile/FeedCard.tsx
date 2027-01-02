@@ -11,14 +11,14 @@
  * app's own folder with `cachePolicy="memory"`, never written to the image disk cache.
  */
 import { Image } from 'expo-image';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { color, space, type } from '@/theme/tokens';
 import type { UnitSystem } from '@/lib/units';
 
 import type { FeedThumb, FeedItem } from '../../services/profileService';
-import { feedCardFacts } from '../../services/feedCard';
+import { feedCardFacts, type FeedCardFacts } from '../../services/feedCard';
 import { ExerciseThumb } from '../ExerciseThumb';
 import { StatsRow } from '../StatsRow';
 import { Glyph } from '../TrackerGlyph';
@@ -30,14 +30,14 @@ const PHOTO = 56;
 const TOP_BUTTON = 48;
 
 /** One of the two round buttons at the card's top right (share, ⋯): a 48 dp target. */
-function TopButton({ glyph, label, onPress }: { glyph: 'share' | 'more'; label: string; onPress: () => void }) {
+export function TopButton({ glyph, label, onPress, testID }: { glyph: 'share' | 'more'; label: string; onPress: () => void; testID: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => ({ width: TOP_BUTTON, height: TOP_BUTTON, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
-      testID="feed-card-press"
+      testID={testID}
     >
       <Glyph name={glyph} size={22} color={color.inkSecondary} />
     </Pressable>
@@ -57,42 +57,37 @@ function Round({ thumb, name }: { thumb: FeedThumb | undefined; name: string }) 
   );
 }
 
-export const FeedCard = memo(function FeedCard({
-  feed,
-  thumbs,
-  photos = [],
-  name,
-  photoUri,
-  units,
-  onOpen,
-  onMore,
-  onShare,
-}: {
-  feed: FeedItem;
+/** What the drawing needs; the facts are `feedCardFacts` of an own workout, or of a gym mate's (F153, shop/feed/feedLook.ts). */
+export interface FeedCardViewProps {
+  facts: FeedCardFacts;
   thumbs: ReadonlyMap<string, FeedThumb>;
-  /** This workout's photo paths, in order (15 Oct 2026). */
   photos?: readonly string[];
   name: string;
   photoUri: string | null;
-  units: UnitSystem;
-  onOpen: (id: string) => void;
-  onMore: (id: string) => void;
-  onShare: (id: string) => void;
-}) {
-  const f = feedCardFacts(feed.item, feed.records, units);
-  const id = feed.item.id;
+  /** Another round picture than the own one (a gym mate's page). */
+  face?: ReactNode;
+  onOpen: () => void;
+  /** At the top right (`TopButton`), and how many. */
+  buttons: ReactNode;
+  buttonCount: number;
+  /** Under the exercises. */
+  foot?: ReactNode;
+}
+
+/** The drawing of a card, also of a gym mate's workout on their page (F153). */
+export function FeedCardView({ facts: f, thumbs, photos = [], name, photoUri, face, onOpen, buttons, buttonCount, foot }: FeedCardViewProps) {
   return (
     <View style={{ paddingVertical: space.lg, gap: space.md, borderBottomWidth: 1, borderBottomColor: color.border }}>
       <Pressable
-        onPress={() => onOpen(id)}
+        onPress={onOpen}
         accessibilityRole="button"
         accessibilityLabel={`${f.label}. Open`}
         style={({ pressed }) => ({ gap: space.md, opacity: pressed ? 0.85 : 1 })}
         testID="feed-card-open"
       >
         {/* Who and when. */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingRight: 2 * TOP_BUTTON - 8 }}>
-          <Avatar uri={photoUri} name={name} size={40} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingRight: buttonCount * TOP_BUTTON - 8 }}>
+          {face ?? <Avatar uri={photoUri} name={name} size={40} />}
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
               {name}
@@ -139,11 +134,54 @@ export const FeedCard = memo(function FeedCard({
         ) : null}
       </Pressable>
 
-      {/* Share and ⋯, top right, centred on the name row (which is at least 48 dp tall). */}
+      {/* The buttons, top right, centred on the name row (which is at least 48 dp tall). */}
       <View style={{ position: 'absolute', top: space.lg, right: -8, height: TOP_BUTTON, flexDirection: 'row', alignItems: 'center' }}>
-        <TopButton glyph="share" label={`Share ${f.title}`} onPress={() => onShare(id)} />
-        <TopButton glyph="more" label={`More for ${f.title}`} onPress={() => onMore(id)} />
+        {buttons}
       </View>
+      {foot}
     </View>
+  );
+}
+
+export const FeedCard = memo(function FeedCard({
+  feed,
+  thumbs,
+  photos = [],
+  name,
+  photoUri,
+  units,
+  onOpen,
+  onMore,
+  onShare,
+}: {
+  feed: FeedItem;
+  thumbs: ReadonlyMap<string, FeedThumb>;
+  /** This workout's photo paths, in order (15 Oct 2026). */
+  photos?: readonly string[];
+  name: string;
+  photoUri: string | null;
+  units: UnitSystem;
+  onOpen: (id: string) => void;
+  onMore: (id: string) => void;
+  onShare: (id: string) => void;
+}) {
+  const f = feedCardFacts(feed.item, feed.records, units);
+  const id = feed.item.id;
+  return (
+    <FeedCardView
+      facts={f}
+      thumbs={thumbs}
+      photos={photos}
+      name={name}
+      photoUri={photoUri}
+      onOpen={() => onOpen(id)}
+      buttonCount={2}
+      buttons={
+        <>
+          <TopButton glyph="share" label={`Share ${f.title}`} onPress={() => onShare(id)} testID="feed-card-press" />
+          <TopButton glyph="more" label={`More for ${f.title}`} onPress={() => onMore(id)} testID="feed-card-press" />
+        </>
+      }
+    />
   );
 });

@@ -11,6 +11,11 @@ export function countWord(n: number, singular: string, fmt: (n: number) => strin
   return `${fmt(n)} ${n === 1 ? singular : plural}`;
 }
 
+/** The word over or under the number of records of ONE workout: "1" stands with "Record", never with "Records". PURE. */
+export function recordsLabel(n: number): string {
+  return n === 1 ? 'Record' : 'Records';
+}
+
 /**
  * Words a member must never read (docs/DESIGN-LANGUAGE.md, "Words: one word per idea"): say
  * "workout", "record", "kg lifted", "estimated 1-rep max". The guard test

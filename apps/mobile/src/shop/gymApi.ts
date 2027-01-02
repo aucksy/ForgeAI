@@ -23,7 +23,6 @@ import { gymHoursFromRow } from './gymTimings';
 import { busyFromRow, type GymBusy } from './gymBusy';
 import { machineBusyFromRow, type MachineBusyAnswer, type PushWorkout } from './machineBusy';
 import { boardFromRow, type Board, type BoardDay } from './leaderboard';
-import { mateBoardFrom, mateProfileFrom, type MateBoard, type MateProfile, type MateShare } from './mateProfile';
 import type { GymHours } from '@forgeai/theme';
 import { deskReadOf, membershipFromRow, type DeskRead, type MembershipAnswer, type RelinkRead } from './membership';
 import { inboxFromRows, type InboxMessage } from './inbox';
@@ -113,6 +112,9 @@ async function call(fn: string, args: Record<string, unknown>, timeoutMs: number
     clearTimeout(timer);
   }
 }
+
+/** F153: the calls of the Gym feed stand in feed/feedApi.ts. */
+export { call as gymCall, READ_MS as GYM_READ_MS, WRITE_MS as GYM_WRITE_MS };
 
 /**
  * A call with an argument only newer servers know (`extra`): when the server has not had that
@@ -462,43 +464,13 @@ export async function apiAttachReport(key: string, requestId: string, file: { cs
   return a.ok ? { ok: true, data: a.request } : { ok: false, refused: a.refused };
 }
 
-// ------------------------------------------------------------------ gym mate profiles (0040, R-164)
+// ------------------------------------------------------------------ gym mate profiles (0040, R-164): only the end of them
 
-export type MateCall<T> = { ok: true; data: T } | { ok: false; missing: true } | { ok: false; notShared: true } | { ok: false; error: GymError };
-
-/** Share this member's recent workouts (member_mate_share). Never the bio (R-862: MATE_BIO_SHARED = false). `missing`: 0040 is not live yet. */
-export async function apiMateShare(key: string, share: MateShare): Promise<MateCall<true>> {
-  const r = await call('member_mate_share', { p_key: key, p_profile: share }, WRITE_MS);
-  if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : { ok: false, error: r.error };
-  const data = Array.isArray(r.data) ? r.data[0] : r.data;
-  return (data as { ok?: unknown } | null)?.ok === true ? { ok: true, data: true } : { ok: false, error: { kind: 'other' } };
-}
-
-/** Delete everything this member shared (member_mate_stop). */
-export async function apiMateStop(key: string): Promise<MateCall<true>> {
+/** Delete everything this member shared in the old way (member_mate_stop); feedOldSwitches.ts. `missing`: 0040 is not on this server. */
+export async function apiMateStop(key: string): Promise<GymResult<true> | { ok: false; missing: true }> {
   const r = await call('member_mate_stop', { p_key: key }, WRITE_MS);
   if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : { ok: false, error: r.error };
   return { ok: true, data: true };
-}
-
-/** Which leaderboard rows open a profile (member_mate_board). */
-export async function apiMateBoard(key: string): Promise<MateCall<MateBoard>> {
-  const r = await call('member_mate_board', { p_key: key }, READ_MS);
-  if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : { ok: false, error: r.error };
-  const answer = mateBoardFrom(r.data);
-  return answer ? { ok: true, data: answer } : { ok: false, error: { kind: 'other' } };
-}
-
-/** A gym mate's shared profile (member_mate_profile). `notShared`: they stopped sharing, hid their name, or left. */
-export async function apiMateProfile(key: string, profile: string): Promise<MateCall<MateProfile>> {
-  const r = await call('member_mate_profile', { p_key: key, p_profile: profile }, READ_MS);
-  if (!r.ok) {
-    if (r.noSuchFunction) return { ok: false, missing: true };
-    if (r.message?.trim() === 'NOT_SHARED') return { ok: false, notShared: true };
-    return { ok: false, error: r.error };
-  }
-  const answer = mateProfileFrom(r.data);
-  return answer ? { ok: true, data: answer } : { ok: false, error: { kind: 'other' } };
 }
 
 // ------------------------------------------------------------------ the workout offer (0025)

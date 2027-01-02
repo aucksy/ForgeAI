@@ -25,6 +25,7 @@ export type IconName =
   | 'clock'
   | 'scale'
   | 'heart'
+  | 'thumbs-up'
   | 'zap'
   | 'target'
   | 'key'
@@ -48,6 +49,8 @@ export interface IconProps {
   name: IconName;
   size?: number;
   color?: string;
+  /** The shape filled with its own colour, for a thing that is on (a like). */
+  filled?: boolean;
 }
 
 interface IconDef {
@@ -156,6 +159,13 @@ const ICONS: Record<IconName, IconDef> = {
       'M12 20.3C7.2 16.6 3.6 13.4 3.6 9.8c0-2.5 1.9-4.3 4.2-4.3 1.7 0 3.2 1 4.2 2.6 1-1.6 2.5-2.6 4.2-2.6 2.3 0 4.2 1.8 4.2 4.3 0 3.6-3.6 6.8-8.4 10.5Z',
     ],
   },
+  // I like this (a gym mate's workout). The heart is for recovery.
+  'thumbs-up': {
+    p: [
+      'M13.6 9.3V6.1a2.4 2.4 0 0 0-2.4-2.4L7.9 11v9.3h9a1.9 1.9 0 0 0 1.9-1.6l1.1-7.2a1.9 1.9 0 0 0-1.9-2.2Z',
+      'M7.9 20.3H5.6a1.8 1.8 0 0 1-1.8-1.8v-5.7A1.8 1.8 0 0 1 5.6 11h2.3',
+    ],
+  },
   zap: {
     p: ['M13.2 2.6 4.5 13.5h6.3l-1 7.9 8.7-10.9h-6.3Z'],
   },
@@ -234,11 +244,11 @@ const ICONS: Record<IconName, IconDef> = {
   },
 };
 
-export function Icon({ name, size = 24, color = palette.ink }: IconProps) {
+export function Icon({ name, size = 24, color = palette.ink, filled = false }: IconProps) {
   const def = ICONS[name];
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <G stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none">
+      <G stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill={filled ? color : 'none'}>
         {def.p?.map((d, i) => <Path key={i} d={d} />)}
         {def.c?.map((c, i) => <Circle key={`c${i}`} cx={c.x} cy={c.y} r={c.r} />)}
       </G>

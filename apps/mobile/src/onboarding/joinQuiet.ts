@@ -43,7 +43,7 @@ export const JOIN_QUIET_WORDS = {
   summaryOff: 'Off. Switch them on anytime in Settings.',
   review: 'Review benefits',
   hide: 'Hide benefits',
-  stay: 'You stay in your gym even if you switch these off. Change them anytime in Settings. Your gym’s leaderboard gets your daily workouts and weight lifted; your name shows only if you switch it on.',
+  stay: 'You stay in your gym even if you switch these off. You can change them anytime in Settings. Your gym always gets 2 numbers each day: how many workouts you did and the total weight you lifted. Other members see your name and workouts only if you share with gym mates.',
   notYourGym: GYM_FIRST_WORDS.notYourGym,
   button: 'Join and verify with WhatsApp',
   buttonVerified: (gym: string) => `Join ${gym}`,
