@@ -4612,11 +4612,15 @@ fee_server() {
   return "$rc"
 }
 fee_locked() {  # $1 = the push for this phone, written by fee_server send
+  local rc=0
   # The kinds of alert exist on a member's phone that joined a gym (as part_u501).
   adb shell am start -W -a android.intent.action.VIEW -d "mettleup://qa-push?ready=1" "$PKG" > "$OUT/u1438-ready.txt" 2>&1 || true
   sleep 5
   adb shell input keyevent KEYCODE_HOME
   sleep 2
+  # A real lock page, as in part u731 (a throwaway PIN of this cloud phone; r731_unlock takes it away). Without it the phone
+  # wakes on the home page, and the picture shows no pop-up at all (try-out 53261615259).
+  adb shell locksettings set-pin 1111 > "$OUT/u1438-lock.txt" 2>&1 || true
   adb shell input keyevent KEYCODE_SLEEP
   sleep 3
   adb push "$1" /data/local/tmp/u1438.sh > /dev/null 2>&1
@@ -4624,11 +4628,12 @@ fee_locked() {  # $1 = the push for this phone, written by fee_server send
   sleep 5
   adb shell input keyevent KEYCODE_WAKEUP
   sleep 2
-  log "U1438REAL locked phone: $(adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep -iE 'keyguardshowing=|mDreamingLockscreen=' | xargs | cut -c1-200)"
+  if r731_locked; then log "U1438REAL: the phone is locked"; else log "U1438REAL: the phone is NOT locked ($(tr -d '\r' < "$OUT/u1438-lock.txt" | head -1))"; rc=1; fi
   adb exec-out screencap -p > "$OUT/uat-release/u1438-01-locked-phone.png" 2>/dev/null || true
   gate_dump notif-u1438.txt
-  gate_wake
-  fee_server locked "$OUT/notif-u1438.txt"
+  r731_unlock || rc=1
+  fee_server locked "$OUT/notif-u1438.txt" || rc=1
+  return $rc
 }
 part_u1438real() {
   local rc=0 QA_ONE_TRY_PART=u1438real  # one try (NO_RETRY): maestro() reads it (R-1069)
