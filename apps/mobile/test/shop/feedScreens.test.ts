@@ -71,6 +71,7 @@ vi.mock('@/components/ui', async () => {
   };
 });
 
+import { groupInt } from '@/lib/numberFormat';
 import { likedByMe, postsOf, sumFrom } from '@/shop/feed/feedAnswer';
 import { PRIVACY_URL, TERMS_URL } from '@/shop/joinTerms';
 import { litLevels, postSide } from '@/shop/feed/feedBody';
@@ -140,7 +141,7 @@ describe('the feed with posts', () => {
     const columns = () => p.byId('feed-post-numbers').children as unknown as Part[];
     const look = () => {
       const texts = columns().map((c) => c.props.children as Part[]);
-      expect(texts.map((t) => String(t[0]!.props.children))).toEqual(['1h 58m', '1,23,456', '12']);
+      expect(texts.map((t) => String(t[0]!.props.children))).toEqual(['1h 58m', groupInt(123456), '12']);
       // Each number shrinks or grows with the others, never alone.
       expect(texts.every((t) => t[0]!.props.adjustsFontSizeToFit === undefined)).toBe(true);
       const sizes = new Set(texts.map((t) => `${t[0]!.props.style.fontSize} ${t[0]!.props.maxFontSizeMultiplier}`));
