@@ -191,6 +191,7 @@
     "u1405-real.yaml": "R-1405: the app with the real server function, only on the phone's own small server (part u1405real, only=u1405real with own_server=true, ALONE_PARTS); a whole run is on the live server, where this part refuses to run.",
     "u1422-offer.yaml": "R-1422: the Workout offer card with the real server functions, only on the phone's own small server (part u1422real, only=u1422real with own_server=true, ALONE_PARTS) until 2 clean runs in a row; a whole run is on the live server, where this part refuses to run.",
     "u1438-fee.yaml": "R-1438 (F687, task 4.5): a fee message in the app with the real server functions, only on the phone's own small server (part u1438real, only=u1438real with own_server=true, ALONE_PARTS) until 2 clean runs in a row; a whole run is on the live server, where this part refuses to run.",
+    "u1438-tap.yaml": "R-1438: the member taps the pop-up of that fee message with the app closed (part u1438real, only=u1438real with own_server=true, ALONE_PARTS), with u1438-fee.yaml until 2 clean runs in a row.",
     "uat-rel-r1414-plates.yaml": "R-1414: a new flow in the fence (part u1414, only=u1414, ALONE_PARTS) until 2 clean runs in a row; then part u1414 moves to GATE_PARTS and a shard and this line goes.",
     "sub-uat-r1414-plate.yaml": "R-1414: called only by uat-rel-r1414-plates.yaml (part u1414, only=u1414, ALONE_PARTS).",
     "u1410-look.yaml": "R-1410 pictures for the owner only (part u1410look, only=u1410look, ALONE_PARTS); the flow of the rule itself is uat-rel-r872-strip.yaml in part uat.",
