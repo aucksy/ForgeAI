@@ -334,7 +334,8 @@ describe('R-586: what is sent', () => {
     expect(page).toMatch(/onTakeBack \? <GhostButton [^\n]*testID="ask-question-take-back"/);
     const ghost = read('components', 'ui', 'GhostButton.tsx');
     expect(ghost).toContain('disabled={Boolean(disabled || loading)}');
-    expect(ghost).toContain('accessibilityState={loading ? { busy: true } : undefined}');
+    // F690: a phone forgets "busy" only when it is told false, so the button always says one of the two.
+    expect(ghost).toContain('accessibilityState={{ busy: Boolean(loading) }}');
     expect(ghost).toMatch(/\{loading \? <ActivityIndicator /);
     expect(page).toMatch(/if \(r\.look\) onLook\(\);/);
     expect(page).toMatch(/onLook=\{\(\) => void fetchAll\(false\)\}/);
