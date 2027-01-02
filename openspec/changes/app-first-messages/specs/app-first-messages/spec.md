@@ -37,7 +37,7 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 - **THEN** the page says "Nobody on this list needs this message now.", the open row shows "Automatic reminder today, if it is on" with its quiet button "Send to these {n} on WhatsApp", and the only button in the bar is "Done"
 
 #### Scenario: WhatsApp to members the app reaches
-- **WHEN** the desk opens the row "MettleUp app" and taps "Send to these 18 on WhatsApp instead" before the send, or "Send to these 18 on WhatsApp" after it
+- **WHEN** the desk opens the row "MettleUp app" and taps "WhatsApp these 18 instead" before the send, or "Send to these 18 on WhatsApp" after it
 - **THEN** the one-by-one page has these 18; and the row "No message needed" has the same button for its members without those who paid, renewed, are gone or have a payment that is not saved
 
 #### Scenario: a second desk an hour later

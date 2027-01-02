@@ -146,7 +146,7 @@ export function whatsAppName(word: WhatsAppWord, n: number): string {
 
 /** The button at the end of an open row. `instead`: the same people stand on the app button of this page. */
 export function rowWhatsAppName(n: number, instead = false): string {
-  if (instead) return n === 1 ? t('Send to this member on WhatsApp instead') : t('Send to these {n} on WhatsApp instead', { n: num(n) });
+  if (instead) return n === 1 ? t('WhatsApp this member instead') : t('WhatsApp these {n} instead', { n: num(n) });
   return n === 1 ? t('Send to this member on WhatsApp') : t('Send to these {n} on WhatsApp', { n: num(n) });
 }
 

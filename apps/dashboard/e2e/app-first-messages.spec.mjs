@@ -258,7 +258,7 @@ test('WhatsApp to members the app reaches', async ({ page }) => {
   await gymOf(page, list);
   await openList(page, 20);
   await row(page, 'app').click();
-  await expect(part(page, 'notice-row-whatsapp-app')).toHaveText('Send to these 18 on WhatsApp instead');
+  await expect(part(page, 'notice-row-whatsapp-app')).toHaveText('WhatsApp these 18 instead');
   await part(page, 'notice-row-whatsapp-app').click();
   nobodyMissed(await walkQueue(page, list), list.slice(0, 18));
   // After the send the button is there for a second message, and the members with the automatic reminder have one too.
@@ -933,7 +933,12 @@ test('a list and one member in Hinglish', async ({ page }) => {
   await mainButton(page).click();
   await expect(news(page)).toContainText('3 members ko app mein bhej diya.');
   await shot(page, 'hinglish-sent');
-  await part(page, 'notice-done').click();
+  await part(page, 'notice-whatsapp').click();
+  await see(part(page, 'queue-send'));
+  await expectFitsPhone(page, 'one by one in Hinglish');
+  await shot(page, 'hinglish-queue');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await openOne(page, 'p5');
   await see(part(page, 'notice-reason'));
   await expectFitsPhone(page, 'in Hinglish');
