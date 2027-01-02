@@ -235,11 +235,11 @@ def journey_run(title):
 
 
 # These parts refuse to run on the live gym server, so that a test never touches a live offer or a live feed (their first
-# step is life_server.py, offer_server.py or feed_server.py "ready" in apps/mobile/qa).
+# step is life_server.py, offer_server.py, fee_server.py or feed_server.py "ready" in apps/mobile/qa).
 # A run with the phone's own small server is their only proof (R-1405, 30 Dec 2026). No other part may join a run like that.
 # R-1293 (2 Jan 2027): u1422real and ufeedreal were not named, so nothing could ever prove them. ufeedreal comes with the
 # Gym feed (R-1402). test_phone_gate.py reads the runner: a new part like these cannot be forgotten again.
-OWN_SERVER_ONLY = frozenset({"u1405real", "u1422real", "ufeedreal"})
+OWN_SERVER_ONLY = frozenset({"u1405real", "u1422real", "u1438real", "ufeedreal"})
 OWN_SERVER_RUN = ", own server on Android 34,"
 
 
