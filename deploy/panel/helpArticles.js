@@ -338,11 +338,11 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "Message all". ' +
       '3. Read the message. Under "Who gets it", tap a row for the names. ' +
       '4. Tap "Send to … in the app". The pop-up never shows a fee amount. ' +
-      '5. Tap "WhatsApp the other …" for members the app does not reach. ' +
+      '5. Tap "WhatsApp the other …" for the rest. ' +
       'For one member, tap "Message" on their page. ' +
-      'The front desk can send these. They do not count in your 10 messages a day, and always show a pop-up. ' +
-      'A yellow note says when members already got 2 messages today. ' +
-      'Each kind goes to a member once a day. ' +
+      'The front desk can send these too. They do not count in your 10 messages a day, and are never silent. ' +
+      'A yellow note says when members already got 2 or more messages today. ' +
+      'A member gets each kind only once a day in the app. ' +
       'A line like "Meena told them in the app" shows who sent it.',
   },
   {

@@ -236,7 +236,7 @@ test('R-1438: help keeps the messages from "Messages & offers" apart from the me
   assert.ok(text('send-messages-to-members').includes('Only the owner can send from here.'));
   assert.ok(text('who-was-messaged').includes('From the 3rd message of a day in "Messages & offers", phones stay silent'));
   const list = text('message-members-in-app');
-  for (const w of ['"Message all"', '"Who gets it"', 'The front desk can send these.', 'do not count in your 10 messages a day', 'never shows a fee amount', 'already got 2 messages today']) assert.ok(list.includes(w), w);
+  for (const w of ['"Message all"', '"Who gets it"', 'The front desk can send these too.', 'do not count in your 10 messages a day', 'never shows a fee amount', 'already got 2 or more messages today']) assert.ok(list.includes(w), w);
 });
 
 test('F220: the messaging articles name the real screens and buttons, and the rule of who reads what', () => {

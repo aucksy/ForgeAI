@@ -5,8 +5,8 @@
       "notice": "2027-01-04",
       "tick": "2026-12-28",
       "why": "R-1438 (F687): the gym can send a member a message about the member's own plan or fee in the app too. No new tick: the gym has this data already (the name, the plan, what is due) and writes the same words to the same member on WhatsApp today. The message goes only to the member it is about, nobody new gets it, and the pop-up on a locked phone never shows an amount. The words are deleted after 90 days, or sooner when the member leaves the gym. A member who does not want these messages in the app switches off \"Messages from my gym\".",
-      "en": "59196203b5da7c4d7d49b99031f588c4db4ce0030262ac233b03361d15bc9c80",
-      "hi": "8dc2d26cf18dfa96ff2d21ece3e327ce308c3dfbfbe23453f39b271379434aac"
+      "en": "5cb282eddf8d9e7ddeb8f17f6074340e018cd78caf0e3e462270ef3514944fac",
+      "hi": "99c832d616feaa87b47992e161b581cb6fdf98422683aaae1ff6d87c76bcd7b7"
     },
     {
       "notice": "2027-01-03",

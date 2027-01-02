@@ -1385,7 +1385,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     id: 'pending-app-first-messages',
     lines: [
       {
-        text: 'New: message a whole list of members in the app with one tap. Open Members, pick a list such as “Has dues”, and tap “Message all”. WhatsApp is still there for members without the app.',
+        text: 'New: message a list of members in the app first. Open Members, pick a list such as “Has dues”, and tap “Message all”. Members the app can reach get it there. Send it to the others on WhatsApp.',
         go: { label: 'Open Members', path: '/members' },
       },
       {
