@@ -61,14 +61,16 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
   const people = look?.people ?? [];
   const inGroup = (g: ReturnType<typeof groupOf>) => people.filter((p) => groupOf(p.state) === g);
   const app = inGroup('app');
-  const others = [...inGroup('out'), ...inGroup('auto')];
+  const out = inGroup('out');
   const viewsOf = (ps: typeof people) => ps.flatMap((p) => viewOf.get(p.id) ?? []);
   const first = app[0];
   const atLimit = look !== null && look.left === 0 && app.length > 0;
   const canSend = app.length > 0 && !atLimit;
   // Another desk sent it before: these members have it already, so only the others are left.
   const told = people.filter((p) => p.state === 'told').length;
-  const onlyOthers = canSend || sent !== null || told > 0;
+  // Never a member with today's automatic reminder: they would get the same message two times on one day.
+  const others = canSend || sent !== null ? out : [...out, ...app];
+  const notAll = canSend || sent !== null || told > 0 || inGroup('auto').length > 0;
 
   const send = async () => {
     setSending(true);
@@ -84,8 +86,8 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
   if (queue) return <WhatsAppQueue views={queue} kind={kind} onClose={onClose} />;
 
   const whatsAppOthers = others.length > 0 && (
-    <Button full wrap variant={sent !== null || !canSend ? 'primary' : 'ghost'} data-testid="notice-whatsapp" onClick={() => setQueue(viewsOf(onlyOthers ? others : [...others, ...app]))}>
-      {onlyOthers ? t('WhatsApp the other {n}, one by one', { n: others.length }) : t('WhatsApp all {n}, one by one', { n: others.length + app.length })}
+    <Button full wrap variant={sent !== null || !canSend ? 'primary' : 'ghost'} data-testid="notice-whatsapp" onClick={() => setQueue(viewsOf(others))}>
+      {t(notAll ? 'WhatsApp the other {n}, one by one' : 'WhatsApp all {n}, one by one', { n: others.length })}
     </Button>
   );
 

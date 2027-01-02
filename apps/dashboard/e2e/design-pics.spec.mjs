@@ -126,7 +126,7 @@ test('f687 phone', async ({ page }) => {
   await pic('see-who', async () => { await top(page); await box(page).getByTestId('notice-who').click(); await at(box(page).getByTestId('notice-who'), 'start'); });
   await pic('see-who-end', () => end(page, box(page).getByTestId('notice-people')));
   await pic('sent', async () => { await box(page).getByTestId('notice-send').click(); await see(box(page).getByTestId('notice-sent')); await see(box(page).getByTestId('notice-done')); await top(page); });
-  await pic('then-whatsapp', async () => { await box(page).getByTestId('notice-whatsapp').click(); await see(page.getByRole('dialog').getByText(/^1 of 4/)); });
+  await pic('then-whatsapp', async () => { await box(page).getByTestId('notice-whatsapp').click(); await see(page.getByRole('dialog').getByText(/^1 of 3/)); });
   await pic('second-desk', async () => { await page.reload(); await dues(page); await messageAll(page).click(); await expect(box(page).getByTestId('notice-lead')).toContainText('6 members already got it in the app today.'); });
   st.told.clear();
   st.all = 'no_app';
@@ -160,7 +160,7 @@ test('f687 one member', async ({ page }) => {
 });
 
 test('f687 computer and hinglish', async ({ page }) => {
-  await noticeGym(page);
+  const { st } = await noticeGym(page);
   const pic = film(page, 'f687-computer');
   await show(page, { ...COMPUTER, path: '/members' });
   await pic('list-has-dues', async () => { await dues(page); await see(messageAll(page)); });
@@ -174,6 +174,8 @@ test('f687 computer and hinglish', async ({ page }) => {
     await box(page).getByRole('radio', { name: 'हिन्दी' }).or(button(box(page), 'हिन्दी')).first().click();
     await expect(box(page).getByTestId('notice-bubble')).toContainText('नमस्ते');
   });
+  // The step 'sent' above told 6 members: clear it, so this picture shows the page before the send.
+  st.told.clear();
   await show(page, { ...PHONE, lang: 'hinglish', path: '/members' });
   await pic('hinglish-phone', async () => { await dues(page); await messageAll(page).click(); await see(box(page).getByTestId('notice-send')); await top(page); });
   await pic('hinglish-see-who', async () => { await box(page).getByTestId('notice-who').click(); await at(box(page).getByTestId('notice-who'), 'start'); });
