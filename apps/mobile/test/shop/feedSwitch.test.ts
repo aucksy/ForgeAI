@@ -67,7 +67,8 @@ vi.mock('@/db', () => ({
 }));
 vi.mock('@/tracker/db/importKeys', () => ({ originalStarts: async () => [] }));
 vi.mock('@/tracker/services/finishSummary', () => ({
-  sessionTitle: (s: { id: string }) => `Workout ${s.id}`,
+  // A workout of the phone gets its name here; a post brings its own name (the app's shared card asks this too).
+  sessionTitle: (s: { id?: string; title?: string }) => (s.id ? `Workout ${s.id}` : s.title),
   getSessionSummary: async (id: string) => {
     const w = h.works.find((x) => x.id === id);
     const sets = w?.sets === false ? [] : [{ id: 's1', weightKg: 60, reps: 8, isWarmup: false }];
