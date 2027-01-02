@@ -320,7 +320,7 @@ table {
   }
 }
 
-/* F687: the message page waits for its answer, and the round buttons of a member answer a tap. */
+/* F687: the message page waits for its answer. */
 @keyframes notice-wait {
   50% {
     opacity: 0.55;
@@ -329,22 +329,8 @@ table {
 .notice-wait {
   animation: notice-wait 1.4s ease-in-out infinite;
 }
-.round-action {
-  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 160ms ease-out;
-}
-button:active > .round-action,
-a:active > .round-action {
-  transform: scale(0.94);
-}
-button:not(:disabled):hover > .round-action,
-a:hover > .round-action {
-  border-color: var(--c-accent) !important;
-}
 @media (prefers-reduced-motion: reduce) {
   .notice-wait {
     animation: none;
-  }
-  .round-action {
-    transition: none;
   }
 }

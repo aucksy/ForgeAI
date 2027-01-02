@@ -57,6 +57,9 @@ export function Fold({
   onToggle,
   first = false,
   keepTitles = false,
+  prefix = 'today-fold',
+  sign,
+  count,
   children,
 }: {
   /** Its name in the browser's memory and in the tests ("today-fold-<id>"). */
@@ -70,6 +73,10 @@ export function Fold({
   first?: boolean;
   /** Two cards inside: each keeps its own title. */
   keepTitles?: boolean;
+  /** F687: the same row outside Today: its own test name, a sign in place of the icon, and how many people are in it. */
+  prefix?: string;
+  sign?: ReactNode;
+  count?: number;
   children: ReactNode;
 }) {
   const boxId = useId();
@@ -81,11 +88,11 @@ export function Fold({
     tapped.current = false;
   }, [open]);
   return (
-    <section ref={box} data-testid={`today-fold-${id}`} style={{ borderTop: first ? 'none' : `1px solid ${color.border}`, scrollMarginBottom: 80 }}>
+    <section ref={box} data-testid={`${prefix}-${id}`} style={{ borderTop: first ? 'none' : `1px solid ${color.border}`, scrollMarginBottom: 80 }}>
       <h3 style={{ margin: 0 }}>
         <button
           type="button"
-          data-testid={`today-fold-${id}-button`}
+          data-testid={`${prefix}-${id}-button`}
           className="tap-row bell-fold"
           aria-expanded={open}
           aria-controls={boxId}
@@ -108,16 +115,17 @@ export function Fold({
           }}
         >
           <span aria-hidden style={{ display: 'grid', placeItems: 'center', width: 24, color: color.inkSecondary, flexShrink: 0 }}>
-            <Icon name={icon} size={20} />
+            {sign ?? <Icon name={icon} size={20} />}
           </span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontFamily: font.body, fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{name}</span>
             {closed && !open ? (
-              <span data-testid={`today-fold-${id}-closed`} style={{ display: 'block', fontFamily: font.body, fontSize: 13, fontWeight: 400, lineHeight: 1.45, color: color.inkSecondary }}>
+              <span data-testid={`${prefix}-${id}-closed`} style={{ display: 'block', fontFamily: font.body, fontSize: 13, fontWeight: 400, lineHeight: 1.45, color: color.inkSecondary }}>
                 {closed}
               </span>
             ) : null}
           </span>
+          {count !== undefined && <span style={{ flexShrink: 0, fontFamily: font.body, fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{count}</span>}
           <Chevron dir={open ? 'up' : 'down'} />
         </button>
       </h3>

@@ -106,6 +106,7 @@ const dues = (page) => button(main(page), /^(Has dues|Fees baaki)/).first().clic
 const messageAll = (page) => button(main(page), /^(Message all|Sabhi \d+ ko message)/).first();
 const box = (page) => page.getByRole('dialog').first();
 const id = (page, name) => box(page).getByTestId(name);
+const way = (page, name) => box(page).getByRole('group', { name: 'How to send it' }).getByRole('button', { name });
 const open = async (page, { reload = false } = {}) => { if (reload) await page.reload(); await dues(page); await messageAll(page).click(); };
 const member = async (page, who) => { await page.evaluate((p) => { window.location.hash = p; }, `/members/${who}`); await page.reload(); await see(main(page).getByTestId('member-message')); };
 /** WhatsApp opens in a new tab: here it only counts. */
@@ -121,10 +122,9 @@ test('f687 list, phone dark', async ({ page }) => {
   const held = new Promise((r) => { free = r; });
   await page.route(/desk_notice_look/, async (r) => { await held; await r.fallback(); });
   await pic('loading', async () => { await messageAll(page).click(); await see(id(page, 'notice-loading')); });
-  await page.unroute(/desk_notice_look/);
   free();
   await pic('ready', () => see(id(page, 'notice-send')));
-  await pic('who-gets-it-open', async () => { await id(page, 'notice-who-whatsapp').click(); await id(page, 'notice-who-none').click(); await at(id(page, 'notice-row-none'), 'end'); });
+  await pic('who-gets-it-open', async () => { await id(page, 'notice-row-whatsapp-button').click(); await id(page, 'notice-row-none-button').click(); await at(id(page, 'notice-row-none'), 'end'); });
   await pic('no-answer', async () => {
     await open(page, { reload: true });
     await see(id(page, 'notice-send'));
@@ -160,8 +160,8 @@ test('f687 one member, phone dark', async ({ page }) => {
   await pic('checked-in', async () => { await main(page).getByTestId('member-checkin').click(); await expect(main(page).getByTestId('member-checkin')).toContainText('Checked in today'); await page.waitForTimeout(2900); });
   await pic('page-end', async () => { await at(button(main(page), 'Archive member'), 'center'); });
   await pic('message-app', async () => { await at(main(page).getByTestId('member-message')); await main(page).getByTestId('member-message').click(); await see(id(page, 'notice-send-one')); });
-  await pic('message-whatsapp', async () => { await id(page, 'notice-pick-whatsapp').click(); await see(id(page, 'notice-whatsapp-one')); });
-  await pic('message-both', async () => { await id(page, 'notice-pick-app').click(); await id(page, 'notice-pick-both').click(); await expect(box(page).getByLabel('Message (you can change it)')).toHaveValue(/नमस्ते/); });
+  await pic('message-whatsapp', async () => { await way(page, 'WhatsApp').click(); await see(id(page, 'notice-whatsapp-one')); });
+  await pic('message-both', async () => { await way(page, 'MettleUp app').click(); await id(page, 'chip-both').click(); await expect(box(page).getByLabel('Message (you can change it)')).toHaveValue(/नमस्ते/); });
   await pic('sent', async () => { await id(page, 'notice-send-one').click(); await see(id(page, 'notice-done')); });
   await pic('not-in-the-app', async () => { await member(page, 'omkar'); await main(page).getByTestId('member-message').click(); await see(id(page, 'notice-reason')); });
   pic.end();
@@ -178,7 +178,7 @@ test('f687 phone light, Hinglish and Hindi', async ({ page }) => {
   await pic('one-member', async () => { await main(page).getByTestId('member-message').click(); await see(id(page, 'notice-send-one')); });
   await show(page, { ...PHONE, lang: 'hinglish', path: '/members' });
   await pic('hinglish-list', async () => { await open(page); await see(id(page, 'notice-send')); });
-  await pic('hindi-words', async () => { await id(page, 'notice-pick-hi').click(); await expect(id(page, 'notice-bubble')).toContainText('नमस्ते'); });
+  await pic('hindi-words', async () => { await id(page, 'chip-hi').click(); await expect(id(page, 'notice-bubble')).toContainText('नमस्ते'); });
   await pic('hinglish-member', () => member(page, 'yash'));
   pic.end();
 });
@@ -190,18 +190,31 @@ test('f687 edges: one, 300, a long gym name, no internet', async ({ page }) => {
   st.only = 1;
   await pic('one-in-the-app', async () => { await open(page); await see(id(page, 'notice-send')); });
   st.only = 0;
-  await pic('offline', async () => { await open(page, { reload: true }); await see(id(page, 'notice-send')); await page.context().setOffline(true); await expect(id(page, 'notice-send')).toBeDisabled({ timeout: 60_000 }); });
-  await page.context().setOffline(false);
+  await pic('offline', async () => { await open(page, { reload: true }); await see(id(page, 'notice-send')); server.disconnect(); await expect(id(page, 'notice-send')).toBeDisabled({ timeout: 60_000 }); });
+  server.reconnect();
   const first = ['Aarav', 'Bhavna', 'Chirag', 'Deepika', 'Eshan', 'Falguni', 'Gopal', 'Hema', 'Ishaan', 'Jyoti'];
   const last = ['Agarwal', 'Bhatia', 'Chauhan', 'Desai', 'Fernandes', 'Gupta', 'Hegde', 'Iyer', 'Joshi', 'Kapoor'];
   for (let i = 0; i < 289; i += 1) person(server, 200 + i, { id: `big-${i}`, name: `${first[i % 10]} ${last[Math.floor(i / 10) % 10]}`, due: 500 + 10 * i, came: [-3] });
   st.many = true;
   await pic('three-hundred', async () => { await open(page, { reload: true }); await see(id(page, 'notice-send')); });
-  await pic('three-hundred-open', async () => { await id(page, 'notice-who-whatsapp').click(); await at(id(page, 'notice-all-whatsapp'), 'end'); });
+  await pic('three-hundred-open', async () => { await id(page, 'notice-row-whatsapp-button').click(); await at(id(page, 'notice-all-whatsapp'), 'end'); });
   pic.end();
 });
 
-/** What the old pages could do, the new ones can do too, and the four round buttons are equal. */
+/** Present pages of the panel, to stand beside the new ones (Aakash, 2 January 2027: it must look like the rest of the panel). */
+const PRESENT = [['today', '/'], ['money', '/money'], ['visits', '/attendance'], ['members', '/members']];
+for (const [name, size] of [['dark', PHONE], ['light', { ...PHONE, theme: 'light' }], ['computer', COMPUTER]]) {
+  test(`f687 present pages ${name}`, async ({ page }) => {
+    await noticeGym(page);
+    const pic = film(page, `present-${name}`);
+    for (const [what, path] of PRESENT) await pic(what, async () => { await show(page, { ...size, path }); await see(main(page)); await page.waitForTimeout(900); });
+    await pic('today-rows', async () => { await show(page, { ...size, path: '/' }); await at(main(page).getByTestId('today-fold-dues'), 'center'); });
+    await pic('renew-form', async () => { await member(page, 'geeta'); await button(main(page), 'Renew').first().click(); await see(page.getByRole('dialog')); await page.waitForTimeout(700); });
+    pic.end();
+  });
+}
+
+/** What the old pages could do, the new ones can do too, and the four buttons are equal. */
 test('f687 nothing got lost', async ({ page }) => {
   await noticeGym(page);
   await noWhatsApp(page);
@@ -222,7 +235,7 @@ test('f687 nothing got lost', async ({ page }) => {
   await open(page);
   await expect(id(page, 'notice-popup')).not.toContainText('₹');
   await expect(id(page, 'notice-preview')).toContainText('₹1,500');
-  await id(page, 'notice-who-app').click();
+  await id(page, 'notice-row-app-button').click();
   await expect(id(page, 'notice-people-app').getByRole('listitem')).toHaveCount(6);
   await id(page, 'notice-whatsapp').click();
   await expect(page.getByTestId('queue-back')).toBeDisabled();

@@ -18,10 +18,10 @@ import { useMessageMarks } from '../shop/messageMarks';
 import { useCrm } from '../store';
 import type { MemberView } from '../types';
 import { AppSendsLine } from './AppSendsLine';
-import { ChipToggle, ErrorBanner, Sheet, color, font, space, useIsCompact } from './kit';
+import { Button, ChipToggle, ErrorBanner, Sheet, space, useIsCompact } from './kit';
 import { useMessageLang } from './MessageLanguage';
 import { MessagedMark } from './MessagedMark';
-import { News, NoticeSkeleton, PopUp, Preview, Segments, SendBar, WayButton, WayMark, firstName, type Way } from './NoticeParts';
+import { GreenButton, NoticeSkeleton, Preview, SendBar, Sent, firstName, words, type Way } from './NoticeParts';
 
 export function MessageSheet({ view, onClose }: { view: MemberView; onClose: () => void }) {
   const { session } = useAuth();
@@ -67,10 +67,10 @@ export function MessageSheet({ view, onClose }: { view: MemberView; onClose: () 
       : null;
 
   const bar = sent ? (
-    <WayButton way="app" data-testid="notice-done" onClick={onClose}>{t('Done')}</WayButton>
+    <Button full data-testid="notice-done" onClick={onClose}>{t('Done')}</Button>
   ) : way === 'app' ? (
-    <WayButton
-      way="app"
+    <Button
+      full
       needsInternet
       data-testid="notice-send-one"
       disabled={busy || !p || text.trim() === ''}
@@ -85,33 +85,26 @@ export function MessageSheet({ view, onClose }: { view: MemberView; onClose: () 
       }}
     >
       {busy ? t('Sending…') : t('Send in the app')}
-    </WayButton>
+    </Button>
   ) : (
-    <WayButton way="whatsapp" data-testid="notice-whatsapp-one" disabled={!phoneOk || (!look && !failed)} href={whatsAppHref(text, view.member.phone)} onClick={() => noteOpened(id, kind)}>
+    <GreenButton data-testid="notice-whatsapp-one" disabled={!phoneOk || (!look && !failed)} href={whatsAppHref(text, view.member.phone)} onClick={() => noteOpened(id, kind)}>
       {t('Send on WhatsApp')}
-    </WayButton>
+    </GreenButton>
   );
 
   return (
     <Sheet title={t('Message {name}', { name })} onClose={onClose} footer={<SendBar compact={compact}>{bar}</SendBar>}>
       {!look && !failed ? <NoticeSkeleton rows={0} /> : sent ? (
-        <div style={{ display: 'grid', gap: space.md }}>
-          <News tone="good">{t('Sent to {name} in the app.', { name })}</News>
-          <PopUp gym={gym} title={title} sent />
-        </div>
+        <Sent>{t('Sent to {name} in the app.', { name })}</Sent>
       ) : (
         <div style={{ display: 'grid', gap: space.md }}>
-          <Segments<Way>
-            full
-            label={t('How to send it')}
-            value={way}
-            onChange={setPicked}
-            options={[
-              { value: 'app', label: t('MettleUp app'), icon: <WayMark way="app" size={26} off={!reaches} />, off: !reaches },
-              { value: 'whatsapp', label: 'WhatsApp', icon: <WayMark way="whatsapp" size={26} /> },
-            ]}
-          />
-          {why && <p data-testid="notice-reason" style={{ margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.45, color: color.inkSecondary }}>{why}</p>}
+          {/* Two ways only when the app reaches them; else the reason stands here and WhatsApp is the way. */}
+          {reaches && (
+            <div>
+              <ChipToggle variant="tabs" label={t('How to send it')} value={way} onChange={(v) => setPicked(v as Way)} options={[{ value: 'app', label: t('MettleUp app') }, { value: 'whatsapp', label: 'WhatsApp' }]} />
+            </div>
+          )}
+          {why && <p data-testid="notice-reason" style={words}>{why}</p>}
           {kinds.length > 1 && <ChipToggle label={t('Which message')} value={kind} onChange={(v) => setKind(v as MessageKind)} options={kinds.map((k) => ({ value: k, label: t(kindLabel(k)) }))} />}
           <Preview way={way} gym={gym} who={firstName(name)} title={title} body={text} lang={lang} onLang={setLang} money={kind === 'fees'} onText={(v) => setTyped((x) => ({ ...x, [slot]: v }))} />
           <MessagedMark memberId={id} />

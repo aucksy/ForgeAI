@@ -8,7 +8,7 @@
 
 import { countOf } from '../../logic/plural';
 import { MessageSheet } from '../MessageSheet';
-import { RoundAction } from '../NoticeParts';
+import { ActionTile } from '../NoticeParts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useCrm } from '../../store';
@@ -354,46 +354,44 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       {member.archived ? 'Restore member' : 'Archive member'}
     </Button>
   );
-  // F687: the four things the desk does for the person in front of it: equal round buttons, one row, the same place every time.
+  // F687: the four things the desk does for the person in front of it: the squares of Today's quick buttons, the same place every time.
   const checkInLabel = visitedToday ? (passCompany ? t('Pass counted today') : 'Checked in today') : busy ? 'Saving…' : passCompany ? t('Pass visit') : 'Check in';
   const heroActions = (
-    <div style={{ display: 'grid', gap: space.lg, flexShrink: 0, alignSelf: 'center', width: compact ? '100%' : 380 }}>
-      <div data-testid="member-actions" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: space.sm }}>
+    <div style={{ display: 'grid', gap: space.sm, flexShrink: 0, alignSelf: 'center', width: compact ? '100%' : 380 }}>
+      <div data-testid="member-actions" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space.sm }}>
         {/* Step 3: sending messages needs the internet. */}
-        <RoundAction icon="messages" label={t('Message')} data-testid="member-message" disabled={offline} note={offline ? NEEDS_INTERNET_WORDS : undefined} onClick={() => setWhatsApp(true)} />
-        <RoundAction icon="call" label={t('Call')} data-testid="member-call" href={`tel:${member.phone}`} />
+        <ActionTile icon="messages" name={t('Message')} data-testid="member-message" disabled={offline} note={offline ? NEEDS_INTERNET_WORDS : undefined} onClick={() => setWhatsApp(true)} />
+        <ActionTile icon="call" name={t('Call')} data-testid="member-call" href={`tel:${member.phone}`} />
         {/* UAT A-31 (30 Oct 2026): a sign right after the tap, and no second tap. F123: for a pass member it is their pass visit. */}
-        <RoundAction
+        <ActionTile
           icon={visitedToday ? 'tick' : 'visits'}
-          label={checkInLabel}
+          name={checkInLabel}
           data-testid="member-checkin"
           done={visitedToday}
           disabled={visitedToday || busy}
           onClick={() => run(() => checkIn(memberId, 'desk'), passCompany ? t('Pass visit counted for {company}.', { company: passCompany }) : 'Checked in for today.')}
         />
         {/* Owner and staff both: the card is printed at the desk. */}
-        <RoundAction icon="idcard" label="Member card" data-testid="member-card" onClick={() => setCard(true)} />
+        <ActionTile icon="idcard" name="Member card" data-testid="member-card" onClick={() => setCard(true)} />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: photoKey ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', gap: space.sm }}>
         {/* R-579 (owner, 15 Nov 2026): "a permanent share app link button on each member's profile". WhatsApp opens on this
             member's chat with the smart link (each phone goes to its own store) and the gym code. Owner and staff both. */}
-        <button
-          type="button"
-          className="tap-line"
+        <Button
+          full
+          wrap
+          variant="ghost"
+          needsInternet
           data-testid="share-app-link"
-          disabled={offline}
-          aria-description={offline ? NEEDS_INTERNET_WORDS : undefined}
           onClick={() => window.open(whatsAppHref(appLinkMessage(cloud?.name ?? snapshot.gym.name, cloud?.joinCode, member.fullName, inApp), member.phone), '_blank', 'noopener')}
-          style={{ ...smallAction, opacity: offline ? 0.45 : 1 }}
         >
           <Icon name="whatsapp" size={18} />
           {SHARE_APP_LINK}
-        </button>
+        </Button>
         {photoKey && (
-          <button type="button" className="tap-line" data-testid="member-photo" onClick={() => setPhotoSheet(true)} style={smallAction}>
-            <Icon name="camera" size={18} />
+          <Button full wrap variant="ghost" data-testid="member-photo" onClick={() => setPhotoSheet(true)}>
             {memberPhoto ? MEMBER_PHOTO_WORDS.change : MEMBER_PHOTO_WORDS.take}
-          </button>
+          </Button>
         )}
       </div>
       {member.archived && archive}
@@ -1551,27 +1549,6 @@ function Detail({ label, value }: { label: string; value: string | null }) {
     </div>
   );
 }
-
-/** F687: the two quieter actions under the round ones, equal in size and shape. */
-const smallAction: React.CSSProperties = {
-  appearance: 'none',
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 6,
-  minWidth: 0,
-  minHeight: TOUCH,
-  padding: '8px 6px',
-  border: `1px solid ${color.borderStrong}`,
-  borderRadius: radius.pill,
-  background: 'transparent',
-  color: color.ink,
-  fontFamily: font.body,
-  fontSize: 13,
-  fontWeight: 700,
-  lineHeight: 1.2,
-  cursor: 'pointer',
-};
 
 /** F123: the member's pass company, or null for someone who pays the gym. */
 function memberRowPass(members: readonly { id: string; passCompany?: string | null }[], memberId: string): string | null {

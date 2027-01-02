@@ -18,6 +18,7 @@
     "apps/dashboard/src/crm/logic/appNotice.ts",
     "apps/dashboard/src/crm/logic/feedPanel.ts",
     "apps/dashboard/src/crm/ui/AppNoticeSheet.tsx",
+    "apps/dashboard/src/crm/ui/Fold.tsx",
     "apps/dashboard/src/crm/ui/MessageSheet.tsx",
     "apps/dashboard/src/crm/ui/NoticeParts.tsx",
     "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
