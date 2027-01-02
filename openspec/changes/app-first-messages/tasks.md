@@ -51,7 +51,7 @@ Rules for the builder:
 
 ## 5. Land and live (each step waits for its own word)
 - [ ] 5.1 After MAIN's word: docs/system-map rows; docs/OWNER-INBOX.md row F687; land/app-first with the whole cloud run. Proof: run id.
-- [ ] 5.2 openspec/changes/app-first-messages/verify.md by a fresh reader, one row for each scenario. Proof: PASS rows only.
+- [x] 5.2 openspec/changes/app-first-messages/verify.md by a fresh reader, one row for each scenario. Proof: PASS rows only. Done 2 January 2027: 102 PASS of 102 (the reader looked two times; the last 2 repairs are proven by run 53282100863).
 - [ ] 5.3 Live with the owner's yes that names the panel deploy, and his yes that names 0242 (his answer about the limits stands in the Gate): panel with the new privacy page, a live read of the page, then 0242, then a dated live read of the three functions and their rights, and one send to one member in Crispy Curves. Proof: docs/qa/live-db-changes.txt.
 - [ ] 5.4 D:/Brain/Handoffs/2026-12-23-new-setup/ANSWERS.md: "APP NOTICE FIRST IS LIVE". Proof: the line with its time.
 

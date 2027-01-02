@@ -7,10 +7,11 @@ Date: 2 January 2027. Fresh reader, who did not build it. Build: f668343f3; its 
 | 53269177980 | Pages: type check, 5,300 panel tests, 903 server tests, 303 browser tests | f668343f3 |
 | 53261407152 | Database: red without 0242, 132 checks with it, two desks at one moment, the undo, every database test | 3e11572d6 (0242 and its test are the same files as in this folder) |
 | 53280559566 | Pages again, after the repair of the finds: type check, unit tests, 903 server tests, 308 browser tests, all green | 8dfe6c0d9 |
+| 53282100863 | Pages once more, after the second look of the reader: type check, unit tests, 942 server tests (39 of them for the pop-up sender), 308 browser tests, all green | 79e3cf8df |
 | 53278826076 | Phone again: the tap on the pop-up, and pop-ups off | 068b8b78b |
 | 53268290467, 53271274237 | Phone: one fee message, locked phone and inbox | cfe334f27 |
 
-**102 PASS, 0 NOT PROVEN, 0 FAIL. Total 102.** The fresh reader gave 90 PASS, 10 NOT PROVEN and 1 FAIL of 101. The builder repaired the finds. The same reader judged the changed rows again on 2 January: all PASS but 2 (pop-ups switched off; a phone that was off). For the first, the scenario now names the known limit of the preview; for the second, a test now reads the 6 hours for Android. These two came after the reader's second look. No scenario waits for the live day; the one real send and the iPhone inbox (tasks 5.3 and 4.6) are still open.
+**102 PASS, 0 NOT PROVEN, 0 FAIL. Total 102.** The fresh reader gave 90 PASS, 10 NOT PROVEN and 1 FAIL of 101. The builder repaired the finds. The same reader judged the changed rows again on 2 January: all PASS but 2 (pop-ups switched off; a phone that was off). For the first, the scenario now names the known limit of the preview; for the second, a test now reads the 6 hours for Android. These two repairs came after the reader's second look; run 53282100863 is green with them. No scenario waits for the live day; the one real send and the iPhone inbox (tasks 5.3 and 4.6) are still open.
 
 Short names: e2e = apps/dashboard/e2e/app-first-messages.spec.mjs; buttons = member-page-buttons.spec.mjs beside it; sql = supabase/tests/0242_app_first_messages.sql; *.test = apps/dashboard/test/crm/. Pictures: the artifacts of the pages run (f687-…) and of the phone runs (u1438-…). Each picture named here was opened.
 
@@ -88,7 +89,7 @@ Short names: e2e = apps/dashboard/e2e/app-first-messages.spec.mjs; buttons = mem
 | one plan is due now and one later | PASS | sql:326 2nowAndLater: ₹1,500 |
 | the desk set "remind later" | PASS | sql:275 snooze = snoozed with the day; sql:323 2snoozed has no day; the reason: appNotice.test:80 |
 | "remind later" on one of two plans | PASS | sql:275 snooze1 = app; sql:325 2oneNote: ₹2,000, all that is due |
-| a phone that was off | PASS | After 24 hours: sql:498 4dayOld (no ring, still not read). After 6 hours: the push is thrown away at Google (deploy/hq/push.js:51, :121; read for Android in deploy/hq/push.test.mjs, "a message is data-only", run ROUND7); the message itself is quiet after the payment: sql:472 4paid |
+| a phone that was off | PASS | After 24 hours: sql:498 4dayOld (no ring, still not read). After 6 hours: the push is thrown away at Google (deploy/hq/push.js:51, :121; read for Android in deploy/hq/push.test.mjs, "a message is data-only", run 53282100863); the message itself is quiet after the payment: sql:472 4paid |
 | a phone that was off for less than 6 hours | PASS | A known limit, written in the plan and in row F693: the push has no amount (u1438-01, phone runs), it lives 6 hours (deploy/hq/push.js:51), and the message in the app then says "No fee is due now. Thank you.": sql:472 4paid |
 | the member paid | PASS | e2e:324; picture list-no-fee-is-due; sql:275 paid |
 | a payment waits on this device | PASS | e2e:469 (left out of the send, with the reason, no WhatsApp); plan messages: appNotice.test:29; one member: onePage.test:40 |
