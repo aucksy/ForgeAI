@@ -12,10 +12,14 @@ import { isBirthdayToday } from './homeTiles';
 import { endsInDays, unpaidForMembership } from './membership';
 import { yearsWithGym, type MessageKind } from './whatsapp';
 
-/** `reach`: the list members the app can reach by the server's own rule (logic/autoWish.ts). */
-export function appSends(kind: MessageKind, v: MemberView, settings: ReminderSettings | null | undefined, reach: ReadonlySet<string> | null | undefined, today: DateISO): boolean {
+/**
+ * `reach`: the list members the app can reach by the server's own rule (logic/autoWish.ts). `feeDay`: the pay-by day that the
+ * phone knows (feeDays). A fee counts only on the day of its reminder (F687), because the panel can not promise a coming one.
+ */
+export function appSends(kind: MessageKind, v: MemberView, settings: ReminderSettings | null | undefined, reach: ReadonlySet<string> | null | undefined, today: DateISO, feeDay?: DateISO | null): boolean {
   if (!settings || !reach || !reach.has(v.member.id)) return false;
   if (kind === 'birthday') return settings.birthday.on;
+  if (kind === 'fees') return autoToday(v, settings, feeDay, today) === 'fees';
   if (kind === 'ending') {
     // The phone sends none when a later plan is booked.
     if (v.bookedUntil || v.renewsOn || !v.current || v.current.endsOn !== v.coversUntil) return false;

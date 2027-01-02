@@ -75,6 +75,18 @@ describe('appSends', () => {
     expect(appSends('birthday', running(10), rules({ birthday: off }), REACH, TODAY)).toBe(false);
   });
 
+  it('a fee: only on the day of its reminder, and never for a member whose app was not seen', () => {
+    const fee = rules({ fee_due: { on: true, days: [0, 3] } });
+    const said = (day: string | null, s = fee, reach = REACH) => appSends('fees', running(20), s, reach, TODAY, day);
+    expect(said('2026-10-14')).toBe(true); // 3 days after the pay-by day
+    expect(said(TODAY)).toBe(true);
+    expect(said('2026-10-15')).toBe(false);
+    expect(said('2026-10-18')).toBe(false); // a coming day is not promised
+    expect(said(null)).toBe(false);
+    expect(said(TODAY, rules({ fee_due: off }))).toBe(false);
+    expect(said(TODAY, fee, new Set())).toBe(false);
+  });
+
   it('every other message: never, because the panel cannot know it', () => {
     for (const kind of ['fees', 'away', 'welcome', 'anniversary'] as const) expect(appSends(kind, running(3), rules(), REACH, TODAY), kind).toBe(false);
   });

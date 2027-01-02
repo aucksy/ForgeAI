@@ -130,11 +130,12 @@ function useReach(key: string | null, s: State, memberViews: readonly MemberView
 
 /** R-1392: does this member's own app send the same message by itself (logic/appSends.ts)? Not known: false. */
 export function useAppSends(): (kind: MessageKind, view: MemberView) => boolean {
-  const { memberViews, today } = useCrm();
+  const { memberViews, snapshot, today } = useCrm();
   const { key, s } = useAnswers();
   const reach = useReach(key, s, memberViews);
+  const days = useMemo(() => feeDays(snapshot.memberships, snapshot.payments, today), [snapshot.memberships, snapshot.payments, today]);
   const rules = key && s.key === key ? s.rules : null;
-  return useCallback((kind, view) => appSends(kind, view, rules, reach, today), [rules, reach, today]);
+  return useCallback((kind, view) => appSends(kind, view, rules, reach, today, days.get(view.member.id)), [rules, reach, today, days]);
 }
 
 /**
