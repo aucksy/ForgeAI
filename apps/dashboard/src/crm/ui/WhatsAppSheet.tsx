@@ -205,13 +205,17 @@ export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; k
             <MemberAvatar memberId={v.member.id} name={v.member.fullName} size={44} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ ...body, fontSize: 17, fontWeight: 700, lineHeight: 1.3, color: color.ink, overflowWrap: 'anywhere' }}>{v.member.fullName}</p>
-              <p style={{ ...body, fontVariantNumeric: 'tabular-nums' }}>
-                {t('{i} of {n}', { i: i + 1, n: people.length })} · {t('{n} sent', { n: sent.size })}
+              <p style={{ ...body, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: `0 ${space.md}px`, fontVariantNumeric: 'tabular-nums' }}>
+                <span>
+                  {t('{i} of {n}', { i: i + 1, n: people.length })}
+                  {isSent ? ' · sent' : ''}
+                </span>
+                <span>{t('{n} sent so far', { n: sent.size })}</span>
               </p>
             </div>
             {isSent && <WayMark way="whatsapp" done />}
           </div>
-          <div role="progressbar" aria-label={t('{n} sent', { n: sent.size })} aria-valuemin={0} aria-valuemax={people.length} aria-valuenow={sent.size} style={{ height: 6, borderRadius: radius.pill, background: color.surfaceSunken, overflow: 'hidden' }}>
+          <div role="progressbar" aria-label={t('{n} sent so far', { n: sent.size })} aria-valuemin={0} aria-valuemax={people.length} aria-valuenow={sent.size} style={{ height: 6, borderRadius: radius.pill, background: color.surfaceSunken, overflow: 'hidden' }}>
             <div style={{ height: '100%', width: `${(100 * sent.size) / people.length}%`, borderRadius: radius.pill, background: color.goodText }} />
           </div>
           {skipped > 0 && <p style={body}>{t('{n} without a full mobile number left out', { n: skipped })}</p>}

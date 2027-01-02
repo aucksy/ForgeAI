@@ -3098,7 +3098,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Next: {name}': 'Agla: {name}',
   'Send again': 'Phir se bhejo',
   '{i} of {n}': '{n} mein se {i}',
-  '{n} sent': '{n} bheje',
+  '{n} sent so far': 'Ab tak {n} bheje',
   'Nobody on this list has a full mobile number.': 'Is list mein kisi ka poora mobile number nahi hai.',
   '{n} without a full mobile number left out': '{n} ka poora mobile number nahi hai, unhe chhod diya',
   'Call': 'Call',
