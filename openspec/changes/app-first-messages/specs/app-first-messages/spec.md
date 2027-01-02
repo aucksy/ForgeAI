@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Personal messages of the gym go on WhatsApp (today)
-The panel offers the seven ready personal messages (fees, plan ending, plan ended, birthday, welcome, haven't seen you, years with us) on WhatsApp, one member at a time, for the owner and the front desk.
+The panel SHALL offer the seven ready personal messages (fees, plan ending, plan ended, birthday, welcome, haven't seen you, years with us) on WhatsApp, one member at a time, for the owner and the front desk.
 
 #### Scenario: the server of before
 - **WHEN** the new panel runs and the new database file is not live
