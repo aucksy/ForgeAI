@@ -34,7 +34,7 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 
 #### Scenario: only automatic reminders are left
 - **WHEN** each member of the list should get today's automatic reminder
-- **THEN** the page says "Nobody on this list needs this message now.", the open row shows "Automatic reminder today, if it is on", and the only button is "Done"
+- **THEN** the page says "Nobody on this list needs this message now.", the open row shows "Automatic reminder today, if it is on" with its quiet button "Send to these {n} on WhatsApp", and the only button in the bar is "Done"
 
 #### Scenario: WhatsApp to members the app reaches
 - **WHEN** the desk opens the row "MettleUp app" and taps "Send to these 18 on WhatsApp", before or after the send
