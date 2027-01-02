@@ -102,7 +102,7 @@ export function WayRow({ way, name, line, people, first = false, startOpen = fal
   const [all, setAll] = useState(false);
   const shown = all ? people : people.slice(0, FIRST_NAMES);
   return (
-    <Fold prefix="notice-row" id={way} icon={way === 'whatsapp' ? 'whatsapp' : 'tick'} sign={way === 'app' ? <img src="/favicon.svg" alt="" width={20} height={20} style={{ display: 'block' }} /> : undefined} name={name} closed={line} count={people.length} open={open} onToggle={() => setOpen(!open)} first={first}>
+    <Fold id={`notice-${way}`} icon={way === 'whatsapp' ? 'whatsapp' : 'tick'} sign={way === 'app' ? <img src="/favicon.svg" alt="" width={20} height={20} style={{ display: 'block' }} /> : undefined} name={name} closed={line} count={people.length} open={open} onToggle={() => setOpen(!open)} first={first}>
       <ul data-testid={`notice-people-${way}`} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {shown.map((p) => (
           <li key={p.view.member.id} style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH }}>

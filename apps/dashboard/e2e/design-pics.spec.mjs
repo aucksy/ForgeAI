@@ -124,7 +124,7 @@ test('f687 list, phone dark', async ({ page }) => {
   await pic('loading', async () => { await messageAll(page).click(); await see(id(page, 'notice-loading')); });
   free();
   await pic('ready', () => see(id(page, 'notice-send')));
-  await pic('who-gets-it-open', async () => { await id(page, 'notice-row-whatsapp-button').click(); await id(page, 'notice-row-none-button').click(); await at(id(page, 'notice-row-none'), 'end'); });
+  await pic('who-gets-it-open', async () => { await id(page, 'today-fold-notice-whatsapp-button').click(); await id(page, 'today-fold-notice-none-button').click(); await at(id(page, 'today-fold-notice-none'), 'end'); });
   await pic('no-answer', async () => {
     await open(page, { reload: true });
     await see(id(page, 'notice-send'));
@@ -197,7 +197,7 @@ test('f687 edges: one, 300, a long gym name, no internet', async ({ page }) => {
   for (let i = 0; i < 289; i += 1) person(server, 200 + i, { id: `big-${i}`, name: `${first[i % 10]} ${last[Math.floor(i / 10) % 10]}`, due: 500 + 10 * i, came: [-3] });
   st.many = true;
   await pic('three-hundred', async () => { await open(page, { reload: true }); await see(id(page, 'notice-send')); });
-  await pic('three-hundred-open', async () => { await id(page, 'notice-row-whatsapp-button').click(); await at(id(page, 'notice-all-whatsapp'), 'end'); });
+  await pic('three-hundred-open', async () => { await id(page, 'today-fold-notice-whatsapp-button').click(); await at(id(page, 'notice-all-whatsapp'), 'end'); });
   pic.end();
 });
 
@@ -235,7 +235,7 @@ test('f687 nothing got lost', async ({ page }) => {
   await open(page);
   await expect(id(page, 'notice-popup')).not.toContainText('₹');
   await expect(id(page, 'notice-preview')).toContainText('₹1,500');
-  await id(page, 'notice-row-app-button').click();
+  await id(page, 'today-fold-notice-app-button').click();
   await expect(id(page, 'notice-people-app').getByRole('listitem')).toHaveCount(6);
   await id(page, 'notice-whatsapp').click();
   await expect(page.getByTestId('queue-back')).toBeDisabled();
