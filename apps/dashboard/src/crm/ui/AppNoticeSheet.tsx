@@ -19,10 +19,10 @@ import { useMessageLang } from './MessageLanguage';
 import { GreenButton, Note, NoticeSkeleton, Preview, SendBar, Sent, WayRow, WhoGetsIt, firstName, words, type RowPerson } from './NoticeParts';
 import { WhatsAppQueue } from './WhatsAppSheet';
 
-/** The one line under "No message needed": the reasons, when they are few. */
+/** The one line under "No message needed": the reason, when it is the same for all. */
 function whyNone(people: RowPerson[]): string {
   const reasons = [...new Set(people.map((p) => p.reason).filter((r): r is string => r !== null))];
-  return reasons.length > 0 && reasons.length < 3 ? reasons.join(' · ') : t('Tap to see why');
+  return reasons.length === 1 ? reasons[0] : t('Tap to see why');
 }
 
 export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; kind: MessageKind; onClose: () => void }) {
@@ -126,16 +126,13 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
     );
   } else if (look && sent !== null) {
     top = (
-      <>
-        <Sent sub={others.length > 0 ? t('Now WhatsApp the others.') : undefined}>{sent === 1 ? t('Sent to 1 member in the app.') : t('Sent to {n} members in the app.', { n: sent })}</Sent>
-        {others.length > 0 && onWhatsApp[0] && chat(onWhatsApp[0].view)}
-      </>
+      <Sent sub={others.length > 0 ? t('Now WhatsApp the others.') : undefined}>{sent === 1 ? t('Sent to 1 member in the app.') : t('Sent to {n} members in the app.', { n: sent })}</Sent>
     );
     bar = others.length > 0 ? <>{toWhatsApp(false, others, false)}{done(true)}</> : done(false);
   } else if (look && others.length > 0 && onWhatsApp[0]) {
     top = (
       <>
-        {atLimit && <Note sub={t('Send it on WhatsApp now, or in the app tomorrow.')}>{t('Your gym sent 10 messages today. That is the most for one day.')}</Note>}
+        {atLimit && <Note sub={app.length === 1 ? t('Send it on WhatsApp now. 1 of them can get it in the app tomorrow.') : t('Send it on WhatsApp now. {n} of them can get it in the app tomorrow.', { n: app.length })}>{t('Your gym sent 10 messages today. That is the most for one day.')}</Note>}
         {told.length > 0 && !atLimit && <p role="status" data-testid="notice-news" style={{ ...words, fontWeight: 600, color: color.goodText }}>{told.length === 1 ? t('1 member already got it in the app today.') : t('{n} members already got it in the app today.', { n: told.length })}</p>}
         {told.length === 0 && !atLimit && <p style={words}>{t('Nobody on this list gets messages in the app, so they all go on WhatsApp.')}</p>}
         {chat(onWhatsApp[0].view)}
@@ -159,7 +156,7 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
         <div style={{ display: 'grid', gridTemplateColumns: compact || failed || nobody ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', alignItems: 'start', gap: compact ? space.lg : space.xl }}>
           <div style={{ display: 'grid', gap: space.md, minWidth: 0 }}>{top}</div>
           {look && !failed && (
-            <WhoGetsIt>
+            <WhoGetsIt title={!nobody}>
               {appPeople.length > 0 && <WayRow key={`app-${gotIt.length > 0}`} way="app" name={t('MettleUp app')} line={appLine} people={appPeople} first />}
               {others.length > 0 && <WayRow way="whatsapp" name="WhatsApp" line={t('You send one by one')} people={onWhatsApp} first={appPeople.length === 0} />}
               {noneRows.length > 0 && <WayRow way="none" name={t('No message needed')} line={whyNone(noneRows)} people={noneRows} first={nobody} startOpen={nobody} />}

@@ -52,7 +52,7 @@ export function MessageSheet({ view, onClose }: { view: MemberView; onClose: () 
     });
   }, [key, kind, lang, id]);
   const p = look?.people[0];
-  const reaches = p !== undefined && groupOf(p.state) !== 'out' && look?.place !== false;
+  const reaches = p?.state === 'app' && look?.place !== false;
   const way: Way = picked ?? (reaches ? 'app' : 'whatsapp');
   const slot = `${way}-${kind}-${lang}`;
   const text = typed[slot] ?? (way === 'app' ? p?.body ?? '' : buildMessage(kind, view, messageGym(snapshot), today, lang));
@@ -63,7 +63,11 @@ export function MessageSheet({ view, onClose }: { view: MemberView; onClose: () 
     : p && !reaches
       ? look?.place === false
         ? t('{name} already got 2 messages in the app today. Send this one on WhatsApp.', { name })
-        : t('{name} does not get messages in the app. Reason: {reason}.', { name, reason: reasonOf(p) ?? '' })
+        : groupOf(p.state) === 'out'
+          ? t('{name} does not get messages in the app. Reason: {reason}.', { name, reason: reasonOf(p) ?? '' })
+          : p.state === 'told'
+            ? t('{name} already got this message in the app today.', { name })
+            : t('{name} may not need this message. Reason: {reason}.', { name, reason: reasonOf(p) ?? '' })
       : null;
 
   const bar = sent ? (
@@ -95,7 +99,7 @@ export function MessageSheet({ view, onClose }: { view: MemberView; onClose: () 
   return (
     <Sheet title={t('Message {name}', { name })} onClose={onClose} footer={<SendBar compact={compact}>{bar}</SendBar>}>
       {!look && !failed ? <NoticeSkeleton rows={0} /> : sent ? (
-        <Sent>{t('Sent to {name} in the app.', { name })}</Sent>
+        <Sent>{t('Sent to {name} in the app.', { name: firstName(name) })}</Sent>
       ) : (
         <div style={{ display: 'grid', gap: space.md }}>
           {/* Two ways only when the app reaches them; else the reason stands here and WhatsApp is the way. */}

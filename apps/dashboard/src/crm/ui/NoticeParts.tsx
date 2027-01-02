@@ -57,21 +57,20 @@ export function Preview({ way, gym, who, title, body, lang, onLang, onText, mone
 }) {
   const inApp = money ? t('In the app. Only here they see the amount.') : t('In the app');
   return (
-    <section data-testid="notice-preview" style={{ display: 'grid', gap: space.md, minWidth: 0 }}>
+    <section data-testid="notice-preview" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.md, minWidth: 0 }}>
       <LanguagePicker value={lang} onChange={onLang} />
       {way === 'app' && (
-        <div style={{ display: 'grid', gap: space.xs }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.xs }}>
           <p style={label}>{t('{name} sees this on the locked phone', { name: who })}</p>
           <PopUp gym={gym} title={title} />
         </div>
       )}
       {onText ? (
         <div data-testid="notice-bubble">
-          {way === 'app' && <p style={{ ...label, marginBottom: space.xs }}>{inApp}</p>}
-          <TextField label={t('Message (you can change it)')} value={body} onChange={onText} multiline autoGrow />
+          <TextField label={way === 'whatsapp' ? t('Message (you can change it)') : money ? t('In the app, with the amount (you can change it)') : t('In the app (you can change it)')} value={body} onChange={onText} multiline autoGrow />
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: space.xs }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.xs }}>
           <p style={label}>{way === 'app' ? inApp : t('{name} sees this on WhatsApp', { name: who })}</p>
           <div data-testid="notice-bubble" style={messageBox}>
             {way === 'app' && <p style={{ ...words, fontWeight: 700, color: color.ink }}>{title}</p>}
@@ -123,10 +122,10 @@ export function WayRow({ way, name, line, people, first = false, startOpen = fal
   );
 }
 
-export function WhoGetsIt({ children }: { children: ReactNode }) {
+export function WhoGetsIt({ title = true, children }: { title?: boolean; children: ReactNode }) {
   return (
     <section style={{ minWidth: 0 }}>
-      <div style={{ marginBottom: -space.sm }}><SectionTitle>{t('Who gets it')}</SectionTitle></div>
+      {title && <div style={{ marginBottom: -space.sm }}><SectionTitle>{t('Who gets it')}</SectionTitle></div>}
       {children}
     </section>
   );

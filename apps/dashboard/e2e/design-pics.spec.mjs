@@ -161,8 +161,9 @@ test('f687 one member, phone dark', async ({ page }) => {
   await pic('page-end', async () => { await at(button(main(page), 'Archive member'), 'center'); });
   await pic('message-app', async () => { await at(main(page).getByTestId('member-message')); await main(page).getByTestId('member-message').click(); await see(id(page, 'notice-send-one')); });
   await pic('message-whatsapp', async () => { await way(page, 'WhatsApp').click(); await see(id(page, 'notice-whatsapp-one')); });
-  await pic('message-both', async () => { await way(page, 'MettleUp app').click(); await id(page, 'chip-both').click(); await expect(box(page).getByLabel('Message (you can change it)')).toHaveValue(/नमस्ते/); });
+  await pic('message-both', async () => { await way(page, 'MettleUp app').click(); await id(page, 'chip-both').click(); await expect(box(page).getByLabel('In the app, with the amount (you can change it)')).toHaveValue(/नमस्ते/); });
   await pic('sent', async () => { await id(page, 'notice-send-one').click(); await see(id(page, 'notice-done')); });
+  await pic('got-it-already', async () => { await member(page, 'geeta'); await main(page).getByTestId('member-message').click(); await expect(id(page, 'notice-reason')).toContainText('already got this message'); });
   await pic('not-in-the-app', async () => { await member(page, 'omkar'); await main(page).getByTestId('member-message').click(); await see(id(page, 'notice-reason')); });
   pic.end();
 });
@@ -207,7 +208,7 @@ for (const [name, size] of [['dark', PHONE], ['light', { ...PHONE, theme: 'light
   test(`f687 present pages ${name}`, async ({ page }) => {
     await noticeGym(page);
     const pic = film(page, `present-${name}`);
-    for (const [what, path] of PRESENT) await pic(what, async () => { await show(page, { ...size, path }); await see(main(page)); await page.waitForTimeout(900); });
+    for (const [what, path] of PRESENT) await pic(what, async () => { await show(page, { ...size, path }); await page.waitForTimeout(1500); await page.evaluate(() => window.scrollTo(0, 0)); });
     await pic('today-rows', async () => { await show(page, { ...size, path: '/' }); await at(main(page).getByTestId('today-fold-dues'), 'center'); });
     await pic('renew-form', async () => { await member(page, 'geeta'); await button(main(page), 'Renew').first().click(); await see(page.getByRole('dialog')); await page.waitForTimeout(700); });
     pic.end();
@@ -250,12 +251,13 @@ test('f687 nothing got lost', async ({ page }) => {
 
 for (const theme of ['light', 'dark']) {
   test(`f687 computer ${theme}`, async ({ page }) => {
-    await noticeGym(page);
+    const { st } = await noticeGym(page);
     const pic = film(page, `computer-${theme}`);
     await show(page, { ...COMPUTER, theme, path: '/members' });
     await pic('members-has-dues', async () => { await dues(page); await see(messageAll(page)); });
     await pic('ready', async () => { await messageAll(page).click(); await see(id(page, 'notice-send')); });
     await pic('sent', async () => { await id(page, 'notice-send').click(); await expect(id(page, 'notice-news')).toContainText('Sent to 6'); });
+    st.told.clear();
     await pic('member-page', () => member(page, 'geeta'));
     await pic('one-member', async () => { await main(page).getByTestId('member-message').click(); await see(page.getByRole('dialog')); await page.waitForTimeout(700); });
     pic.end();
