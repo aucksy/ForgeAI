@@ -21,6 +21,7 @@ import { planClosing, planRequestRowFrom } from '../logic/planRequests';
 import { reminderPayload, defaultReminderSettings } from '../logic/autoReminders';
 import type { Member } from '../types';
 import { demoFeed } from './demoFeed';
+import { makeDemoNotices } from './demoNotices';
 import { sharedTraining, type SharedTraining, type TrainingStory } from './demoTraining';
 import { DEMO_STAFF, type DemoShowcase, type DemoStaff } from './showcase';
 
@@ -195,6 +196,20 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
   message('timing', 'Sunday timings', 'From this Sunday the gym opens 6 am to 12 noon only.', 26, 18, 0.88);
   message('announcement', 'New dumbbell rack', 'New dumbbells from 2.5 kg to 30 kg are here. Please put them back after use.', 34, 12, 0.79);
   sent.sort((a, b) => (String(a.createdAt) < String(b.createdAt) ? 1 : -1));
+  // F687: ready messages in the app (0242). Sent ones stand in the same list, as on the gym server.
+  const notices = makeDemoNotices({
+    today,
+    now,
+    gym: async () => (records ? records() : snap),
+    appMembers: app,
+    byName: () => me().name,
+    refusal,
+    addSent: (row) => {
+      const line: Row = { id: newId('msg'), createdAt: ist(now()), seen: 0, withdrawn: false, sendAt: null, toGroup: true, quiet: false, ...row };
+      sent.unshift(line);
+      return line;
+    },
+  });
   let reminders: Row = reminderPayload({ ...defaultReminderSettings() });
   for (const k of ['plan_ends_soon', 'plan_ends_today', 'plan_ended', 'birthday', 'welcome', 'miss_you', 'pt_low']) {
     if (reminders[k] && typeof reminders[k] === 'object') reminders[k] = { ...(reminders[k] as Row), on: true };
@@ -562,6 +577,12 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
         sent.unshift(row);
         return row;
       }
+      case 'desk_notice_look':
+        return notices.look(args);
+      case 'desk_notice_send':
+        return notices.send(args);
+      case 'desk_notice_marks':
+        return notices.marks();
       case 'owner_withdraw_message': {
         ownerOnly();
         const m = sent.find((x) => x.id === args.p_message);
