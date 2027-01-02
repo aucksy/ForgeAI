@@ -96,6 +96,8 @@ const TAPE = ['neck', 'shoulders', 'chest', 'arm', 'forearm', 'waist', 'hips', '
 /** #49 step 2 (0025): the calls only a server with the workout offer answers. */
 const OFFER_FNS = ['owner_offers', 'owner_save_offer', 'owner_stop_offer', 'staff_give_reward', 'owner_undo_reward', 'staff_reward_by_hand'];
 
+/** F687 (0242): ready messages in the app. This server never has them, so each older test proves the page of before; app-notice.server.mjs answers them. */
+const NOTICE_FNS = ['desk_notice_look', 'desk_notice_send', 'desk_notice_marks'];
 /** R-86 (0029): the calls only a server with automatic reminders answers. */
 const REMINDER_FNS = ['owner_auto_reminders', 'owner_save_auto_reminders'];
 /** 0029's check: the cases with a number, and their ranges [min, max, most]. */
@@ -676,6 +678,7 @@ export class FakeServer {
     if (!this.timingsServer && TIMINGS_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
+    if (NOTICE_FNS.includes(fn)) throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     if (!this.reminderServer && REMINDER_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }

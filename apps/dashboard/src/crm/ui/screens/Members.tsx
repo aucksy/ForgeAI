@@ -458,7 +458,7 @@ function MessageAll({ rows, kind }: { rows: MemberView[]; kind: MessageKind }) {
     <>
       {rows.length > 0 && (
         <div style={{ marginBottom: space.lg }}>
-          <Button needsInternet onClick={() => setOpen(way)}>
+          <Button needsInternet data-testid="message-list-all" onClick={() => setOpen(way)}>
             {way === 'app' ? <><Icon name="messages" size={18} />{t('Message all {n}', { n: rows.length })}</> : t('WhatsApp all {n}, one by one', { n: rows.length })}
           </Button>
         </div>
