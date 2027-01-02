@@ -155,7 +155,7 @@ appId: com.mettleup.app
       - tapOn:
           id: "feed-report-done"
       - extendedWaitUntil:
-          notVisible: "^Thank you[.] The gym's team.*"
+          notVisible: "^Report sent$"
           timeout: 10000
       # NEGATIVE: a reported post is gone for the one who reported it
       - assertNotVisible: "^More for Shoulders$"
