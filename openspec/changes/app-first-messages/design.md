@@ -257,3 +257,16 @@ The member app does not change. Android rings. iPhone: see D2.
 ## Live order
 
 1. Panel (it hides the app part until the server has the calls). 2. File 0242. 3. Look: one test send in Crispy Curves to one member who agreed. Undo: 0242 has its own undo text; the panel can stay.
+
+## Read before the build (task 1.0, 2 January 2027, code of origin/main f8408b85f)
+
+| Part that no critic read | What it means for this change |
+|---|---|
+| iPhone code (iphoneGymAlerts.ts) | `OPEN = false`: an iPhone saves no push address, so `_roster_app_members` is empty and the state is no_popup. No code of ours asks for the kind of phone. |
+| Refunds and discounts at the save | There is no "refund" of a fee in the records: a payment is taken back with `voided`. A discount is inside `priceP`. So the due amount is price + joining fee - payments that are not voided (0210 does the same), and a voided payment changes `due_key` by itself. |
+| demoServer.ts | `owner_messages`, `owner_send_message` and `owner_withdraw_message` work in memory, and an unknown call answers PGRST202. The three new calls need their own cases, and a demo send must also stand in `sent` with `notice`, `byName` and `apart`. |
+| Help articles | 'send-messages-to-members' says "Only the owner can send." and 'who-was-messaged' has the sentence about the 3rd message, as task 3.2 says. The first one also says "App limits: 10 messages a day": it speaks about the owner's own messages. |
+| Readers of `gym_messages` in HQ | None in apps/hq and deploy/hq. HQ gets a message only from `hq_push_next`: title, and as body `gym_messages.body`, so the fixed sentence of D1 and never the own words. |
+| Delete of a member under 18 (0101, 0112) | It deletes nine tables of the member, not `gym_message_to`, and it does not set `left_at`. So D9 does not empty the own words in this case (question 8 in tasks.md). |
+| 0189 and 0151 (join-up of a new install) | `_member_join_into` moves each row that points at the old entry, `gym_message_to` too, BEFORE it sets `left_at`. So the own words and `roster_id` go to the new phone, and a rule on `left_at` finds only rows that clashed. Older messages come as seen on the new phone, so an old fee message does not ring there. |
+| 0027, gym on hold | `gym_message_to` refuses each UPDATE of a gym on hold, but a member may still leave such a gym. So the rule that empties the words at `left_at` must run with `forgeai.hq` on, as the nightly one, or the leave itself would fail. |
