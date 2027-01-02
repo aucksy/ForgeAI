@@ -83,6 +83,8 @@ class Gate(unittest.TestCase):
         name = "Device QA (partial {}, own server on Android {}, profile {})"
         self.assertEqual(pg.partial_kind(name.format("u1405real noaffected", "34", "owner")), "owner")
         self.assertEqual(pg.partial_kind(name.format("u1405real", "34", "default")), "default")
+        for p in ("u1422real", "ufeedreal"):  # R-1293
+            self.assertEqual(pg.partial_kind(name.format(p + " noaffected", "34", "owner")), "owner")
         self.assertEqual(pg.partial_parts(name.format("u1405real noaffected", "34", "owner")), {"u1405real", "noaffected"})
         for title in (name.format("u704", "34", "owner"), name.format("u1405real,u704", "34", "owner"),
                       name.format("u1405real", "35", "owner"), name.format("noaffected", "34", "owner"),
@@ -93,11 +95,14 @@ class Gate(unittest.TestCase):
     def test_a_part_of_the_small_server_really_refuses_the_live_one(self):
         root = pathlib.Path(pg.__file__).resolve().parents[2] / "apps/mobile/qa"
         runner = (root / "run-device-qa.sh").read_text(encoding="utf-8")
-        for p in pg.OWN_SERVER_ONLY:
-            part = runner.split(f"part_{p}() {{", 1)[1].split("\n}\n", 1)[0]
-            self.assertIn("{ life_server ready && ", part, p)  # its first step: life_server.py says no to the live server
-        self.assertIn("REFUSED: this app does not point to the phone test's own small server",
-                      (root / "life_server.py").read_text(encoding="utf-8"))
+        # R-1293: the runner says which parts begin with "is this the small server?"; each of them is in the list, no other is.
+        parts = {b.split("() {", 1)[0]: b.split("\n}\n", 1)[0] for b in runner.split("\npart_")[1:]}
+        small = {p: m.group(1) for p, body in parts.items() if (m := re.search(r"\{ (\w+_server) ready && ", body))}
+        self.assertIn("u1422real", small)
+        self.assertEqual(set(small) | {"ufeedreal"}, pg.OWN_SERVER_ONLY)  # ufeedreal: its part comes with the Gym feed
+        for p, server in small.items():  # its first step says no to the live server
+            self.assertIn("REFUSED: this app does not point to the phone test's own small server",
+                          (root / f"{server}.py").read_text(encoding="utf-8"), p)
 
     # 12 Nov 2026: the partial runs must have run every flow the changed files reach.
     def test_partial_parts(self):
@@ -350,6 +355,8 @@ class RoundParts(unittest.TestCase):
         self.assertEqual(pg.pack_runs([]), [])
         self.assertEqual(pg.pack_runs(["u1405real"]), ["u1405real"])
         self.assertEqual(pg.pack_runs(["u1405real", "u750"]), ["u750", "u1405real"], "the small server: a run of its own")
+        self.assertEqual(pg.pack_runs(["u1422real", "u1405real", "u750"]), ["u750", "u1405real", "u1422real"],
+                         "R-1293: one run for each of them; nobody tried two of them on one small server")
         self.assertEqual(pg.pack_runs(["j", "c", "u750"], k=3), ["c,j", "u750"])
         runs = pg.pack_runs(["uatc", "u725", "u344", "u701", "u942", "w"], k=3)
         self.assertEqual(len(runs), 3)

@@ -110,8 +110,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main ec56a4ace since 2 Jan 2027, 01:57. CI 53170753976 on 0716105f1: every job green, 1,388 browser tests passed, 1 skipped. Android 53170855544, owner phone 53170858195 and iPhone 53170860594, 53170872590, 53170874949 green on the same commit. verify.md: 31 scenarios PASS. The live reads come after the deploy (that is G7)."
     },
     "G7_delivered": {
       "done": false,
