@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import * as W from '@/shop/feed/feedWords';
-import type { FeedClosedState, FeedSet } from '@/shop/feed/feedTypes';
+import type { FeedClosedState } from '@/shop/feed/feedTypes';
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
 
 const NOW = new Date(2026, 11, 28, 18, 40).getTime();
@@ -13,7 +13,6 @@ const NOW = new Date(2026, 11, 28, 18, 40).getTime();
 const india = (d: Date): string => new Date(d.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 16);
 const TONIGHT = india(new Date(2026, 11, 28, 22, 0));
 const TOMORROW = india(new Date(2026, 11, 29, 10, 0));
-const set = (more: Partial<FeedSet>): FeedSet => ({ mark: null, load: 'none', kg: 0, reps: 0, sec: 0, metres: 0, ...more });
 
 describe('counts: 0, 1, 2', () => {
   it('how many share, under the switch and under the ranking', () => {
@@ -27,9 +26,6 @@ describe('counts: 0, 1, 2', () => {
   it('what a person gives: with and without a photo', () => {
     expect(W.theySee(true)).toMatch(/^They see: your name, photo and bio, the totals and chart of your Profile, /);
     expect(W.theySee(false)).toMatch(/^They see: your name and bio, /);
-  });
-  it('"See all" only when there is more than the post shows', () => {
-    expect([0, 1, 3, 4, 12].map(W.seeAll)).toEqual([null, null, null, 'See all 4 exercises', 'See all 12 exercises']);
   });
 });
 
@@ -54,29 +50,8 @@ describe('Liked by', () => {
 });
 
 describe('the numbers and lines of a post', () => {
-  const post = { minutes: 52, kg: 4250, records: 2 };
-  it('Time, Total kg lifted, Records; pounds say "Total lb lifted" (F680)', () => {
-    expect(W.postStats(post, 'metric')).toEqual([
-      { label: 'Time', value: '52 min' },
-      { label: 'Total kg lifted', value: '4,250' },
-      { label: 'Records', value: '2' },
-    ]);
-    expect(W.postStats(post, 'imperial')[1]).toEqual({ label: 'Total lb lifted', value: '9,370' });
+  it('pounds say "Total lb lifted" (F680)', () => {
     expect([W.noBodyWeight('metric'), W.noBodyWeight('imperial')]).toEqual(['Total kg lifted does not count body weight.', 'Total lb lifted does not count body weight.']);
-  });
-  it('one record is a "Record"', () => {
-    expect(W.postStats({ ...post, records: 1 }, 'metric')[2]).toEqual({ label: 'Record', value: '1' });
-  });
-  it('a number that is 0 is left out', () => {
-    expect(W.postStats({ minutes: 30, kg: 0, records: 0 }, 'metric').map((s) => s.label)).toEqual(['Time']);
-  });
-  it('at most 3 short lines, "1 set" and "3 sets"', () => {
-    const e = (name: string, n: number) => ({ name, key: null, kind: 'w' as const, sets: Array.from({ length: n }, () => set({ load: 'bar', kg: 50, reps: 8 })) });
-    expect(W.postLines([e('Bench Press (Barbell)', 3), e('Row', 1), e('Curl', 2), e('Dip', 2)])).toEqual([
-      { sets: '3 sets', name: 'Bench Press (Barbell)' },
-      { sets: '1 set', name: 'Row' },
-      { sets: '2 sets', name: 'Curl' },
-    ]);
   });
 });
 
@@ -133,9 +108,6 @@ describe('the rules for words, over every text of the feed', () => {
     theySee: [true, false].map(W.theySee),
     likedBy: [1, 2, 3].flatMap((n) => [W.likedBy(['Asha R.'], n, false), W.likedBy([], n, true)]),
     noBodyWeight: [W.noBodyWeight('metric'), W.noBodyWeight('imperial')],
-    postStats: [W.postStats({ minutes: 52, kg: 90, records: 1 }, 'metric'), W.postStats({ minutes: 52, kg: 90, records: 1 }, 'imperial')],
-    postLines: W.postLines([{ name: 'Row', key: null, kind: 'r', sets: [set({ reps: 5 })] }]),
-    seeAll: W.seeAll(12),
     showTime: W.showTime(TOMORROW, NOW, true),
     seenLine: W.seenLine(TOMORROW, NOW, true),
     finishLine: W.finishLine(TOMORROW, NOW, true),

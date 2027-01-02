@@ -200,8 +200,3 @@ export function readMuscles(muscles: string): FeedMuscles {
   }
   return out;
 }
-
-/** How many sets the short line of a post counts: without warm-ups, or all when there is nothing else. PURE. */
-export function feedSetCount(ex: FeedExercise): number {
-  return ex.sets.filter((s) => s.mark !== 'warmup').length || ex.sets.length;
-}

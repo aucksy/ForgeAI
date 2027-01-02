@@ -45,25 +45,6 @@ export function workoutStats(facts: Pick<FeedCardFacts, 'stats'>, exercises: rea
   return [...facts.stats.filter((s) => !isRecords(s)), sets, ...facts.stats.filter(isRecords)];
 }
 
-/** How wide a letter of a number is, in parts of its text size, measured in Space Grotesk Bold and rounded up. */
-const NUMBER_LETTER: Readonly<Record<string, number>> = { 0: 0.65, 1: 0.46, 2: 0.6, 3: 0.61, 4: 0.64, 5: 0.61, 6: 0.62, 7: 0.56, 8: 0.61, 9: 0.62, ',': 0.3, ' ': 0.26, i: 0.27, h: 0.62, m: 0.86, n: 0.62 };
-/** A letter of a word under it (Manrope Medium) is at most this wide. */
-const WORD_LETTER = 0.58;
-
-/**
- * How far the letters of a post's row of numbers may grow with the phone's text size. All numbers keep ONE size and stand on
- * one line, no word breaks, and nothing is cut. `room`: the width of the row; the sizes are those at text size 1. Under 1
- * (a very small phone) the letters get that much smaller. PURE.
- */
-export function numbersFit(stats: readonly { label: string; value: string }[], room: number, size: { value: number; label: number; gap: number }): number {
-  const wide = stats.reduce((sum, s) => {
-    const value = [...s.value].reduce((n, c) => n + (NUMBER_LETTER[c] ?? 0.65), 0) * size.value;
-    const word = Math.max(...s.label.split(' ').map((w) => w.length)) * WORD_LETTER * size.label;
-    return sum + Math.max(value, word);
-  }, 0);
-  return wide > 0 ? Math.max(0, room - size.gap * (stats.length - 1)) / wide : 1;
-}
-
 /** How the sets of an exercise are written, from what they hold; the library knows a pull-up that is counted in reps. */
 export function postLogType(e: FeedExercise): LogType {
   if (e.kind === 't') return 'time';

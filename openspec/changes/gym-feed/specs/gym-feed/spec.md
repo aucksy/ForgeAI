@@ -209,7 +209,7 @@ SHALL never hold body weight, a number from which body weight can be worked out,
 
 #### Scenario: very long workout
 - **WHEN** a workout has more than 3 exercises
-- **THEN** the post shows 3 and "See all 12 exercises"; the opened post shows each exercise and set without a new call to the server
+- **THEN** the post shows 3 and, for a workout of 12, "See 9 more exercises", as on the app's own workout card; the opened post shows each exercise and set without a new call to the server
 
 #### Scenario: body weight exercises
 - **WHEN** a workout has pull-ups or dips
