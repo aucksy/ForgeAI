@@ -7,6 +7,20 @@ appId: com.mettleup.app
 ---
 - launchApp:
     stopApp: true
+# The stand-in for Google signs no account in, so the first new start asks one time (uat-1a-more.yaml STAGE=prep). A real
+# member has an account and never sees it.
+# in-view: the tab bar is pinned at the bottom; the "Not now" of the question shows without scrolling
+- extendedWaitUntil:
+    visible: "^Gym$|^Not now$"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "upgrade-sign-in"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
 # in-view: the tab bar is pinned at the bottom of the tabs
 - extendedWaitUntil:
     visible: "^Gym$"
