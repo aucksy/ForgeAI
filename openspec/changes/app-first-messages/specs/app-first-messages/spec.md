@@ -14,11 +14,11 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 
 #### Scenario: twenty-four members with dues
 - **WHEN** the desk opens "Has dues" with 24 members and taps "Message all 24", 18 get messages in the app, 2 should get today's automatic reminder and 4 do not get messages in the app
-- **THEN** the page shows 18, 2 and 4, the main button says "Send to 18 in the app" and the second says "WhatsApp the other 4, one by one"
+- **THEN** the rows say MettleUp app 18, WhatsApp 4 and No message needed 2, the main button says "Send to 18 in the app" and the second says "WhatsApp the other 4, one by one"
 
 #### Scenario: see who
-- **WHEN** the desk taps "See who"
-- **THEN** each name stands under its group, with the reason when the app does not reach them
+- **WHEN** the desk taps a row of "Who gets it"
+- **THEN** the names of that row show, with the reason when the app does not reach them or when they need no message; above 8 names "Show all {n}" shows the rest
 
 #### Scenario: after the send
 - **WHEN** the desk taps "Send to 18 in the app"
@@ -28,21 +28,25 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 - **WHEN** the desk taps "WhatsApp the other 4, one by one"
 - **THEN** the list has only the 4 who do not get it in the app; nobody of the 18 and nobody of the 2 with the automatic reminder is in it
 
+#### Scenario: the send leaves out today's automatic reminder
+- **WHEN** the desk taps "Send to 18 in the app" and 2 members of the list should get today's automatic reminder
+- **THEN** the panel asks the server for the 18 only, and the 2 get nothing from this send
+
 #### Scenario: only automatic reminders are left
 - **WHEN** each member of the list should get today's automatic reminder
-- **THEN** the page says "These members should get today’s automatic reminder. You do not need to send anything now.", no main button shows, and "WhatsApp all {n}, one by one" stays as the quiet choice
+- **THEN** the page says "Nobody on this list needs this message now.", the open row shows "Automatic reminder today", and the only button is "Done"
 
-#### Scenario: WhatsApp to everybody
-- **WHEN** the desk taps "WhatsApp all 24, one by one"
-- **THEN** all 24 with a full mobile number are in the list, those without the app first, and the 2 rows with the automatic reminder say "Should get today’s automatic reminder"
+#### Scenario: WhatsApp to members the app reaches
+- **WHEN** the desk opens the row "MettleUp app" and taps "Send to these 18 on WhatsApp", before or after the send
+- **THEN** the one-by-one page has these 18; and the row "No message needed" has the same button for its members without those who paid, renewed, are gone or have a payment that is not saved
 
 #### Scenario: a second desk an hour later
 - **WHEN** Meena sent the fee message to 18 members in the app and another desk opens the same list one hour later
-- **THEN** the 18 stand under "need no message now" with "Told in the app today", and the WhatsApp button names only the members who were not told
+- **THEN** the page says "18 members already got it in the app today.", the row "MettleUp app" says "Sent today" with the 18, and the WhatsApp button names only the members who were not told
 
 #### Scenario: nobody needs it
 - **WHEN** everybody on the list paid, renewed or was told today
-- **THEN** the page says "Nobody on this list needs this message now." and has no send button
+- **THEN** the page says "Nobody on this list needs this message now.", shows the reasons, and has no send button
 
 #### Scenario: nobody has the app
 - **WHEN** the app reaches nobody on the list
@@ -54,7 +58,7 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 
 #### Scenario: the page stood open over midnight
 - **WHEN** the plan ended yesterday and the desk taps "Send" on the "Plan ending" page of yesterday
-- **THEN** that member gets nothing, with the reason in "See who"
+- **THEN** that member gets nothing, and the page shows the reason at the name
 
 #### Scenario: birthdays and expired members
 - **WHEN** the desk opens the birthday list or the list "Expired"
@@ -65,7 +69,7 @@ The server SHALL count a member as reached only when a pop-up can arrive on that
 
 #### Scenario: no app, or left the gym in the app
 - **WHEN** a list member has no app entry at this gym, or left the gym in the app
-- **THEN** the page counts them under "do not get it in the app" with "No MettleUp app"
+- **THEN** the page shows them in the row "WhatsApp" with "No MettleUp app"
 
 #### Scenario: a number that was not verified
 - **WHEN** an app member typed this member's number but did not verify it
@@ -81,11 +85,11 @@ The server SHALL count a member as reached only when a pop-up can arrive on that
 
 #### Scenario: an archived member with dues
 - **WHEN** "Has dues" holds an archived member
-- **THEN** they count under "do not get it in the app" with "Archived member", and WhatsApp is there for them
+- **THEN** they stand in the row "WhatsApp" with "Archived member", and WhatsApp is there for them
 
 #### Scenario: pop-ups off, or an iPhone
 - **WHEN** the member switched off "Messages from my gym", or uses an iPhone before iPhone pop-ups open
-- **THEN** they count under "do not get it in the app" with "Pop-ups are off, or an iPhone"
+- **THEN** they stand in the row "WhatsApp" with "Pop-ups are off, or an iPhone"
 
 #### Scenario: pop-ups switched off after the last opening of the app
 - **WHEN** the member switched pop-ups off in the phone's settings and did not open the app after that
@@ -93,7 +97,7 @@ The server SHALL count a member as reached only when a pop-up can arrive on that
 
 #### Scenario: the app was not opened for 7 days
 - **WHEN** the gym's server did not hear from the app for more than 7 days
-- **THEN** they count under "do not get it in the app" with "App not opened for 7 days"
+- **THEN** they stand in the row "WhatsApp" with "App not opened for 7 days"
 
 #### Scenario: a second phone
 - **WHEN** the member has two phones in this gym with pop-ups on
@@ -101,14 +105,14 @@ The server SHALL count a member as reached only when a pop-up can arrive on that
 
 #### Scenario: something changed between the look and the send
 - **WHEN** a member pays, leaves or switches pop-ups off after the page opened and before the tap
-- **THEN** they get nothing, and the result says how many did not get it and who
+- **THEN** they get nothing, the page says "1 member did not get it. See the reason below.", and the member stands in the row that fits now
 
 ### Requirement: Nobody is told twice
 One member SHALL get at most one message of a kind on an India day, and no second one beside today's automatic reminder.
 
 #### Scenario: the automatic reminder of this morning
 - **WHEN** a member's plan ends in 3 days, the gym's reminder is set for 3 days, and the app was seen in the past 7 days
-- **THEN** the member is left out of the app send for "Plan ending" and stands under "should get today's automatic reminder"
+- **THEN** the member is left out of the app send for "Plan ending" and stands under "No message needed" with "Automatic reminder today"
 
 #### Scenario: an automatic fee reminder
 - **WHEN** the pay-by day was 3 days ago, the gym's fee reminder is set for 3 days after, and the app was seen in the past 7 days
@@ -194,7 +198,7 @@ A list SHALL use one of the gym's 10 messages of a day, and one member's message
 
 #### Scenario: the tenth message is used
 - **WHEN** the gym sent 10 messages on this day and the desk opens a list
-- **THEN** the page says so, the app button is off, and WhatsApp is the main button
+- **THEN** the page says so, no app button shows, and WhatsApp is the main button, also for the members the app would reach
 
 #### Scenario: the fifth message of the day
 - **WHEN** a fee list is the 5th message of the day
@@ -213,15 +217,27 @@ On each page with a message button for one member, the panel SHALL open the way 
 
 #### Scenario: a member with the app
 - **WHEN** the desk taps "Message" on a member the app reaches
-- **THEN** "Send in the app" is the main button and "Send on WhatsApp instead" the second
+- **THEN** the tabs "MettleUp app" and "WhatsApp" show, the first is open, and the button says "Send in the app"
 
 #### Scenario: a member without the app
 - **WHEN** the app does not reach them
-- **THEN** the WhatsApp page of before opens, with one line that says why
+- **THEN** the same page opens with the WhatsApp message, without the tabs, with one line that says why
 
 #### Scenario: a changed text
 - **WHEN** the desk changes the words for one member
 - **THEN** the member reads the changed words in the app, and the title stays the fixed one
+
+#### Scenario: a member who may not need it
+- **WHEN** the member paid already, renewed, or should get today's automatic reminder
+- **THEN** a yellow note says "{name} may not need this message." with the reason and "You can still send it on WhatsApp.", and the WhatsApp button works
+
+#### Scenario: words that are too long for the app
+- **WHEN** the desk types 412 letters in the app message
+- **THEN** the button is off and the page says "This is too long for the app. Take out 12 letters, or send it on WhatsApp."
+
+#### Scenario: another kind of message
+- **WHEN** the desk picks another kind on the page of one member and the server did not answer yet
+- **THEN** the page never shows the words of the kind before, and the button is off until the answer
 
 #### Scenario: no mobile number
 - **WHEN** the member has no full mobile number and no app
@@ -269,6 +285,10 @@ Only the owner and the front desk of the gym SHALL send these messages.
 - **WHEN** the server does not answer the question who has the app
 - **THEN** the page offers "Try again", which asks the server again, and the WhatsApp button
 
+#### Scenario: WhatsApp after a failed look leaves out today's automatic reminder
+- **WHEN** the server does not answer, 11 members are on the list and 2 of them should get today's automatic reminder
+- **THEN** the button says "WhatsApp these 9, one by one", the page says "2 members are left out. Reason: Automatic reminder today.", and the 2 are not in the one-by-one page
+
 #### Scenario: the demo gym
 - **WHEN** a visitor sends a list in the demo gym
 - **THEN** the same page shows made-up numbers and the same result, and nothing leaves the browser
@@ -294,7 +314,27 @@ Other messages, pop-ups and lists SHALL stay as they were.
 
 #### Scenario: still works: WhatsApp one by one
 - **WHEN** the desk works through a WhatsApp list
-- **THEN** the order of the buttons, the words and "opened WhatsApp" are as before
+- **THEN** each member has one WhatsApp button, then "Next", "Back", "Skip" and "Send again", and the line "opened WhatsApp" is written as before
+
+#### Scenario: the one-by-one page says what the panel knows
+- **WHEN** the desk taps "Send on WhatsApp" on the one-by-one page
+- **THEN** the page says "WhatsApp opened" and "1 opened so far", and the word "sent" stands nowhere on it
+
+#### Scenario: still works: archive and restore a member
+- **WHEN** the desk opens a member's page and taps "Archive member" at its end
+- **THEN** the member is archived with the same words as before, and "Restore member" stands at the top and works
+
+#### Scenario: still works: call a member
+- **WHEN** the desk taps "Call" on a member's page
+- **THEN** the phone opens the same number as the tap on the number did before, and the number still stands on the page
+
+#### Scenario: still works: check-in, card, photo and app link on the member page
+- **WHEN** the desk uses "Check in", "Member card", "Take photo" or "Share app link"
+- **THEN** each does the same as before, also for a pass member and with no internet
+
+#### Scenario: still works: personal messages one by one in Messages & offers
+- **WHEN** the owner picks a personal message and taps "WhatsApp one by one (3)"
+- **THEN** the list opens, and goes on where it stopped, as before
 
 #### Scenario: still works: group messages on WhatsApp
 - **WHEN** the owner sends a group message from Messages & offers or the AI Assistant
@@ -310,7 +350,7 @@ Other messages, pop-ups and lists SHALL stay as they were.
 
 #### Scenario: still works: no fee message while a payment waits
 - **WHEN** a payment waits on this device
-- **THEN** the WhatsApp list shows "Open their page" as before
+- **THEN** the member stands under "No message needed" with "Payment not saved yet", and a one-by-one list that is open already, or a server of before, shows "Open their page" as before
 
 #### Scenario: still works: the nightly clean-up
 - **WHEN** the nightly job runs
