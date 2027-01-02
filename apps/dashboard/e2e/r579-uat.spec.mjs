@@ -99,25 +99,25 @@ test('R579-1 the member page: "Share app link" for every member, the smart link 
   await shareButton(page).scrollIntoViewIfNeeded();
   await shot(page, 'member-page-on-app-phone-light');
 
-  // A computer, light then dark: the button sits with Check in, Archive member and Member card.
+  // A computer, light then dark: the button stands under Check in (F687).
   await page.setViewportSize(COMPUTER);
   await expect(shareButton(page)).toBeVisible();
   // R-694: measure only once the computer layout is drawn. A single boundingBox() right after the size change
-  // could read null while the page re-laid out (CI 46301749352). Same rules: Member card's column, under it.
-  const memberCard = page.getByRole('button', { name: 'Member card', exact: true });
-  await expect(memberCard).toBeVisible();
+  // could read null while the page re-laid out (CI 46301749352). Same rules: Check in's column, under it.
+  const checkIn = page.getByTestId('member-checkin');
+  await expect(checkIn).toBeVisible();
   await expect
     .poll(
       async () => {
         const box = await shareButton(page).boundingBox();
-        const card = await memberCard.boundingBox();
-        if (!box || !card) return 'not laid out yet';
-        if (Math.abs(box.x - card.x) > 2) return `column off by ${Math.round(Math.abs(box.x - card.x))} px`;
-        return box.y > card.y ? 'under Member card' : 'above Member card';
+        const above = await checkIn.boundingBox();
+        if (!box || !above) return 'not laid out yet';
+        if (Math.abs(box.x - above.x) > 2) return `column off by ${Math.round(Math.abs(box.x - above.x))} px`;
+        return box.y > above.y ? 'under Check in' : 'above Check in';
       },
-      { message: 'the share button sits in the same column as Member card, under it', timeout: 10_000 },
+      { message: 'the share button sits in the same column as Check in, under it', timeout: 10_000 },
     )
-    .toBe('under Member card');
+    .toBe('under Check in');
   await shot(page, 'member-page-computer-light');
   await setLook(page, 'dark');
   await expect(shareButton(page)).toBeVisible({ timeout: 15_000 });

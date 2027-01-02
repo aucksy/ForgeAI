@@ -217,9 +217,9 @@ test('R-1183 part: phone and computer: a plan that ends and a plan that ended: T
       const queue = page.getByRole('dialog', { name: plan.title });
       const seen = [];
       for (const n of [1, 2]) {
-        const head = queue.getByText(new RegExp(`^${n} of 2: `));
+        const head = queue.getByText(`${n} of 2`, { exact: true });
         await see(head);
-        const hers = (await head.textContent()).includes('Asha Verma');
+        const hers = (await queue.getByText('Asha Verma', { exact: true }).count()) === 1; // the name has its own line (F687)
         seen.push(hers);
         // Hers: the mark, and only the way to her page. His: no mark, and the message as always.
         await expect(mark(queue)).toHaveCount(hers ? 1 : 0);

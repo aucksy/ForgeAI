@@ -308,7 +308,8 @@ async function lookEverywhere(page, asha, end, name) {
   await page.getByRole('main').getByRole('button', { name: /^Has dues/ }).click();
   await shot(page, `${name}-members`);
   await page.getByRole('button', { name: 'WhatsApp all 1, one by one' }).click();
-  const queue = page.getByRole('dialog').filter({ hasText: '1 of 1: Asha Verma' });
+  const queue = page.getByRole('dialog').filter({ hasText: '1 of 1' });
+  await see(queue.getByText('Asha Verma', { exact: true }));
   await expect(mark(queue)).toHaveText(SHORT);
   // No fee message for money that they may have paid: only the way to their page.
   await expect(queue.getByTestId('held-open-page')).toHaveText('Open their page');
