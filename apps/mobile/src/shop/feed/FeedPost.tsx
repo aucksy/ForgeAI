@@ -144,7 +144,7 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
       >
         {title}
         <StatsRow stats={f.stats} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.lg }}>
           <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
             {f.rows.map((r) => (
               <Text key={r.exerciseId} style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.ink }}>
@@ -157,7 +157,7 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
         </View>
       </Pressable>
 
-      <FeedFoot post={post} around={around} act={act} top={space.sm} />
+      <FeedFoot post={post} around={around} act={act} top={space.md} />
     </View>
   );
 });
