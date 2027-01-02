@@ -224,11 +224,13 @@ appId: com.mettleup.app
     commands:
       # Combined test app (R-1082, F438 plan B): a tap on the Routines link ("See folders" with 1 to 3 routines,
       # "See all N" with 4 or more) shows the folders, hides the short rows and turns the link into "Show less".
-      # below: the link sits in the Routines heading, which can be under the closed body-part row
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^(See folders|See all [0-9]+)$"
+      # UP first: with 4 routines the step before leaves the page moved up, and the link then stands under the phone's status
+      # bar. It counts as in view there, and a tap on it touches the status bar (TF-696). The link is near the top of the page.
+      - scrollUntilVisible:
+          element: "^(See folders|See all [0-9]+)$"
+          direction: UP
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "workout-compact-see-all"
       # in-view: the link just tapped changes its own words in place
