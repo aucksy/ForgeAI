@@ -18,6 +18,7 @@ appId: com.mettleup.app
       visible:
         id: "upgrade-sign-in"
     commands:
+      # in-view: the "Not now" of the question shows without scrolling (uat-1a-signup.yaml)
       - tapOn:
           text: "^Not now$"
           index: 0
