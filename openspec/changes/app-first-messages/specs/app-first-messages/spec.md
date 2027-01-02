@@ -222,7 +222,7 @@ The pop-up of a fee message SHALL never hold an amount.
 - **THEN** no fee message goes out, with the reason "No fee is due"
 
 #### Scenario: a payment waits on this device
-- **WHEN** a payment of the member is not saved yet on this device
+- **WHEN** a payment of the member was taken with no internet on this device, and the server refused it later, so it is not saved (R-1183)
 - **THEN** no message about fees or the plan goes out to them, with the reason "Payment not saved yet"
 
 #### Scenario: old words go away

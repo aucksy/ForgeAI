@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, clockTo, expectFitsPhone, openApp, secondPhone, see, sheet, signIn, startDemo, wait } from './support.mjs';
+import { NOW, Refusal, clockTo, expectFitsPhone, openApp, secondPhone, see, sheet, signIn, startDemo, wait } from './support.mjs';
 import { duesList, installNotices, noticeGym } from './app-notice.server.mjs';
 import { day, put, show } from './today-calm.seed.mjs';
 
@@ -111,7 +111,7 @@ async function shut(page, fn, only = () => true) {
   return open;
 }
 
-/** Rs 100 in cash on this member's page with no internet; then the internet is back, and the server takes no save yet. */
+/** Rs 100 in cash on this member's page with no internet; then the internet is back, and the server refuses it (R-1183). */
 async function paymentWaits(page, server, id) {
   await page.evaluate((p) => { window.location.hash = p; }, `/members/${id}`);
   await see(main(page).getByTestId('member-message'), { timeout: 15_000 });
@@ -129,11 +129,16 @@ async function paymentWaits(page, server, id) {
   await pay.getByLabel('Amount received').fill('100');
   await pay.getByRole('button', { name: 'Save payment' }).click();
   await expect(pay).toBeHidden({ timeout: 25_000 });
-  server.savesNothing = true;
+  const base = server.answer.bind(server);
+  server.answer = (fn, args) => {
+    if (fn === 'crm_push') throw new Refusal('DUP_RECEIPT'); // a busy server is not enough: that payment only waits, and goes up a moment later
+    return base(fn, args);
+  };
   server.reconnect();
   await wait(page, 16_000);
   await expect(page.getByRole('status').filter({ hasText: 'Offline: ' })).toHaveCount(0, { timeout: 15_000 });
   await expect(main(page).getByTestId('member-message')).not.toContainText('Needs internet');
+  await see(main(page).getByTestId('held-money-line').first(), { timeout: 15_000 });
   await page.evaluate(() => { window.location.hash = '/members'; });
   await see(chip(page, /^Has dues/), { timeout: 15_000 });
 }
