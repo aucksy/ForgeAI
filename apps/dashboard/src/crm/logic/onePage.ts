@@ -55,7 +55,7 @@ export function onePage(f: OneFacts): OnePage {
   if (f.end === 'old') return WHATSAPP;
   const { id, fullName: name } = f.view.member;
   const note = (why: NoticeReason, payBy?: string | null) => t('{name} may not need this message. Reason: {reason}.', { name, reason: reasonOf(why, payBy) ?? '' });
-  const stop = { ...WHATSAPP, line: t('Your gym already sent 300 messages in the app today. Send this one on WhatsApp.') };
+  const stop = { ...WHATSAPP, line: t('Your gym already sent 300 messages in the app today. That is the most for one day. Send this one on WhatsApp.') };
 
   const rule = typeof f.auto === 'function' ? f.auto : null;
   const sort = (look: Pick<NoticeLook, 'people'>, reachedOnly: boolean) => sortPeople(look, [f.view], { kind: f.kind, held: f.held, autoToday: (v) => rule?.(v, reachedOnly) ?? null })[0];
@@ -66,7 +66,7 @@ export function onePage(f: OneFacts): OnePage {
     const own = sort({ people: [{ id, state: 'app' }] }, true);
     const mine = own.group === 'none' ? note(own.why) : null;
     if (f.end === 'waiting' || (f.end === 'ok' && f.auto === 'waiting')) {
-      if (f.slow) return { ...WHATSAPP, waits: true, note: mine };
+      if (f.slow) return { ...WHATSAPP, waits: true, line: mine ? null : t('Looking for {name} in the app…', { name }), note: mine };
       const tabs = f.before?.tabs ?? false;
       return { ...WHATSAPP, waits: true, grey: true, tabs, way: (tabs ? f.picked : null) ?? f.before?.way ?? 'app' };
     }

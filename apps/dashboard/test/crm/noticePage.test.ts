@@ -157,10 +157,11 @@ it('the words with a number, for one and for many', () => {
   expect(sendName(part(1000, true))).toBe('Send to the first 1,000 in the app');
   expect(whatsAppName('all', 1)).toBe('Send to this member on WhatsApp');
   expect([rowWhatsAppName(1), rowWhatsAppName(18)]).toEqual(['Send to this member on WhatsApp', 'Send to these 18 on WhatsApp']);
+  expect([rowWhatsAppName(1, true), rowWhatsAppName(18, true)]).toEqual(['Send to this member on WhatsApp instead', 'Send to these 18 on WhatsApp instead']);
   expect([sentLine(1), sentLine(18)]).toEqual(['Sent to 1 member in the app.', 'Sent to 18 members in the app.']);
   expect([toldLine(1), toldLine(18)]).toEqual(['1 member already got it in the app today.', '18 members already got it in the app today.']);
-  expect([notSentLine(1), notSentLine(2)]).toEqual(['1 member did not get it. See the reason below.', '2 members did not get it. See the reasons below.']);
-  expect(tomorrowLine(1)).toBe('Send it on WhatsApp now. 1 of them can get it in the app tomorrow.');
+  expect([notSentLine(1, 'Asha Verma'), notSentLine(2, 'Asha Verma')]).toEqual(['Asha Verma did not get it. See the reason below.', '2 members did not get it. See the reasons below.']);
+  expect(tomorrowLine(1)).toBe('Send it on WhatsApp now. 1 of these members can get it in the app tomorrow.');
   expect(leftOutLine({ why: 'auto', n: 2 })).toBe('2 members are left out. Reason: Automatic reminder today, if it is on.');
   expect(leftOutLine({ why: 'held', n: 1 })).toBe('1 member is left out. Reason: Payment not saved yet.');
   expect(warnLine(5, null)).toBe('5 of these members already got 2 or more messages from your gym today.');

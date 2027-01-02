@@ -37,7 +37,7 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 - **THEN** the page says "Nobody on this list needs this message now.", the open row shows "Automatic reminder today, if it is on" with its quiet button "Send to these {n} on WhatsApp", and the only button in the bar is "Done"
 
 #### Scenario: WhatsApp to members the app reaches
-- **WHEN** the desk opens the row "MettleUp app" and taps "Send to these 18 on WhatsApp", before or after the send
+- **WHEN** the desk opens the row "MettleUp app" and taps "Send to these 18 on WhatsApp instead" before the send, or "Send to these 18 on WhatsApp" after it
 - **THEN** the one-by-one page has these 18; and the row "No message needed" has the same button for its members without those who paid, renewed, are gone or have a payment that is not saved
 
 #### Scenario: a second desk an hour later
@@ -101,7 +101,7 @@ The server SHALL count a member as reached only when a pop-up can arrive on that
 
 #### Scenario: pop-ups off, or an iPhone
 - **WHEN** the member switched off "Messages from my gym", or uses an iPhone before iPhone pop-ups open
-- **THEN** they stand in the row "WhatsApp" with "Pop-ups are off, or an iPhone"
+- **THEN** they stand in the row "WhatsApp" with "Notifications are off, or it is an iPhone"
 
 #### Scenario: pop-ups switched off after the last opening of the app
 - **WHEN** the member switched pop-ups off in the phone's settings and did not open the app after that
@@ -117,7 +117,7 @@ The server SHALL count a member as reached only when a pop-up can arrive on that
 
 #### Scenario: something changed between the look and the send
 - **WHEN** a member pays, leaves or switches pop-ups off after the page opened and before the tap
-- **THEN** they get nothing, the page says "1 member did not get it. See the reason below.", and the member stands in the row that fits now
+- **THEN** they get nothing, the page says "{name} did not get it. See the reason below.", and the member stands in the row that fits now
 
 ### Requirement: Nobody is told twice
 One member SHALL get at most one message of a kind on an India day, and no second one beside today's automatic reminder.
@@ -305,7 +305,7 @@ On each page with a message button for one member, the panel SHALL open the way 
 
 #### Scenario: the server is slow
 - **WHEN** the server does not answer for 2 seconds after the page of one member opened
-- **THEN** the WhatsApp message shows and can be sent, and a later answer adds the tabs and changes nothing else
+- **THEN** the WhatsApp message shows and can be sent, a line says "Looking for {name} in the app…", and a later answer takes the line away, adds the tabs and changes nothing else
 
 #### Scenario: another kind of message
 - **WHEN** the desk picks another kind on the page of one member and the server did not answer yet
@@ -390,7 +390,7 @@ Other messages, pop-ups and lists SHALL stay as they were.
 
 #### Scenario: still works: WhatsApp one by one
 - **WHEN** the desk works through a WhatsApp list
-- **THEN** each member has one WhatsApp button, then "Next", "Back", "Skip" and "Send again", and the line "opened WhatsApp" is written as before
+- **THEN** each member has one WhatsApp button, then "Next", "Back", "Skip" and "Open WhatsApp again", and the line "opened WhatsApp" is written as before
 
 #### Scenario: the one-by-one page says what the panel knows
 - **WHEN** the desk taps "Send on WhatsApp" on the one-by-one page

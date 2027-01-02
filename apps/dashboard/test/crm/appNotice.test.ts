@@ -82,7 +82,7 @@ describe('the words', () => {
       ['app', null],
       ['auto', 'Automatic reminder today, if it is on'],
       ['no_app', 'No MettleUp app'],
-      ['no_popup', 'Pop-ups are off, or an iPhone'],
+      ['no_popup', 'Notifications are off, or it is an iPhone'],
       ['not_seen', 'App not opened for 7 days'],
       ['archived', 'Archived member'],
       ['told', 'Told in the app today'],

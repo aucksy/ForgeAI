@@ -759,7 +759,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                   <div style={{ fontFamily: font.display, fontSize: 16, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>{m.title}</div>
                   {m.apart === 'notice' && m.notice ? (
                     <div data-testid="sent-notice" style={{ marginTop: 4, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>
-                      {t('{kind} · each member got their own words', { kind: t(readyLabel(m.notice)) })}
+                      {t('{kind} · each member got their own message', { kind: t(readyLabel(m.notice)) })}
                       {m.byName && <div>{t('Sent by {name}', { name: m.byName })}</div>}
                     </div>
                   ) : m.body && (

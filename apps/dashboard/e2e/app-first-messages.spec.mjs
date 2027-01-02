@@ -192,7 +192,7 @@ test('see who', async ({ page }) => {
   await row(page, 'whatsapp').click();
   await expect(people(page, 'whatsapp')).toHaveCount(4);
   await expect(people(page, 'whatsapp').filter({ hasText: 'No MettleUp app' })).toHaveCount(2);
-  await expect(people(page, 'whatsapp').filter({ hasText: 'Pop-ups are off, or an iPhone' })).toHaveCount(1);
+  await expect(people(page, 'whatsapp').filter({ hasText: 'Notifications are off, or it is an iPhone' })).toHaveCount(1);
   await expect(people(page, 'whatsapp').filter({ hasText: 'App not opened for 7 days' })).toHaveCount(1);
   await row(page, 'none').click();
   await expect(people(page, 'none').filter({ hasText: 'Automatic reminder today, if it is on' })).toHaveCount(2);
@@ -253,10 +253,10 @@ test('WhatsApp to members the app reaches', async ({ page }) => {
   await gymOf(page, list);
   await openList(page, 20);
   await row(page, 'app').click();
-  await expect(part(page, 'notice-row-whatsapp-app')).toHaveText('Send to these 18 on WhatsApp');
+  await expect(part(page, 'notice-row-whatsapp-app')).toHaveText('Send to these 18 on WhatsApp instead');
   await part(page, 'notice-row-whatsapp-app').click();
   nobodyMissed(await walkQueue(page, list), list.slice(0, 18));
-  // After the send the same button is there, and the members with the automatic reminder have one too.
+  // After the send the button is there for a second message, and the members with the automatic reminder have one too.
   await openList(page, 20);
   await sendAll(page, 'Send to 18 in the app');
   await expect(news(page)).toContainText('Sent to 18 members in the app.');
@@ -284,13 +284,15 @@ test('a second desk an hour later', async ({ page }) => {
 });
 
 test('more than 1,000 members', async ({ page }) => {
-  const { st } = await gymOf(page, duesList({ app: 1_200 }));
+  const list = duesList({ app: 1_200 });
+  const { st } = await gymOf(page, list);
   await openList(page, 1200);
   await expect(mainButton(page)).toHaveText('Send to the first 1,000 in the app');
-  st.reach[st.looks[0].p_people[4]] = 'no_popup'; // the fifth of the list on the page: one of them switches pop-ups off before the tap: the page says it beside the next part too
+  const fifth = st.looks[0].p_people[4];
+  st.reach[fifth] = 'no_popup'; // the fifth of the list on the page: one of them switches pop-ups off before the tap: the page says it beside the next part too
   await mainButton(page).click();
   await expect(news(page)).toContainText('Sent to 999 members in the app.', { timeout: 20_000 });
-  await expect(part(page, 'notice-not-sent')).toHaveText('1 member did not get it. See the reason below.');
+  await expect(part(page, 'notice-not-sent')).toHaveText(`${list.find((m) => m.id === fifth).name} did not get it. See the reason below.`);
   await shot(page, 'list-first-1000');
   await sendAll(page, 'Send to 200 in the app');
   await expect(mainButton(page)).toHaveCount(0);
@@ -333,7 +335,7 @@ test('the page stood open over midnight', async ({ page }) => {
   st.today = day(1);
   await mainButton(page).click();
   await expect(news(page)).toContainText('Sent to 1 member in the app.');
-  await expect(box(page)).toContainText('1 member did not get it. See the reason below.');
+  await expect(box(page)).toContainText('Geeta Rawat did not get it. See the reason below.');
   await row(page, 'none').click();
   await expect(people(page, 'none')).toHaveText(/Geeta Rawat.*This message does not fit today/);
   await shot(page, 'list-over-midnight');
@@ -361,10 +363,10 @@ test('something changed between the look and the send', async ({ page }) => {
   st.reach.p1 = 'no_popup';
   await mainButton(page).click();
   await expect(news(page)).toContainText('Sent to 5 members in the app.');
-  await expect(box(page)).toContainText('1 member did not get it. See the reason below.');
+  await expect(box(page)).toContainText('Geeta Rawat did not get it. See the reason below.');
   await expect(part(page, 'notice-whatsapp')).toHaveText('WhatsApp the other 3, one by one');
   await row(page, 'whatsapp').click();
-  await expect(people(page, 'whatsapp').filter({ hasText: 'Geeta Rawat' })).toContainText('Pop-ups are off, or an iPhone');
+  await expect(people(page, 'whatsapp').filter({ hasText: 'Geeta Rawat' })).toContainText('Notifications are off, or it is an iPhone');
   await shot(page, 'list-one-did-not-get-it');
 });
 
@@ -509,7 +511,7 @@ test('the safety stop', async ({ page }) => {
   st.before = 300;
   await mainButton(page).click();
   await expect(news(page)).toContainText('Your gym already sent 300 messages in the app today. That is the most for one day.');
-  await expect(news(page)).toContainText('Send it on WhatsApp now. 3 of them can get it in the app tomorrow.');
+  await expect(news(page)).toContainText('Send it on WhatsApp now. 3 of these members can get it in the app tomorrow.');
   await expect(mainButton(page)).toHaveCount(0);
   await expect(part(page, 'notice-warning')).toHaveCount(0);
   await expect(part(page, 'notice-whatsapp')).toHaveText('WhatsApp all 5, one by one');
@@ -523,7 +525,7 @@ test('the safety stop', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(box(page)).toBeHidden();
   await openOne(page, 'p2');
-  await expect(part(page, 'notice-reason')).toHaveText('Your gym already sent 300 messages in the app today. Send this one on WhatsApp.');
+  await expect(part(page, 'notice-reason')).toHaveText('Your gym already sent 300 messages in the app today. That is the most for one day. Send this one on WhatsApp.');
   await expect(tabs(page)).toHaveCount(0);
   await see(part(page, 'notice-whatsapp-one'));
   await shot(page, 'one-safety-stop');
@@ -605,8 +607,10 @@ test('the server is slow', async ({ page }) => {
   await expect(part(page, 'notice-whatsapp-one')).toHaveAttribute('href', /wa\.me/);
   await expect(words(page)).toHaveValue(/Geeta/);
   await expect(tabs(page)).toHaveCount(0);
+  await expect(part(page, 'notice-reason')).toHaveText('Looking for Geeta Rawat in the app…');
   await shot(page, 'one-slow-server');
   open();
+  await expect(part(page, 'notice-reason')).toHaveCount(0);
   await see(tabs(page));
   await see(part(page, 'notice-whatsapp-one')); // the page stays on WhatsApp
   await expect(part(page, 'notice-send-one')).toHaveCount(0);
@@ -622,6 +626,7 @@ test('another kind of message', async ({ page }) => {
   await box(page).getByRole('button', { name: 'Plan ending', exact: true }).click();
   await expect(part(page, 'notice-send-one')).toBeDisabled();
   await expect(words(page)).toHaveCount(0); // a grey box, with no words of the message before
+  await expect(part(page, 'notice-bubble')).toContainText('Getting the message…');
   await shot(page, 'one-another-kind');
   open();
   await expect(words(page)).toHaveValue(/^Hi Geeta, your plan ends on 22 Oct\./);
@@ -709,7 +714,7 @@ test('the owner\'s list', async ({ page }) => {
   const line = page.getByTestId('sent-notice');
   await expect(line).toHaveCount(1, { timeout: 15_000 });
   await see(line);
-  await expect(line).toContainText('Fees reminder · each member got their own words');
+  await expect(line).toContainText('Fees reminder · each member got their own message');
   await expect(line).toContainText('Sent by Meena Joshi');
   await see(main(page).getByText(/Seen by 0 of 3/));
   await shot(page, 'owner-sent-list');
@@ -829,7 +834,7 @@ test('still works: WhatsApp one by one', async ({ page }) => {
   await shot(page, 'queue-first');
   await queue.getByTestId('queue-send').click();
   await expect(queue.getByTestId('queue-next')).toHaveText(/^Next: /);
-  await expect(queue.getByTestId('queue-again')).toHaveText('Send again');
+  await expect(queue.getByTestId('queue-again')).toHaveText('Open WhatsApp again');
   await expect.poll(() => marks.length).toBe(1);
   await queue.getByTestId('queue-next').click();
   await see(queue.getByText('2 of 3', { exact: true }));

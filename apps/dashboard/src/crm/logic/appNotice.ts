@@ -111,7 +111,7 @@ export function reasonOf(why: NoticeReason, payBy?: string | null): string | nul
     case 'no_app':
       return t('No MettleUp app');
     case 'no_popup':
-      return t('Pop-ups are off, or an iPhone');
+      return t('Notifications are off, or it is an iPhone');
     case 'not_seen':
       return t('App not opened for 7 days');
     case 'archived':

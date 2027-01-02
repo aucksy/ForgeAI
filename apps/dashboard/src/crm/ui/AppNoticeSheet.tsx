@@ -124,10 +124,10 @@ export function AppNoticeSheet({ views, kind, onClose, onDone }: {
   };
   const done = (second: boolean) => <Button full variant={second ? 'ghost' : 'primary'} data-testid="notice-done" onClick={onClose}>{t('Done')}</Button>;
   const again = (act: () => void) => <Button full needsInternet data-testid="notice-again" disabled={sending || reading} onClick={act}>{t('Try again')}</Button>;
-  const error = (what: string, next?: string) => <div data-testid="notice-news" style={{ marginBottom: -space.lg }}><ErrorBanner><strong>{what}</strong>{next && <><br />{next}</>}</ErrorBanner></div>;
+  const error = (what: string, next?: string, risk?: string) => <div data-testid="notice-news" style={{ marginBottom: -space.lg }}><ErrorBanner><strong>{what}</strong>{risk && <><br /><span data-testid="notice-no-settings">{risk}</span></>}{next && <><br />{next}</>}</ErrorBanner></div>;
   /** The words of WhatsApp for the first person of that list. */
   const chat = (v: MemberView | undefined) => v && <Preview way="whatsapp" gym={gym} who={firstName(v.member.fullName)} title="" body={buildMessage(kind, v, messageGym(snapshot), today, lang)} lang={lang} onLang={setLang} />;
-  const notSent = sent?.notSent.length ? notSentLine(sent.notSent.length) : null;
+  const notSent = sent?.notSent.length ? notSentLine(sent.notSent.length, list.find((v) => v.member.id === sent.notSent[0].id)?.member.fullName ?? '') : null;
 
   let top = null;
   let bar = null;
@@ -136,8 +136,7 @@ export function AppNoticeSheet({ views, kind, onClose, onDone }: {
   } else if (page.page === 'failed') {
     top = (
       <>
-        {error(t('We could not see who has the app.'), t('Try again, or send it on WhatsApp.'))}
-        {auto === 'failed' && <p data-testid="notice-no-settings" style={words}>{t('We could not read today’s automatic reminders, so some members may get this two times.')}</p>}
+        {error(t('We could not see who has the app.'), t('Try again, or send it on WhatsApp.'), auto === 'failed' ? t('We could not read today’s automatic reminders, so some members may get this two times.') : undefined)}
         {page.leftOut.map((x) => <p key={x.why} data-testid={`notice-left-out-${x.why}`} style={words}>{leftOutLine(x)}</p>)}
         {chat(others[0])}
       </>
@@ -185,7 +184,7 @@ export function AppNoticeSheet({ views, kind, onClose, onDone }: {
   /** The end of an open row: the same people on WhatsApp, when the desk wants that. */
   const rowToWhatsApp = (way: Way | 'none', people: readonly SortedPerson[]) => {
     const who = people.filter(canStillWhatsApp).map((p) => p.view);
-    return who.length > 0 && <Button full wrap variant="ghost" data-testid={`notice-row-whatsapp-${way}`} disabled={sending} onClick={() => setQueue(who)}><Icon name="whatsapp" size={18} />{rowWhatsAppName(who.length)}</Button>;
+    return who.length > 0 && <Button full wrap variant="ghost" data-testid={`notice-row-whatsapp-${way}`} disabled={sending} onClick={() => setQueue(who)}><Icon name="whatsapp" size={18} />{rowWhatsAppName(who.length, way === 'app' && page.page === 'ready')}</Button>;
   };
   const app = page.app.people;
   const appLine = { before: t('All with one tap'), now: t('Sent just now'), today: t('Sent today') }[page.app.line];

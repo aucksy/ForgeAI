@@ -12,8 +12,9 @@ const page = (p: NoticeState | Partial<NoticePerson> | null, o: Partial<OneFacts
   onePage({ kind: 'fees', view, end: p === null ? 'waiting' : 'ok', look: p === null ? null : look(p, o.full), auto: () => null, held: new Set(), stopped: false, slow: false, picked: null, before: null, ...o });
 const held = new Set(['a']);
 const PLAIN: OnePage = { waits: false, grey: false, tabs: false, way: 'whatsapp', line: null, note: null, again: false, warn: false };
+const LOOKING = 'Looking for Asha Verma in the app…';
 const NO_ANSWER = 'We could not see who has the app.';
-const STOP = 'Your gym already sent 300 messages in the app today. Send this one on WhatsApp.';
+const STOP = 'Your gym already sent 300 messages in the app today. That is the most for one day. Send this one on WhatsApp.';
 const AUTO = 'Asha Verma may not need this message. Reason: Automatic reminder today, if it is on.';
 const NOT_SAVED = 'Asha Verma may not need this message. Reason: Payment not saved yet.';
 
@@ -72,11 +73,11 @@ describe('while nobody knows', () => {
   });
 
   it('after 2 seconds WhatsApp works; the answer that comes later adds the tabs and stays on WhatsApp', () => {
-    expect(page(null, { slow: true, before: { tabs: true, way: 'app' } })).toEqual({ ...PLAIN, waits: true });
-    expect(page('app', { slow: true, auto: 'waiting' })).toEqual({ ...PLAIN, waits: true });
+    expect(page(null, { slow: true, before: { tabs: true, way: 'app' } })).toEqual({ ...PLAIN, waits: true, line: LOOKING });
+    expect(page('app', { slow: true, auto: 'waiting' })).toEqual({ ...PLAIN, waits: true, line: LOOKING });
     expect(page('app', { slow: true })).toEqual({ ...PLAIN, tabs: true });
     expect(page('app', { slow: true, picked: 'app' }).way).toBe('app');
-    expect(page(null, { slow: true, held }).note).toBe(NOT_SAVED);
+    expect(page(null, { slow: true, held })).toEqual({ ...PLAIN, waits: true, note: NOT_SAVED }); // one line is enough
   });
 
   it('no answer, or today’s reminders were not read: WhatsApp, the line and "Try again"', () => {

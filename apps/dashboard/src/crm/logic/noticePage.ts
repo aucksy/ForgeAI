@@ -144,13 +144,17 @@ export function whatsAppName(word: WhatsAppWord, n: number): string {
   return word === 'other' ? t('WhatsApp the other {n}, one by one', { n: num(n) }) : t('WhatsApp these {n}, one by one', { n: num(n) });
 }
 
-/** The button at the end of an open row. */
-export const rowWhatsAppName = (n: number): string => (n === 1 ? t('Send to this member on WhatsApp') : t('Send to these {n} on WhatsApp', { n: num(n) }));
+/** The button at the end of an open row. `instead`: the same people stand on the app button of this page. */
+export function rowWhatsAppName(n: number, instead = false): string {
+  if (instead) return n === 1 ? t('Send to this member on WhatsApp instead') : t('Send to these {n} on WhatsApp instead', { n: num(n) });
+  return n === 1 ? t('Send to this member on WhatsApp') : t('Send to these {n} on WhatsApp', { n: num(n) });
+}
 
 export const sentLine = (n: number): string => (n === 1 ? t('Sent to 1 member in the app.') : t('Sent to {n} members in the app.', { n: num(n) }));
 export const toldLine = (n: number): string => (n === 1 ? t('1 member already got it in the app today.') : t('{n} members already got it in the app today.', { n: num(n) }));
-export const notSentLine = (n: number): string => (n === 1 ? t('1 member did not get it. See the reason below.') : t('{n} members did not get it. See the reasons below.', { n: num(n) }));
-export const tomorrowLine = (n: number): string => (n === 1 ? t('Send it on WhatsApp now. 1 of them can get it in the app tomorrow.') : t('Send it on WhatsApp now. {n} of them can get it in the app tomorrow.', { n: num(n) }));
+/** `name`: the one person who did not get it. */
+export const notSentLine = (n: number, name: string): string => (n === 1 ? t('{name} did not get it. See the reason below.', { name }) : t('{n} members did not get it. See the reasons below.', { n: num(n) }));
+export const tomorrowLine = (n: number): string => (n === 1 ? t('Send it on WhatsApp now. 1 of these members can get it in the app tomorrow.') : t('Send it on WhatsApp now. {n} of these members can get it in the app tomorrow.', { n: num(n) }));
 
 export function leftOutLine(x: { why: NoticeReason; n: number }): string {
   const reason = reasonOf(x.why) ?? '';

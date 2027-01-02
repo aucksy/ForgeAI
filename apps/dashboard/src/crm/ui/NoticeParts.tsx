@@ -74,7 +74,7 @@ export function Preview({ way, gym, who, title, body, lang, onLang, onText, mone
       {onText && waiting ? (
         <div data-testid="notice-bubble" aria-busy className="notice-wait" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.xs }}>
           <p style={label}>{change}</p>
-          <div style={{ ...messageBox, height: 104 }} />
+          <div style={{ ...messageBox, height: 104 }}><p style={words}>{t('Getting the message…')}</p></div>
         </div>
       ) : onText ? (
         <div data-testid="notice-bubble">

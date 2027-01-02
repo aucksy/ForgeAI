@@ -128,7 +128,7 @@ export function WhatsAppQueue({ views, kind, onClose, onOpened }: {
                     markSent();
                   }}
                 >
-                  {t('Send again')}
+                  {t('Open WhatsApp again')}
                 </Button>
               ) : (
                 <Button full variant="ghost" data-testid="queue-skip" onClick={next}>{atEnd ? t('Done') : t('Skip')}</Button>
