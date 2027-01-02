@@ -34,7 +34,7 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 
 #### Scenario: only automatic reminders are left
 - **WHEN** each member of the list should get today's automatic reminder
-- **THEN** the page says "Nobody on this list needs this message now.", the open row shows "Automatic reminder today", and the only button is "Done"
+- **THEN** the page says "Nobody on this list needs this message now.", the open row shows "Automatic reminder today, if it is on", and the only button is "Done"
 
 #### Scenario: WhatsApp to members the app reaches
 - **WHEN** the desk opens the row "MettleUp app" and taps "Send to these 18 on WhatsApp", before or after the send
@@ -43,6 +43,10 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 #### Scenario: a second desk an hour later
 - **WHEN** Meena sent the fee message to 18 members in the app and another desk opens the same list one hour later
 - **THEN** the page says "18 members already got it in the app today.", the row "MettleUp app" says "Sent today" with the 18, and the WhatsApp button names only the members who were not told
+
+#### Scenario: more than 1,000 members
+- **WHEN** 1,200 members of a list get messages in the app
+- **THEN** the button says "Send to the first 1,000 in the app", and after the send the page offers the other 200
 
 #### Scenario: nobody needs it
 - **WHEN** everybody on the list paid, renewed or was told today
@@ -112,7 +116,7 @@ One member SHALL get at most one message of a kind on an India day, and no secon
 
 #### Scenario: the automatic reminder of this morning
 - **WHEN** a member's plan ends in 3 days, the gym's reminder is set for 3 days, and the app was seen in the past 7 days
-- **THEN** the member is left out of the app send for "Plan ending" and stands under "No message needed" with "Automatic reminder today"
+- **THEN** the member is left out of the app send for "Plan ending" and stands under "No message needed" with "Automatic reminder today, if it is on"
 
 #### Scenario: an automatic fee reminder
 - **WHEN** the pay-by day was 3 days ago, the gym's fee reminder is set for 3 days after, and the app was seen in the past 7 days
@@ -121,6 +125,14 @@ One member SHALL get at most one message of a kind on an India day, and no secon
 #### Scenario: two automatic reminders on one day
 - **WHEN** a member has their birthday on the day of their fee reminder
 - **THEN** the phone shows only the birthday wish, so a fee message of the desk goes to them, and a birthday wish of the desk does not
+
+#### Scenario: the reminder settings were not read
+- **WHEN** the panel can not read today's automatic reminders
+- **THEN** no app button shows, the page says "We could not read today’s automatic reminders, so some members may get this two times.", and "Try again" and WhatsApp are there
+
+#### Scenario: gym pop-ups off, reminders on
+- **WHEN** a member switched "Messages from my gym" off and "Reminders from my gym" is on, and today's automatic reminder is of this kind
+- **THEN** they stand in the row "WhatsApp", and the one-by-one page says "Their MettleUp app sends them this too, if its notifications are on." before the tap
 
 #### Scenario: told an hour ago by somebody else
 - **WHEN** another person at the desk sent the fee message to this member on this day
@@ -163,15 +175,27 @@ The pop-up of a fee message SHALL never hold an amount.
 
 #### Scenario: paid online, no receipt yet
 - **WHEN** the member paid all online and the receipt is not made yet
-- **THEN** no fee message goes out, with the reason "Paid already"
+- **THEN** no fee message goes out, with the reason "No fee is due"
 
 #### Scenario: the desk agreed a later day
 - **WHEN** a member on "Has dues" may pay until 15 January and today is 10 January
 - **THEN** the list send leaves them out with the reason "Pays by 15 Jan", and a single message to them says "please pay ₹1,500 of your fees by 15 Jan"
 
 #### Scenario: the message of somebody who paid since
-- **WHEN** the member paid after the fee message and opens the inbox
-- **THEN** it says "Your fees are paid. Thank you." and no old amount
+- **WHEN** the member paid after the fee message, or the gym cancelled the plan, and the member opens the inbox
+- **THEN** it says "No fee is due now. Thank you." and no old amount
+
+#### Scenario: a part was paid, or a new plan started
+- **WHEN** the member paid ₹1,500 of January, and has ₹1,500 of a plan of February open, and opens the message of January
+- **THEN** it says "The amount changed after this message. Ask at the front desk what is due now.", it is not new any more, and the old amount never comes back
+
+#### Scenario: one plan is due now and one later
+- **WHEN** ₹1,500 is due now and ₹2,000 is agreed for 20 January
+- **THEN** the message asks for ₹1,500
+
+#### Scenario: the desk set "remind later"
+- **WHEN** the desk tapped "remind later" until 12 January for a member whose fee is due now
+- **THEN** a list leaves them out with "You set a reminder for 12 Jan", a single message asks for the fee as due, and no message says that the member agreed to pay on 12 January
 
 #### Scenario: a phone that was off
 - **WHEN** the phone gets internet after the member paid, or more than 24 hours after the send
@@ -179,7 +203,7 @@ The pop-up of a fee message SHALL never hold an amount.
 
 #### Scenario: the member paid
 - **WHEN** the member has nothing open any more
-- **THEN** no fee message goes out, with the reason "Paid already"
+- **THEN** no fee message goes out, with the reason "No fee is due"
 
 #### Scenario: a payment waits on this device
 - **WHEN** a payment of the member is not saved yet on this device
@@ -187,26 +211,30 @@ The pop-up of a fee message SHALL never hold an amount.
 
 #### Scenario: old words go away
 - **WHEN** 90 days passed since the send, the owner took it back, the person was deleted from the list, or the member left the gym in the app
-- **THEN** the server keeps no amount, no own words and no link to the person, also for a gym on hold, and "Seen by x of y" stays right
+- **THEN** the server keeps no amount, no own words and no link to the person, also for a gym on hold, the message is gone from the member's inbox, and "Seen by x of y" stays right
 
 ### Requirement: The limits of the gym hold
-A list SHALL use one of the gym's 10 messages of a day, and one member's message a personal place.
+A list SHALL use one of the 10 lists of a day, which are apart from the owner's 10 messages, and one member's message SHALL use a personal place.
 
 #### Scenario: a list of twenty-four
 - **WHEN** the desk sends to 24 members
-- **THEN** it takes one of the 10, and the personal places stay
+- **THEN** it takes one of the 10 lists, and the owner's 10 messages and the personal places stay
 
-#### Scenario: the tenth message is used
-- **WHEN** the gym sent 10 messages on this day and the desk opens a list
+#### Scenario: the owner still has a place
+- **WHEN** the front desk sent 10 lists on this day and the owner sends "Gym closed"
+- **THEN** it goes out and rings
+
+#### Scenario: the tenth list is used
+- **WHEN** the gym sent 10 lists on this day and the desk opens a list
 - **THEN** the page says so, no app button shows, and WhatsApp is the main button, also for the members the app would reach
 
 #### Scenario: the fifth message of the day
-- **WHEN** a fee list is the 5th message of the day
+- **WHEN** a fee list goes out after 4 messages of the owner
 - **THEN** it still rings
 
 #### Scenario: one member
 - **WHEN** the desk sends to 1 member and a personal place is free
-- **THEN** it takes no place of the 10
+- **THEN** it takes no place of the 10 lists or the 10 messages
 
 #### Scenario: no personal place is free
 - **WHEN** a member got 2 single messages on this day, or the gym sent 50, and the desk sends one more
@@ -235,6 +263,10 @@ On each page with a message button for one member, the panel SHALL open the way 
 - **WHEN** the desk types 412 letters in the app message
 - **THEN** the button is off and the page says "This is too long for the app. Take out 12 letters, or send it on WhatsApp."
 
+#### Scenario: the server is slow
+- **WHEN** the server does not answer for 2 seconds after the page of one member opened
+- **THEN** the WhatsApp message shows and can be sent, and a later answer adds the tabs and changes nothing else
+
 #### Scenario: another kind of message
 - **WHEN** the desk picks another kind on the page of one member and the server did not answer yet
 - **THEN** the page never shows the words of the kind before, and the button is off until the answer
@@ -253,6 +285,10 @@ The panel SHALL show on each member, for 3 days, that they were told in the app,
 #### Scenario: the other person at the desk
 - **WHEN** Meena sent "Fees reminder" in the app and another desk opens the list
 - **THEN** each member has the line "Meena told them in the app: “Fees reminder”" with the time, when the page opens or after 5 minutes at most when it was open
+
+#### Scenario: Messages & offers goes on where it stopped
+- **WHEN** the owner sends a personal message to 18 of 24 members with "Message all 24" and then opens "WhatsApp one by one"
+- **THEN** the list starts at the first member who got nothing, and the 18 are done
 
 #### Scenario: both ways
 - **WHEN** a member was told in the app and later somebody opened WhatsApp for them
@@ -287,7 +323,7 @@ Only the owner and the front desk of the gym SHALL send these messages.
 
 #### Scenario: WhatsApp after a failed look leaves out today's automatic reminder
 - **WHEN** the server does not answer, 11 members are on the list and 2 of them should get today's automatic reminder
-- **THEN** the button says "WhatsApp these 9, one by one", the page says "2 members are left out. Reason: Automatic reminder today.", and the 2 are not in the one-by-one page
+- **THEN** the button says "WhatsApp these 9, one by one", the page says "2 members are left out. Reason: Automatic reminder today, if it is on.", and the 2 are not in the one-by-one page
 
 #### Scenario: the demo gym
 - **WHEN** a visitor sends a list in the demo gym

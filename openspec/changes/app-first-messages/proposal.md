@@ -11,7 +11,7 @@
 
 **What changes**
 - Members page, lists "Has dues", "Expiring", "Expired" and the birthday list: the big button says "Message all 24". The page shows the pop-up of the locked phone, the message, and "Who gets it" in three rows: MettleUp app 18, WhatsApp 4, no message needed 2. A tap on a row shows the names and the reasons.
-- "No message needed" holds the members who get today's automatic reminder, paid, renewed, agreed a later day or were told today.
+- "No message needed" holds the members who get today's automatic reminder, owe nothing, renewed, agreed a later day or were told today.
 - The main button is "Send to 18 in the app". The second button is "WhatsApp the other 4, one by one". So nobody gets the same message two times. Inside each row a quiet button still sends these members on WhatsApp too.
 - After the send: "Sent to 18 members in the app." Each member has the line "Told in the app" with the message and the time.
 - One member (their page, Today, Your numbers, Stopped coming): the same order. If the app does not reach this member, WhatsApp comes first, with the reason.
@@ -42,7 +42,7 @@
 
 **Design:** pictures of real code, run 53241918145 on try/f687-design. The owner said yes on 2 January 2027.
 
-**Questions for you:** none. The limits stay as they are.
+**Questions for you:** One question for you, before the database step: "Question for the owner" in the Gate.
 
 **iPhone:** the same message does not ring on an iPhone today. iPhone pop-ups are ready but closed (not before 12 January 2027). Until then the page counts iPhone members as "not in the app" and sends the desk to WhatsApp. After that they count by themselves, with no change here.
 
@@ -63,7 +63,7 @@
 |---|---|
 | The app is the main way, WhatsApp stays as a second way | 1 Jan 2027, Marketing chat |
 | A fee message shows the day, never the amount, where others can see it | 4 Dec 2026, R-893, question 2 b |
-| 10 messages a day for a gym; no pop-up from the 3rd one | 30 Oct 2026, R-195 |
+| 10 messages a day for a gym; no pop-up from the 3rd one (this plan asks him for an exception, see the Gate) | 30 Oct 2026, R-195 |
 | One personal message does not use the 10 (2 a day for a member, 50 for a gym); with no place left it goes on WhatsApp | R-1251 |
 | A member whose payment waits offline gets no fee message | R-1183 |
 | The desk reads who opened WhatsApp for a member | R-1199 |
@@ -87,4 +87,5 @@ Preview: no: the member app does not change
 Critic review: two looks on 1 January 2027, all finds answered in review.md
 Owner yes: "Good with messages design too" (2 January 2027, about 10:03, in the chat of MAIN; passed on by MAIN at 10:05). The question was: "Is the new look of the message pages in the admin panel good?" with A = "Yes, build it".
 What the yes covers: the look and the build. It does NOT cover the database step and the live step: each of them needs its own yes by name.
+Question for the owner: OPEN. "A gym can send 10 messages a day in the app, and from the 3rd one the phone makes no pop-up. You set this on 30 October 2026, so that members do not get too much. The new fee and renewal messages are about a member's own plan, and one member gets at most one of a kind each day. A: they have their own 10 lists a day and always make a pop-up. Then the front desk can not use up your 10, and 'Gym closed' always has a place. B: they count with your 10, and the 3rd message of a day makes no pop-up. Then a fee message can arrive without a sound. My pick: A." The build makes A; B changes two lines of the database file. The database step waits for his answer.
 Order (MAIN, 2 January 2027): nothing of F687 lands on main before the live step of this evening is done. Until then only check/ and try/.

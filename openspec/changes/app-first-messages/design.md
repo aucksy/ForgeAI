@@ -1,6 +1,6 @@
 # Design: app-first-messages
 
-Base: origin/main 09f034fc5. Version 4 (2 January 2027, after the owner's yes to the look): D3, D5, D6, D7, D7b and D8 are written again for the new look. Versions 1 to 3 had two critic looks (review.md). Next free migration number: 0242 (0240 waits on a branch, 0241 is live). The builder takes the next free number on the day and uses it everywhere this plan says 0242.
+Base: origin/main 09f034fc5. Version 5 (2 January 2027, after the owner's yes to the look and two more critic looks): D3, D5, D6, D7, D7b and D8 are written again for the new look. Versions 1 to 3 had two critic looks (review.md). Next free migration number: 0242 (0240 waits on a branch, 0241 is live). The builder takes the next free number on the day and uses it everywhere this plan says 0242.
 
 ## How it works today (read in the code, 1 Jan 2027)
 
@@ -15,13 +15,13 @@ Base: origin/main 09f034fc5. Version 4 (2 January 2027, after the owner's yes to
 
 **D1. One send = one message row, with own words for each member.**
 - `gym_messages` gets `notice text` (null, or one of 'fees','ending','ended','birthday','welcome','away','anniversary') and `by_name text` (40 letters at most).
-- `gym_message_to` gets `body text` (400 letters at most) and `roster_id text` (the list person this line is about; "told" and the marks read this, so a new phone or a new join does not lose them).
+- `gym_message_to` gets `body text` (400 letters at most) , `due_key text` (fees only, see below) and `roster_id text` (the list person this line is about; "told" and the marks read this, so a new phone or a new join does not lose them).
 - The title is the same for everybody in the send, so nothing personal stands on a lock screen. `member_messages` gives `coalesce(t.body, m.body)` as the body. Every member app of today reads it with no update.
 - `gym_messages.kind` is 'reminder' for fees, ending and ended, and 'announcement' for the other four, because the app knows only its old kinds.
-- `gym_messages.body` of such a row is "Ask at the front desk for the details." (Hindi: "ज़्यादा जानकारी के लिए फ्रंट डेस्क पर पूछें।"). A member reads it only after D9.
+- `gym_messages.body` of such a row is "Ask at the front desk for the details." (Hindi: "ज़्यादा जानकारी के लिए फ्रंट डेस्क पर पूछें।"). No member reads it: after D9 emptied the own words, `member_messages` leaves the message out of the inbox. The owner's list still has the line.
 - `recipients` of such a row = the number of list PERSONS. "Seen by x of y" counts different `coalesce(roster_id, member_id::text)`, so two phones of one person count once, and the number stays right after the own words are emptied (D9).
 - **An old pop-up does not ring.** The phone looks every 15 minutes and rings for each unread message of the past 7 days. So `member_messages` answers `quiet: true` for a message with a notice when it is older than 24 hours, and for 'fees' also when nothing is due any more. The phone then only remembers it (noticeAlerts.ts, `m.quiet`); it stays in the inbox as not read.
-- **A paid fee message says so.** When nothing is due any more, `member_messages` answers for a fee message `seen: true` and the body "Your fees are paid. Thank you." (Hindi: "आपकी फ़ीस जमा हो गई है। धन्यवाद।"). So nobody reads an old amount.
+- **An old amount never shows again.** At the send, `due_key` = md5 of the gym's UPI ID and of each unpaid plan with its open rest. When a member reads a fee message, the server makes the key again. The same key: the own words. Another key and nothing is due now: `seen: true` and "No fee is due now. Thank you." (Hindi: "अभी कोई फ़ीस बाक़ी नहीं है। धन्यवाद।"). Another key and something is due: `seen: true` and "The amount changed after this message. Ask at the front desk what is due now." (Hindi: "इस मैसेज के बाद रकम बदल गई है। अभी कितनी फ़ीस बाक़ी है, फ्रंट डेस्क पर पूछें।"). A new plan makes another key, so the words of January never come back in February. We never say "paid": a cancelled plan also ends a debt.
 
 **D2. Who gets it: one rule on the server, `_notice_who(p_gym, p_kind, p_people text[])`.** It gives one state for each list person, the first that fits, in three groups:
 
@@ -29,7 +29,8 @@ Base: origin/main 09f034fc5. Version 4 (2 January 2027, after the owner's yes to
 |---|---|---|
 | No message needed | gone | not on the gym's list, or deleted |
 | | paid | kind 'fees' and nothing is due now (the rule below) |
-| | later | kind 'fees', and for each unpaid plan the desk agreed a later day: the pay-by day, or the day of "remind later" (`dueSnoozeUntil`), is after today (the rule of logic/feeDue.ts). The answer carries `payBy` |
+| | later | kind 'fees', and each unpaid plan has a pay-by day (`dueOn`) after today (the rule of logic/feeDue.ts). The answer carries `payBy`, the earliest of these days |
+| | snoozed | kind 'fees', and the desk tapped "remind later" with a day after today (`dueSnoozeUntil`). This is a note of the desk, not a day the member agreed: it never stands in the member's words. The answer carries the day as `payBy` |
 | | renewed | kind 'ending': the last day is more than 15 days away, or has passed. Kind 'ended': the last day is today or later. Last day = D6 |
 | | told | a message of the same `notice` went to this `roster_id` on this India day and was not taken back |
 | Not in the app | archived | the person is archived ("Has dues" shows them; the app refuses them) |
@@ -39,15 +40,16 @@ Base: origin/main 09f034fc5. Version 4 (2 January 2027, after the owner's yes to
 | In the app | app | all others |
 
 - **Whose app it is.** Both functions are live and are the rule of today's personal pop-ups; the new code gives the same answer (D3, "Fast for a long list"). They ask for a proven number or the desk's yes, and a shared number counts only when the app entry is surely this person (`roster_id`). So nobody reads the fees of another person. Do not invent another rule.
-- **Due now** (`_notice_due_p(gym, person)`, in paise): the sum over the person's plans that are not cancelled and not booked, of greatest(0, price + joining fee − payments that count − `_paid_waiting_p(gym, plan)`). "Booked" = the first day is after today and the pay-by day is empty or after today (`owedSince` and `isBooked` in logic/membership.ts). Money paid online without a receipt (0210) counts as paid.
+- **Due now** (`_notice_due_p(gym, person)`, in paise): the sum over the person's plans that are not cancelled, not booked and have no pay-by day after today, of greatest(0, price + joining fee − payments that count − `_paid_waiting_p(gym, plan)`). "Booked" = the first day is after today and the pay-by day is empty or after today (`owedSince` and `isBooked` in logic/membership.ts). Money paid online without a receipt (0210) counts as paid. So with one plan due now and one agreed for later, the message asks only for the first. The list in the panel may then show a bigger number; the page shows the words before the send.
+- **One person, all plans later:** the amount and the date of the plan(s) with the earliest pay-by day.
 - Two app entries of one person: both get it. The person counts once.
 - 7 days is the number of R-1392 (`APP_SEEN_MS`).
 - iPhone members are no_popup until F444 opens. Nothing changes here on that day.
 - **Limit that stays, and the words respect it:** the server knows only what the app told it at its last opening. A member who switched pop-ups off in the phone's settings after that still counts as "in the app" until the app opens again or 7 days pass. They do get the message in the inbox, so "get it in the app" stays true; only the ring is missing. We never say "18 phones will ring".
 
 **D3. Calls. The server writes the words, not the browser.**
-- `desk_notice_look(p_key, p_kind, p_lang, p_people text[])` gives `{ok, title, left, place, people: [{id, state, body, payBy}]}`. `title` = the title of this send (D6), so the panel has no second copy of the titles. `body` only for state 'app': the words this member will read (`_notice_words`, D6). `payBy` = the agreed day, for state later. `left` = how many of the 10 messages the gym still has on this day. `place` only for 1 person: 'free', 'member' (this member got 2 single messages today) or 'gym' (the gym sent 50 today). **For exactly one person the state 'later' is not used**, in the look and in the send: the person gets the next state that fits, and for state 'app' the body has the words for a later day.
-- `desk_notice_send(p_key, p_kind, p_lang, p_people text[], p_once text, p_text text default null)`, 1 to 1,000 people. It works out the states AND the words again under the gym's row lock, sends to 'app' only, and gives `{ok, messageId, sent, notSent: [{id, state}], again}`. So the amount is the amount of that second, not of the page. Nobody left: `{ok: true, sent: 0}` and no row. **`p_people` holds only the people that the panel shows under "MettleUp app"**, never the whole list: the server does not know today's automatic reminder (D5) and the payment that waits on this device (D10).
+- `desk_notice_look(p_key, p_kind, p_lang, p_people text[])` gives `{ok, title, left, place, people: [{id, state, body, payBy}]}`. `title` = the title of this send (D6), so the panel has no second copy of the titles. `body` only for state 'app': the words this member will read (`_notice_words`, D6). `payBy` = the agreed day, for state later. `left` = how many of the 10 messages the gym still has on this day. `place` only for 1 person: 'free', 'member' (this member got 2 single messages today) or 'gym' (the gym sent 50 today). **For exactly one person the states 'later' and 'snoozed' are not used**, in the look and in the send: the person gets the next state that fits, and for state 'app' the body has the words for a later day.
+- `desk_notice_send(p_key, p_kind, p_lang, p_people text[], p_once text, p_text text default null)`, 1 to 1,000 people (the look too: the panel asks in parts of 1,000). It works out the states AND the words again under the gym's row lock, sends to 'app' only, and gives `{ok, messageId, sent, notSent: [{id, state}], again}`. So the amount is the amount of that second, not of the page. Nobody left: `{ok: true, sent: 0}` and no row. **`p_people` holds only the people that the panel shows under "MettleUp app"**, never the whole list: the server does not know today's automatic reminder (D5) and the payment that waits on this device (D10).
 - `p_text` = the desk's own words, for exactly one person, 400 letters at most; with more people it is refused (INVALID). So nobody can send free text to a list, also not with a call from outside the panel.
 - `desk_notice_marks(p_key)` gives the newest such message of each list person in the past 3 days: `{memberId, kind, at, byName}`, `memberId` = `roster_id`. It reads the messages; no second table.
 - **Fast for a long list.** `_notice_who` reads the numbers, the sharing and the app entries one time for the whole list, not one time for each person (the two live functions count the gym again for each call). It must give the same answer as `_report_reach` and `_roster_app_members`; a test compares them for each person of a made-up gym with shared, unsure, archived and two-phone people. Limit: 1,000 people in less than 3 seconds, look and send.
@@ -57,18 +59,20 @@ Base: origin/main 09f034fc5. Version 4 (2 January 2027, after the owner's yes to
 - deploy/panel/proxy.js `PUSH_RPCS` gets 'desk_notice_send', so the pop-up leaves at once.
 
 **D4. Limits (no new number).**
-- A send that reaches 2 or more people takes one of the 10. At 10 the send is refused with TOO_MANY.
+- **Lists have their own 10 a day** (`apart = 'notice'`, added to the check of 0198). They never use one of the owner's 10 messages: the front desk sends lists, and "Gym closed" must always have a place. At 10 lists the send is refused with TOO_MANY. This is a change of a limit the owner knows: see "Question for the owner" in the Gate. If he says no, lists count in the 10 (`apart` null) and the 3rd message of a day is silent, as today; only this line and the next but one change.
 - A send that reaches exactly 1 person takes a personal place (`apart = 'person'`; 2 a day for the member, 50 a day for the gym, all kinds together with the owner's own single messages). No place free: refused with NO_PLACE, and the page offers WhatsApp. It never takes one of the owner's 10.
 - `_message_apart` (0198) looks only at the kind 'announcement', so it is not used here. New `_notice_place(p_gym, p_members uuid[])` counts the same rows with the same two numbers and answers 'free', 'member' or 'gym'; 0198 stays as it is.
-- A notice always rings. In `_message_quiet`: `new.notice is not null` gives `quiet = false`, and rows with a notice do not count for the quiet rule of other messages. The calm line of the panel (`calmNudge` in shop/messages.ts) leaves them out in the same way, else it says "no pop-up" when there is one. The count of 10 (`capProblem`) still counts them.
+- A notice always rings. `_message_quiet` already leaves each row with `apart` out of the count and lets it ring (0198), so no change of that function is needed, and `calmNudge` and `capProblem` of the panel leave these rows out already. The tests prove it.
 - One person gets one message of a kind a day (state told).
 
 **D5. Left out by itself: today's automatic reminder.** The panel works it out (logic/appSends.ts, new `autoToday`), because the rule is the phone's own:
 - A phone shows at most ONE reminder a day. So `autoToday(view)` first finds the one case of today, in the order of the phone (`AUTO_CASES`): birthday, plan ends today, fee due, plan ends soon, plan ended. Only when that case is the kind of this message, the person is left out. Example: birthday today and fee due today = the phone shows the birthday wish, so the fee message of the desk goes out.
-- birthday: the switch is on. ending: 0 days left with `plan_ends_today` on, or the days left are in `plan_ends_soon.days`. fees: today minus the earliest pay-by day of an unpaid plan (30 days back at most, 0127) is in `fee_due.days` (a day before is a minus number). ended: the days since the end are in `plan_ended.days`. away, welcome, anniversary: never.
+- birthday: the switch is on. ending: 0 days left with `plan_ends_today` on, or the days left are in `plan_ends_soon.days`. fees: today minus the earliest pay-by day of an unpaid plan (30 days back at most, 0127) is in `fee_due.days` (a day before is a minus number). ended: the days since the end are in `plan_ended.days`. anniversary: the switch is on and today is the day. welcome and away: never, because the phone sends them on a day that the panel can not know (welcome one time after the join, "miss you" 14 days after the last visit, off at the start). **Limit that stays:** a new member can get the phone's own welcome and the desk's welcome.
 - No test of 18 hours: that is the age of the phone's own reading, and the server does not see it. State 'app' (seen in 7 days) is enough.
 - Only for a person with state 'app'. When the look failed (D8), for each person that `useAppSends` counts as reached.
-- These people stand under "No message needed" with the reason "Automatic reminder today". They are never in "WhatsApp the other {n}": they would get the same message two times on one day (MAIN found it in the pictures, 2 January 2027).
+- These people stand under "No message needed" with the reason "Automatic reminder today, if it is on" (a member can switch the reminders off on the phone, and the panel does not know). They are never in "WhatsApp the other {n}": they would get the same message two times on one day (MAIN found it in the pictures, 2 January 2027).
+- **The settings are not known.** `useAutoToday()` answers 'waiting', 'failed' or a function. Waiting: the page stays grey. Failed (the switches or the app members were not read): the page of a failed look (D8) with one more line, and no send in the app, because the panel can not keep the promise "nobody is told twice".
+- **Gym pop-ups off, reminders on.** "Messages from my gym" and "Reminders from my gym" are two switches on the phone. A member with only the first off is 'no_popup', and the server can not tell this phone from an iPhone, which gets no reminder at all. So they stay in the row WhatsApp, and on the one-by-one page the present line "Their MettleUp app sends them this too, if its notifications are on." tells the desk before the tap. Limit that stays.
 - `appSends` (the line "Their MettleUp app sends them this too") stays as it is: it speaks about the coming days. `autoToday` speaks about today only. Do not use one for the other.
 
 **D6. Words.** All in logic/appNotice.ts (panel) and the server's title list. Final words after the member-words pass stand here; the builder copies them.
@@ -116,15 +120,16 @@ Panel words. English here; the Hinglish of each line without (new) stands in `la
 | Row 3 | "No message needed" with the one reason, or "Tap to see why" |
 | In an open row | "Show all {n}"; (new) "Send to these {n} on WhatsApp" = "In {n} ko WhatsApp par bhejo"; (new) "Send to this member on WhatsApp" = "Is member ko WhatsApp par bhejo" |
 | Reasons, not in the app | "No MettleUp app", "Pop-ups are off, or an iPhone", "App not opened for 7 days", "Archived member" |
-| Reasons, no message needed | "Automatic reminder today", "Told in the app today", "Paid already", "Renewed already", "Pays by {date}", "Payment not saved yet", "Not on the list any more" |
+| Reasons, no message needed | (new) "Automatic reminder today, if it is on" = "Aaj automatic reminder, agar on hai", "Told in the app today", (new) "No fee is due" = "Koi fees baaki nahi" (in place of "Paid already"), "Renewed already", "Pays by {date}", (new) "You set a reminder for {date}" = "Aapne {date} ka reminder rakha hai", "Payment not saved yet", "Not on the list any more" |
 | Main button | "Send to {n} in the app", "Send to 1 member in the app"; during the send "Sending…" |
 | WhatsApp button | "WhatsApp the other {n}, one by one", "WhatsApp the other member", "WhatsApp these {n}, one by one", "WhatsApp all {n}, one by one" |
 | After the send | "Sent to {n} members in the app.", "Sent to 1 member in the app."; under it "Now WhatsApp the others."; (new) "1 member did not get it. See the reason below." = "1 member ko nahi mila. Wajah neeche dekho."; (new) "{n} members did not get it. See the reasons below." = "{n} members ko nahi mila. Wajah neeche dekho."; button "Done" |
 | Told before, others are left | "1 member already got it in the app today.", "{n} members already got it in the app today." |
 | Nobody in the app | "Nobody on this list gets messages in the app, so they all go on WhatsApp." |
 | Nobody needs it | "Nobody on this list needs this message now." with "See the reasons below." |
-| Limit of 10 | "Your gym sent 10 messages today. That is the most for one day." with "Send it on WhatsApp now. {n} of them can get it in the app tomorrow." (1: "Send it on WhatsApp now. 1 of them can get it in the app tomorrow.") |
-| The look failed | "We could not see who has the app." with "Try again, or send it on WhatsApp."; button "Try again"; (new) "1 member is left out. Reason: {reason}." = "1 member ko chhod diya. Wajah: {reason}."; (new) "{n} members are left out. Reason: {reason}." = "{n} members ko chhod diya. Wajah: {reason}." |
+| Limit of 10 lists | (new) "Your gym sent 10 lists in the app today. That is the most for one day." = "Aapke gym ne aaj app mein 10 lists bhej di. Ek din mein itni hi ja sakti hain." with "Send it on WhatsApp now. {n} of them can get it in the app tomorrow." (1: "Send it on WhatsApp now. 1 of them can get it in the app tomorrow.") |
+| The look failed | "We could not see who has the app." with "Try again, or send it on WhatsApp."; button "Try again"; (new) "1 member is left out. Reason: {reason}." = "1 member ko chhod diya. Wajah: {reason}."; (new) "{n} members are left out. Reason: {reason}." = "{n} members ko chhod diya. Wajah: {reason}."; the reminder settings were not read (new): "We could not read today’s automatic reminders, so some members may get this two times." = "Aaj ke automatic reminders nahi dikhe, isliye kuch members ko yeh do baar mil sakta hai." |
+| More than 1,000 people get it in the app | (new) "Send to the first {n} in the app" = "Pehle {n} ko app mein bhejo" |
 | The send has no answer | "We could not confirm that it was sent." with "Tap “Try again”. Nobody gets it twice."; button "Try again" |
 | One member, title | "Message {name}"; tabs "MettleUp app" and "WhatsApp" |
 | One member, box | "In the app, with the amount (you can change it)", "In the app (you can change it)", "Message (you can change it)" |
@@ -137,7 +142,7 @@ Panel words. English here; the Hinglish of each line without (new) stands in `la
 | Sent list (owner) | (new) "{kind} · each member got their own words" = "{kind} · har member ko apna message"; (new) "Sent by {name}" = "{name} ne bheja" |
 | Messages & offers, personal | (new) "Goes to the app first. WhatsApp is there for the members the app does not reach." = "Pehle app mein jata hai. Jin tak app nahi pahunchta, unke liye WhatsApp hai." |
 
-A refused send (the server answered with an error, for example a gym on hold) shows `errorWords(e)` of shop/logic.ts, the words of other refused saves.
+A refused send (the server answered with an error, for example a gym on hold) shows `errorWords(e)` of shop/logic.ts, the words of other refused saves, in the red box at the top; the main button stays and can be tapped again, and the WhatsApp button stays. The same on the page of one member.
 
 **D7. Screens: what they do.** How they look stands in D7b.
 
@@ -145,28 +150,32 @@ A refused send (the server answered with an error, for example a gym on hold) sh
 1. server state gone, paid, later, renewed or told: group none (told is shown in row 1, see below).
 2. `heldMoney` has the member and the kind is fees, ending or ended: group none, reason "Payment not saved yet".
 3. server state archived, no_app, no_popup or not_seen: group WhatsApp, with the reason.
-4. server state app and `autoToday(view)` is this kind: group none, reason "Automatic reminder today".
+4. server state app and `autoToday(view)` is this kind: group none, reason "Automatic reminder today, if it is on".
 5. else: group app.
 
 *List page* (`ui/AppNoticeSheet.tsx`), one opening = one list that does not change, one once key:
 - "Send to {n} in the app" sends the ids of group app only. "WhatsApp the other {n}" opens `WhatsAppQueue` with group WhatsApp only.
-- Row 1 shows group app before the send. After the send it shows the ids that were sent minus `notSent`, plus the told ones. When the page opens and somebody is told already and group app is empty, row 1 shows the told ones with "Sent today". When somebody is told and group app is not empty, the told ones stand in row 3 with "Told in the app today".
+- Row 1 shows group app before the send, and after the send the ids that were sent minus `notSent` ("Sent just now"); its number is the number in the title. Members who were told earlier stand in row 3 with "Told in the app today". Only when nobody is left for the app and nothing was sent now, row 1 shows the told ones with "Sent today".
 - After a send with `notSent`: each of these people moves to the group of the new state with its reason, and the line "{n} members did not get it…" shows. After a send with `sent: 0` the page looks again and shows the page that fits; it never says "Sent to 0".
 - **Nobody is lost for WhatsApp.** Today's button offers WhatsApp for the whole list, and the owner said "With an option to send it on WhatsApp too". So at the end of the open row 1, and of the open row 3, a quiet button "Send to these {n} on WhatsApp" opens `WhatsAppQueue` with the people of that row, without paid, renewed, gone and not saved yet. With 0 such people the button does not show. Closed rows look as in the pictures the owner said yes to.
-- Limit of 10 reached (`left` is 0 and group app is not empty, or the send is refused with TOO_MANY): the WhatsApp button has group WhatsApp and then group app.
-- The button says "all" only when it holds the whole list; "these" when nobody was told and somebody stands in row 3, or at the limit; else "the other".
+- Limit of 10 lists reached (`left` is 0 and group app has 2 or more people, or the send is refused with TOO_MANY): the WhatsApp button has group WhatsApp and then group app.
+- Group app above 1,000: the button says "Send to the first 1,000 in the app"; after the send the page looks again and offers the rest. Each part is one list.
+- The name of the WhatsApp button: "all" when it holds the whole list; "the other" when an app button shows on the page, after a send, and when somebody was told today; "these" in each other case (nobody in the app with somebody in row 3, the limit, the failed look).
 - The language is asked again from the server at each change. During that time the main button is off and the box keeps its height.
+- **Members page, the line of each member.** While a list with a ready message is open, each row has `MessagedMark` (the line "Meena told them in the app…" or "Meena opened WhatsApp…"), and the page reads the marks (`useMessageMarks()`). Today this page has neither. Until the marks answered, the list button says "Message all {n}"; when the server does not have 0242 it says "WhatsApp all {n}, one by one" (D8).
 - `WhatsAppQueue` opens in place of the page, as in the pictures; "Done" closes all.
 
 *One member* (`ui/MessageSheet.tsx`, with `startWith` like WhatsAppSheet today). It replaces `WhatsAppSheet` on all four pages: MemberDetail, TodayNeeds, OwnerNumbers, Attendance. The component `WhatsAppSheet` goes away; `SendLink` and `WhatsAppQueue` stay in that file.
 - It asks `desk_notice_look` for each kind and language that is opened, and keeps the answers of this opening. It never shows the words of another kind while it waits: the box is grey until the answer.
 - The tabs show only when the group of this person is app and `place` is 'free'. Else the WhatsApp way opens with the line of D6. The yellow note card is for group none (without told); a plain line for the others.
 - "Send in the app" gives `p_text` only when the desk changed the words. Above 400 letters the button is off and the line of D6 shows at the box.
-- Refused with NO_PLACE: it looks again. No answer: the same red box and "Try again" as on the list, with the same once key. A change of the kind, the language or the words makes a new once key only after an answer came.
+- Refused with NO_PLACE, and a send with `sent: 0`: it looks again and shows the page that fits. Never "Sent" without a send. No answer: the same red box and "Try again" as on the list, with the same once key. A change of the kind, the language or the words makes a new once key only after an answer came.
+- Told today and no place left: the line about "told" shows.
+- **WhatsApp never waits long.** The page is grey for 2 seconds at most. After that the WhatsApp way shows and works. When the answer comes later, the tabs appear, and the page stays on WhatsApp.
 - No full mobile number: "Send on WhatsApp" is off and today's line stays ("This mobile number is not complete, so WhatsApp can’t open it. Tap Edit on their page to fix it."). The app way still works.
 - The buttons that open it say "Message": the member page (a square), and in Your numbers the link "WhatsApp" (`aria-label` "Message {name}"). Today and Stopped coming say it already.
 
-*Messages & offers, personal* (`shop/MessagesSection.tsx`): under "On WhatsApp" stands a new first button "Message all {n}" (primary, opens `AppNoticeSheet` with `queuePeople` and `personal.waKind`). The button "WhatsApp one by one ({n})" stays under it as the quiet one (ghost), with its list that goes on where it stopped. The line of D6 takes the place of "Sent on WhatsApp only, one member at a time, each with their own name and dates.". Old server or no cloud: as today, with the old line.
+*Messages & offers, personal* (`shop/MessagesSection.tsx`): under "On WhatsApp" stands a new first button "Message all {n}" (primary, opens `AppNoticeSheet` with `queuePeople` and `personal.waKind`). The button "WhatsApp one by one ({n})" stays under it as the quiet one (ghost), with its list that goes on where it stopped. **The two share who is done:** `AppNoticeSheet` gets `onDone(ids)` and calls it after a send (the sent ids) and at each tap in its `WhatsAppQueue`; this page writes them with `saveDone` under the signature of the message (logic/sendQueue.ts), so "WhatsApp one by one" starts at the first member who got nothing. The line of D6 takes the place of "Sent on WhatsApp only, one member at a time, each with their own name and dates.". Old server or no cloud: as today, with the old line.
 
 *The rest*
 - The Sent list: `whatsAppLeft` (shop/messages.ts) gives nothing for such a send, else the owner reads the wrong hint "Some members of this group may not have the app". `sentFromRow` reads `notice` and `byName`.
@@ -174,7 +183,7 @@ A refused send (the server answered with an error, for example a gym on hold) sh
 - `MessagedMark` shows the newer of the two marks (WhatsApp opened, told in the app).
 - The AI Assistant changes nothing: its messages to a group are one text for all, and it sends them in the app first today ("Send now to 2 members", then WhatsApp for those without the app). It has no personal fee list. Its help text that names the WhatsApp buttons is in task 3.2.
 
-**D7b. Screens: the look (owner yes 2 January 2027).** The pictures: run 53241918145, commit 0d2643022 of try/f687-design. The code there is the start of the build for these files, and only these: `ui/NoticeParts.tsx`, `ui/AppNoticeSheet.tsx`, `ui/MessageSheet.tsx`, `ui/WhatsAppSheet.tsx`, `ui/Fold.tsx`, `ui/icons.tsx`, `ui/screens/MemberDetail.tsx`, `ui/screens/Members.tsx`, `index.css`, `lang/hinglish.ts`, `logic/appNotice.ts`. **Never take over** from that branch: `logic/feedPanel.ts` (it switches the feed on for a film), `e2e/support.mjs` (other dates), `e2e/today-calm.seed.mjs`, `e2e/design-pics.spec.mjs`, `.github/workflows/design-pics-tryout.yml`. Each line "PICTURES ONLY" goes away. `apps/dashboard/DESIGN.md` describes the old landing page: do not use it.
+**D7b. Screens: the look (owner yes 2 January 2027).** The pictures: run 53241918145, commit 0d2643022 of try/f687-design. The code there is the start of the build for these files, and only these: `ui/NoticeParts.tsx`, `ui/AppNoticeSheet.tsx`, `ui/MessageSheet.tsx`, `ui/WhatsAppSheet.tsx`, `ui/Fold.tsx`, `ui/icons.tsx`, `ui/screens/MemberDetail.tsx`, `ui/screens/Members.tsx`, `index.css`, `lang/hinglish.ts`, `logic/appNotice.ts`. `docs/changes/R-1438.json` comes too and is then changed (task 2.0). **Never take over** from that branch: `logic/feedPanel.ts` (it switches the feed on for a film), `e2e/support.mjs` (other dates), `e2e/today-calm.seed.mjs`, `e2e/design-pics.spec.mjs`, `.github/workflows/design-pics-tryout.yml`. Each line "PICTURES ONLY" goes away. `apps/dashboard/DESIGN.md` describes the old landing page: do not use it.
 - Parts of the panel, with no change of size, colour or round corner:
   - rows of "Who gets it": `Fold` (the rows of Today), with two small additions: a sign in place of the icon, and the number of people;
   - message box: the box of the one-by-one list (`SendQueueSheet`); the box to change the words: kit `TextField` with `autoGrow` (without it the last line, the UPI ID, is hidden);
@@ -199,7 +208,7 @@ A refused send (the server answered with an error, for example a gym on hold) sh
 | The member app is not switched on for the gym | `useShop().cloud` is null | the same |
 | No internet | `useOffline()` | the list button and the square "Message" are off with "Needs internet", as today |
 | A trainer | no such buttons today | nothing new |
-| The look has no answer or is refused | any other error of the look | list: the red box of D6, "Try again", and WhatsApp for the list without the people of `autoToday` and of `heldMoney`; one line for each of the two reasons with its number. With 0 people left only "Try again" shows. One member: the line "We could not see who has the app.", the WhatsApp way, and a quiet button "Try again" |
+| The look has no answer or is refused | any other error of the look | list: the red box of D6, "Try again", and WhatsApp for the list without the people of `autoToday` and of `heldMoney`; one line for each of the two reasons with its number. With 0 people left only "Try again" shows. Were the reminder settings not read: the line of D6, and WhatsApp for the list without `heldMoney`. One member: the line "We could not see who has the app.", the WhatsApp way, and a quiet button "Try again" |
 
 **D9. How long the own words stay.** The fee amount is personal. `_notice_words_forget(p_gym uuid)` empties `gym_message_to.body` and `roster_id` 90 days after the send, run by the nightly keep rules ('gym_message_to' goes from 'linked' to 'gym_fn'; the job of 0136 calls it with the gym). A gym on hold refuses changes (0027), so the function works with `forgeai.hq` on, as the other clean-ups do. Taking a message back empties them at once. So does deleting the person from the list (the same trigger that deletes the WhatsApp marks, 0196), "Remove test member", and a member who leaves the gym in the app.
 
@@ -224,7 +233,7 @@ The two tables in the owner summary are the same tables.
 
 | Touched part | Also used by | Still-works scenario | Proof |
 |---|---|---|---|
-| `_message_quiet` | every gym message, challenge prizes, "Well done" | still works: the calm rule of other messages | supabase/tests/0042, 0196, 0198 |
+| `gym_messages.apart` gets the value 'notice' | every gym message, challenge prizes, "Well done" | still works: the calm rule of other messages | supabase/tests/0042, 0196, 0198 |
 | `gym_messages` columns | owner_messages, _message_json, HQ, join-up of a new phone (0151) | still works: messages to everyone | supabase/tests/0008, 0025, 0151 |
 | `member_messages` | inbox of all app versions | still works: the member's inbox | supabase/tests/0106 and 0242 (shape of the answer) |
 | `hq_push_next` (not changed) | pop-ups of messages, offers, replies | still works: pop-ups | deploy/hq tests of push.js, 0242 (title only) |
@@ -232,7 +241,7 @@ The two tables in the owner summary are the same tables.
 | SendQueueSheet | Messages & offers, AI Assistant | still works: group messages on WhatsApp | e2e/messages.spec.mjs, e2e/assistant-uat.spec.mjs |
 | MessagedMark | Members, Today, Visits | still works: who opened WhatsApp | e2e/member-told-right.spec.mjs |
 | appSends | WhatsApp pages, Today "Messages to send" | still works: the app sends this too | test/crm/appSends.test.ts |
-| `calmNudge`, `capProblem` (shop/messages.ts) | Messages & offers, AI Assistant | still works: the calm line | test/crm/messages.test.ts: a notice is left out of the calm line and counted in the 10 |
+| `calmNudge`, `capProblem` (shop/messages.ts) | Messages & offers, AI Assistant | still works: the calm line | test/crm/messages.test.ts: a notice is left out of the calm line and of the 10 |
 | `_report_reach`, `_roster_app_members` (read only) | report requests, trainer pop-ups | not changed | supabase/tests/0205 |
 | PUSH_RPCS | deploy/panel/proxy.js | still works: pop-ups | deploy/panel/proxy.test.mjs |
 | heldMoney | fee messages | still works: no fee message while a payment waits | e2e/offline-money-said.spec.mjs |

@@ -106,3 +106,35 @@ Still not read by a fresh reader: the iPhone code, refunds and discounts at the 
 ## Find of MAIN in the pictures, 2 January 2027
 
 The member with today's automatic reminder was counted in "WhatsApp the other 4", so this member could get the fee message two times on one day. Right: it broke the rule "nobody is told twice". Repair in D5, D6, D7, the proposal and the spec: the button counts only the members who do not get it in the app (in the picture: 3, not 4). The pictures of 2 January still show 4. The hidden Hindi half in the WhatsApp box stays in the plan (D7, `autoGrow`).
+
+# Third look, version 4 (goldfish-promises and goldfish-critic, both fresh, 2 January 2027)
+
+No fault in what is live today. 25 finds, all answered in version 5.
+
+| # | Find (promises) | Answer |
+|---|---|---|
+| 1 | The privacy notice says "never the amount" | Task 3.3 rewrites the line; the notice is live before the first send (5.3) |
+| 2 | The app says the same | One line for the next app release (3.4) |
+| 3 | An old amount comes back with the next plan | `due_key` (D1) |
+| 4 | "Your fees are paid" can be untrue | "No fee is due now. Thank you." (D1, D6) |
+| 5 | After 90 days a strange message stays in the inbox | The inbox leaves it out (D1) |
+| 6 | "Remind later" became an agreed day | State "snoozed" (D2) |
+| 7 | "Always rings" breaks the lock of R-195 | A question for the owner (Gate), and the help line (3.2) |
+| 8 | The reminder switch of the member is not known | "…, if it is on" (D5) |
+| 9 | Two unpaid plans had no rule | D2 |
+| 10 | The privacy task was not complete | 3.3 |
+| 11 | Help: "Only the owner can send" | 3.2 |
+
+| # | Find (panel) | Answer |
+|---|---|---|
+| 1 | Gym pop-ups off, reminders on: two messages | The server can not tell this phone from an iPhone; the desk reads it before the tap (D5) |
+| 2 | Reminder settings not read | No app send, a line, "Try again" (D5, D8) |
+| 3 | The phone also sends welcome, "miss you" and the year | The year is in; the other two are a written limit (D5) |
+| 4 | Messages & offers forgets who is done | One list for both buttons (D7) |
+| 5, 6, 7 | Three more tests, and Members had no marks | 2.2, 2.3, 4.2 and D7 |
+| 8, 10 | "these" or "the other"; 15 or 18 after a send | D7 |
+| 9 | One member: nothing sent, refused, told and no place | D7 |
+| 11 | More than 1,000 people | Parts of 1,000 (D7) |
+| 12 | Task 2.0 against itself | The 12th file |
+| 13 | The desk can use up the owner's 10 | Lists have their own 10; part of the question for the owner (D4) |
+| 14 | WhatsApp waits for the server | 2 seconds at most (D7) |
