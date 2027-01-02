@@ -12,6 +12,9 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - FAULTY TEST, 22 minutes: run 53195145073, the landing of the system map (TF-685). The cause is proven now (Mobile chat, 03:49): a fixed wait was too short on a slow machine. Three tests are repaired (6125b7465); the repair lands with the Gym feed. The system map is not on main yet.
 - REAL BUG: F690, small and old. After a wait ends, the big orange button tells a screen reader only "busy" and not its name.
 - FAULTY TESTS, 40 minutes together: TF-689 (run 53212213804) and TF-690 (run 53212277174), Mobile chat, 05:49. Both parts run outside the whole round. Two changes of 31 December (R-1425 and F671) broke them, and nobody ran them then. The test app check of 2 January asked for them.
+- FAULTY TEST, no time lost: TF-691 (run 53222867091), Mobile chat, 06:30. The repeat of the real feed test touched the tab Shop and not the row under it. Repaired before the whole round.
+- FAULTY TEST, 15 minutes: TF-693 (run 53226942478), Mobile chat, 06:41. A new test knew only the Indian way to write a big number. Repaired, and the laptop runner counts like the cloud machine now.
+- PROCESS, 6 minutes: TF-692 (run 53222831433), Mobile chat. A check commit brought 8 old commit titles with no card number. The app tests in it were green.
 - Stops next time: a test that waits for the app waits until the loading parts are in, and not for a number of turns (as the repair of TF-527). A plan for a live test names what the server asks first.
 
 ## 1 Jan 2027 (00:04 to 01:10 IST): the new year broke a test, and two quick checks of my own work were red, Mobile chat
