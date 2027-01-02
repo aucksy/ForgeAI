@@ -7,6 +7,8 @@
  *    sends what waits, with the same once id. The server's "ok: false", INVALID and BAD_KEY are final: not sent again,
  *    and the line stays on this device until the page is loaded again.
  *  - Not online, the demo gym, or a server without these functions: no lines and no error.
+ *  - F687 (0242): who was told in the app stands beside it, in the same reading, with its own answer and its own "not on this
+ *    server". One never hides or stops the other. The demo gym has only these: its pretend server makes them up.
  * WhatsApp itself never waits for any of this.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -15,12 +17,14 @@ import { isDemoLocked } from '../../lib/demoLock';
 import { newOnceAction } from '../../lib/onceId';
 import { useAuth } from '../auth/AuthProvider';
 import { takerOf } from '../auth/permissions';
+import type { NoticeMark } from '../logic/appNotice';
 import { MARK_KEEP_MS, newestMarks, ORDER_AWAY_MS, ORDER_IDLE_MS, type MarkKind, type MessageMark } from '../logic/messageMarks';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { isNoSuchFunction } from '../logic/workoutOffer';
 import { HANDS } from '../ui/landOn';
 import { usePanelRefresh } from '../ui/usePanelRefresh';
 import * as api from './api';
+import { listNotices } from './appNoticeApi';
 
 const EVERY_MS = 5 * 60_000;
 /** No second reading within this long of the last one. */
@@ -43,9 +47,13 @@ interface State {
   own: readonly OwnMark[];
   /** The newest line of each member of the gym on screen. */
   newest: ReadonlyMap<string, MessageMark>;
+  /** F687: the newest message in the app of each member of the gym on screen; null = not read yet. */
+  notices: ReadonlyMap<string, NoticeMark> | null;
+  /** F687: this gym's server does not know messages in the app (0242) yet. */
+  noticesOff: boolean;
 }
 
-let state: State = { key: null, off: false, server: [], own: [], newest: new Map() };
+let state: State = { key: null, off: false, server: [], own: [], newest: new Map(), notices: null, noticesOff: false };
 let flight: { key: string; done: Promise<boolean> } | null = null;
 let lastAt = -Infinity;
 const listeners = new Set<() => void>();
@@ -66,7 +74,7 @@ const read = (): State => state;
 function enterGym(key: string): void {
   if (state.key === key) return;
   lastAt = -Infinity;
-  set({ key, off: false, server: [] });
+  set({ key, off: false, server: [], notices: null, noticesOff: false });
 }
 
 /** This server does not know these functions: no lines for this gym. */
@@ -123,6 +131,22 @@ async function readNow(key: string): Promise<boolean> {
   }
 }
 
+/** F687: who was told in the app. Also right after a send, so the line stands beside each member at once. Never throws. */
+export async function readNotices(key: string): Promise<boolean> {
+  try {
+    const list = await listNotices(key);
+    if (state.key === key) set({ notices: new Map(list.map((m) => [m.memberId, m])), noticesOff: false });
+    return true;
+  } catch (e) {
+    if (isNoSuchFunction(e)) {
+      if (state.key === key) set({ notices: new Map(), noticesOff: true });
+      return true;
+    }
+    console.warn('[messages] who was told in the app was not read; trying again later', e);
+    return false;
+  }
+}
+
 /** Read the gym's lines, unless a reading runs or ended less than 10 seconds ago. False when there was no answer. */
 export function readMessageMarks(key: string): Promise<boolean> {
   enterGym(key);
@@ -130,7 +154,8 @@ export function readMessageMarks(key: string): Promise<boolean> {
   const since = Date.now() - lastAt;
   if (since >= 0 && since < READ_GAP_MS) return Promise.resolve(true);
   lastAt = Date.now();
-  const done: Promise<boolean> = readNow(key).finally(() => {
+  const both = Promise.all([isDemoLocked() ? true : readNow(key), readNotices(key)]).then((ok) => ok.every(Boolean));
+  const done: Promise<boolean> = both.finally(() => {
     if (flight?.done === done) flight = null;
   });
   flight = { key, done };
@@ -171,27 +196,39 @@ export function messageMarkOf(key: string | null, memberId: string): MessageMark
   return key !== null && state.key === key ? (state.newest.get(memberId) ?? null) : null;
 }
 
-function useMarksKey(): string | null {
+/** F687: the newest message in the app of a member of the gym on screen (for tests and the hooks below). */
+export function noticeMarkOf(key: string | null, memberId: string): NoticeMark | null {
+  return key !== null && state.key === key ? (state.notices?.get(memberId) ?? null) : null;
+}
+/** F687: this gym's server has no messages in the app. False until it answered. */
+export const noticesOff = (key: string | null): boolean => key !== null && state.key === key && state.noticesOff;
+
+/** The gym whose marks show. In the demo gym null, but for the messages in the app. */
+function useMarksKey(inDemo = false): string | null {
   const { session } = useAuth();
-  return session?.online && !isDemoLocked() ? (session.ownerKey ?? null) : null;
+  return session?.online && (inDemo || !isDemoLocked()) ? (session.ownerKey ?? null) : null;
 }
 
-/** For a page or a box: it reads when it opens. `noteOpened` is for the tap that opens WhatsApp. */
-export function useMessageMarks(): { markOf: (memberId: string) => MessageMark | null; noteOpened: (memberId: string, kind: MarkKind) => void } {
-  const key = useMarksKey();
+/**
+ * For a page or a box: it reads when it opens. `noteOpened` is for the tap that opens WhatsApp. `appOff` (F687): this gym's
+ * server has no messages in the app, so the page offers only WhatsApp.
+ */
+export function useMessageMarks(): { markOf: (memberId: string) => MessageMark | null; noteOpened: (memberId: string, kind: MarkKind) => void; appOff: boolean } {
+  const waKey = useMarksKey();
+  const key = useMarksKey(true);
   const { name } = takerOf(useAuth().session);
   const s = useSyncExternalStore(subscribe, read, read);
   useEffect(() => (key ? openMessageMarks(key) : undefined), [key]);
   usePanelRefresh(() => (key ? readMessageMarks(key) : true), key !== null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `s` is what messageMarkOf reads
-  const markOf = useCallback((memberId: string) => messageMarkOf(key, memberId), [key, s]);
+  const markOf = useCallback((memberId: string) => messageMarkOf(waKey, memberId), [waKey, s]);
   const noteOpened = useCallback(
     (memberId: string, kind: MarkKind) => {
-      if (key) noteMessageOpened(key, { memberId, kind, byName: name });
+      if (waKey) noteMessageOpened(waKey, { memberId, kind, byName: name });
     },
-    [key, name],
+    [waKey, name],
   );
-  return { markOf, noteOpened };
+  return { markOf, noteOpened, appOff: noticesOff(key) };
 }
 
 /** The members with a line of the last 3 days, for the gym on screen. */
@@ -242,4 +279,11 @@ export function useMessageMark(memberId: string): MessageMark | null {
   const key = useMarksKey();
   useSyncExternalStore(subscribe, read, read);
   return messageMarkOf(key, memberId);
+}
+
+/** F687: the same, for who was told in the app. */
+export function useNoticeMark(memberId: string): NoticeMark | null {
+  const key = useMarksKey(true);
+  useSyncExternalStore(subscribe, read, read);
+  return noticeMarkOf(key, memberId);
 }

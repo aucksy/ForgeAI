@@ -63,6 +63,7 @@
     "apps/dashboard/test/crm/offlineMoneySaid.test.ts",
     "apps/dashboard/test/crm/requestBudget.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/test/lib/serverAddress.test.ts",
     "apps/mobile/test/shop/termsReask.test.ts",
     "deploy/panel/assistCatalogue.js",
     "deploy/panel/helpArticles.js",

@@ -3,11 +3,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setLang } from '../../src/crm/lang/lang';
+import { newerLine } from '../../src/crm/logic/appNotice';
 import { MARK_KEEP_MS, markLine, marksFromAnswer, newestMarks, writtenLast, wroteAbout, type MessageMark } from '../../src/crm/logic/messageMarks';
 
 const listMessageMarks = vi.fn();
 const markMessage = vi.fn();
+const listNotices = vi.fn();
 vi.mock('../../src/crm/shop/api', () => ({ listMessageMarks, markMessage }));
+vi.mock('../../src/crm/shop/appNoticeApi', () => ({ listNotices }));
 
 const ist = (s: string) => Date.parse(`${s}+05:30`);
 const NOW = ist('2026-12-24T10:42:00');
@@ -30,6 +33,15 @@ describe('the words', () => {
     expect(markLine(mark({ at: ist('2026-12-22T11:00:00') }), NOW)).toBe('Meena opened WhatsApp with “Plan ending” (22 Dec)');
     // Two minutes across midnight in India (18:29 and 18:31 in UTC, the same UTC day).
     expect(markLine(mark({ at: ist('2026-12-23T23:59:00') }), ist('2026-12-24T00:01:00'))).toContain('(yesterday)');
+  });
+
+  it('F687: of the two lines the newer one shows', () => {
+    const opened = mark();
+    const told = { memberId: 'm1', kind: 'fees' as const, at: opened.at + 60_000, byName: 'Ravi' };
+    expect(newerLine(opened, told, NOW)).toBe('Ravi told them in the app: “Fees reminder” (today, 10:41 am)');
+    expect(newerLine(opened, { ...told, at: opened.at - 60_000 }, NOW)).toBe(markLine(opened, NOW));
+    expect(newerLine(opened, null, NOW)).toBe(markLine(opened, NOW));
+    expect(newerLine(null, null, NOW)).toBeNull();
   });
 
   it('gone after 3 days, and no line without a mark', () => {
@@ -99,6 +111,7 @@ describe('one reading and writing for the whole panel', () => {
     vi.stubGlobal('window', { setTimeout: (f: () => void, ms: number) => setTimeout(f, ms), clearTimeout: (id: number) => clearTimeout(id), ...quiet });
     listMessageMarks.mockReset().mockResolvedValue([]);
     markMessage.mockReset().mockResolvedValue(true);
+    listNotices.mockReset().mockResolvedValue([]);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -171,6 +184,42 @@ describe('one reading and writing for the whole panel', () => {
     listMessageMarks.mockResolvedValue([mark({ at: NOW + 30_000, byName: 'Ravi' })]);
     await shop.readMessageMarks('k1');
     expect(shop.messageMarkOf('k1', 'm1')?.byName).toBe('Ravi');
+  });
+
+  it('F687: who was told in the app comes with the same reading, and after a send at once', async () => {
+    const told = { memberId: 'm1', kind: 'fees' as const, at: NOW, byName: 'Ravi' };
+    listNotices.mockResolvedValue([told]);
+    shop.openMessageMarks('k1')();
+    await settle();
+    expect(listNotices).toHaveBeenCalledTimes(1);
+    expect(shop.noticeMarkOf('k1', 'm1')).toEqual(told);
+    expect(shop.noticeMarkOf('k2', 'm1')).toBeNull();
+    expect(shop.noticesOff('k1')).toBe(false);
+    listNotices.mockResolvedValue([told, { ...told, memberId: 'm2' }]);
+    await shop.readNotices('k1');
+    expect(shop.noticeMarkOf('k1', 'm2')).not.toBeNull();
+    expect(listMessageMarks).toHaveBeenCalledTimes(1);
+  });
+
+  it('F687: a server without messages in the app keeps the WhatsApp lines, and the other way round', async () => {
+    const no = { code: 'PGRST202', message: 'Could not find the function' };
+    listNotices.mockRejectedValueOnce(no);
+    listMessageMarks.mockResolvedValueOnce([mark()]);
+    expect(await shop.readMessageMarks('k1')).toBe(true);
+    expect(shop.noticesOff('k1')).toBe(true);
+    expect(shop.messageMarkOf('k1', 'm1')).not.toBeNull();
+    // The server got 0242 meanwhile, and now the WhatsApp lines are the ones that are missing.
+    later(60_000);
+    listNotices.mockResolvedValueOnce([{ memberId: 'm1', kind: 'fees', at: NOW, byName: null }]);
+    listMessageMarks.mockRejectedValueOnce(no);
+    expect(await shop.readMessageMarks('k1')).toBe(true);
+    expect(shop.noticesOff('k1')).toBe(false);
+    expect(shop.noticeMarkOf('k1', 'm1')).not.toBeNull();
+    // No answer: what was read stays, and the Refresh button learns it.
+    later(60_000);
+    listNotices.mockRejectedValueOnce(new Error('timed out'));
+    expect(await shop.readMessageMarks('k1')).toBe(false);
+    expect(shop.noticeMarkOf('k1', 'm1')).not.toBeNull();
   });
 
   it('a server without these functions: no line and no error', async () => {

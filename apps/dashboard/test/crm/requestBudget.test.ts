@@ -50,7 +50,7 @@ const LIST: Look[] = [
   { file: 'ui/QuestionParts.tsx', s: 180, asks: ['owner_question_count'], when: 'today' },
   { file: 'assistant/useAssistant.ts', s: 300, asks: ['owner_ai_questions', 'owner_ai_wallet'], when: 'today' },
   { file: 'shop/birthdayAuto.ts', s: 300, asks: ['owner_app_members', 'owner_auto_reminders'], when: 'today' },
-  { file: 'shop/messageMarks.ts', s: 300, asks: ['desk_message_marks'], when: 'today', sometimes: ['desk_mark_message'] }, // a mark that waits to be saved
+  { file: 'shop/messageMarks.ts', s: 300, asks: ['desk_message_marks', 'desk_notice_marks'], when: 'today', sometimes: ['desk_mark_message'] }, // a mark that waits to be saved; F687: 12 more an hour, by the direct address
   { file: 'auth/NewPinWaiting.tsx', s: 5, asks: ['staff_new_pin_state'], when: 'other page' },
   { file: 'shop/AppMembers.tsx', s: 60, asks: ['owner_app_members'], when: 'other page' },
   { file: 'shop/ShopScreen.tsx', s: 60, asks: ['owner_products'], when: 'other page' },

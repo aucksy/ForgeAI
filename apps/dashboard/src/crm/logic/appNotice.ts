@@ -6,14 +6,12 @@
 import { t } from '../lang/lang';
 import type { MemberView } from '../types';
 import { formatDayShort } from './dates';
-import { MARK_KEEP_MS, whenLine } from './messageMarks';
-import { asksForMoney, kindLabel, type MessageKind } from './whatsapp';
+import { MARK_KEEP_MS, markLine, whenLine, type MessageMark } from './messageMarks';
+import { asksForMoney, isReadyKind, kindLabel, type MessageKind } from './whatsapp';
 
 /** What the server says about one person of the list (0242, `_notice_who`). */
-export type NoticeState =
-  | 'app'
-  | 'archived' | 'no_app' | 'no_popup' | 'not_seen'
-  | 'gone' | 'paid' | 'later' | 'snoozed' | 'renewed' | 'not_now' | 'told';
+export const NOTICE_STATES = ['app', 'archived', 'no_app', 'no_popup', 'not_seen', 'gone', 'paid', 'later', 'snoozed', 'renewed', 'not_now', 'told'] as const;
+export type NoticeState = (typeof NOTICE_STATES)[number];
 
 export interface NoticePerson {
   id: string;
@@ -42,7 +40,7 @@ export interface NoticeSent {
   /** Null when nobody was left to send to. */
   messageId?: string | null;
   sent: number;
-  notSent: { id: string; state: NoticeState; payBy?: string | null }[];
+  notSent: NoticePerson[];
   /** True: this is the answer of the first tap, given again. */
   again?: boolean;
 }
@@ -149,10 +147,25 @@ export interface NoticeMark {
   byName: string | null;
 }
 
+/** desk_notice_marks' answer; a row that is not readable is left out. */
+export function noticeMarksFromAnswer(raw: unknown): NoticeMark[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((x: unknown): NoticeMark[] => {
+    const r = (x ?? {}) as Record<string, unknown>;
+    if (typeof r.memberId !== 'string' || r.memberId === '' || typeof r.at !== 'number' || !Number.isFinite(r.at) || !isReadyKind(r.kind)) return [];
+    return [{ memberId: r.memberId, kind: r.kind, at: r.at, byName: typeof r.byName === 'string' && r.byName.trim() ? r.byName.trim() : null }];
+  });
+}
+
 /** "Meena told them in the app: “Plan ending” (today, 10:40 am)", or null when there is none or it is 3 days old. */
 export function noticeMarkLine(mark: NoticeMark | null | undefined, now: number): string | null {
   if (!mark || now - mark.at >= MARK_KEEP_MS) return null;
   const kind = t(kindLabel(mark.kind));
   const when = whenLine(mark.at, now);
   return mark.byName ? t('{name} told them in the app: “{kind}” ({when})', { name: mark.byName, kind, when }) : t('Told in the app: “{kind}” ({when})', { kind, when });
+}
+
+/** The line beside a member: the newer of "opened WhatsApp" and "told them in the app". Null when both are none or 3 days old. */
+export function newerLine(opened: MessageMark | null, told: NoticeMark | null, now: number): string | null {
+  return opened && (!told || opened.at > told.at) ? markLine(opened, now) : noticeMarkLine(told, now);
 }
