@@ -57,7 +57,6 @@ export function Fold({
   onToggle,
   first = false,
   keepTitles = false,
-  prefix = 'today-fold',
   sign,
   count,
   children,
@@ -74,7 +73,6 @@ export function Fold({
   /** Two cards inside: each keeps its own title. */
   keepTitles?: boolean;
   /** F687: the same row outside Today: a sign in place of the icon, and how many people are in it. */
-  prefix?: string;
   sign?: ReactNode;
   count?: number;
   children: ReactNode;
