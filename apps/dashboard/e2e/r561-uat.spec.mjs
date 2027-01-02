@@ -244,8 +244,8 @@ test.describe('R561 on a computer', () => {
     await page.reload();
     await expect(menu.getByRole('group', { name: 'Your gym' }).getByRole('link', { name: /^Set up your gym/ }).locator('[data-setup-mark]')).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Show this page at the top of the menu again' }).click();
-    // The menu's group "Your gym". "How your gym is doing" stands on the page Today, never in the menu.
-    await expect(menu.getByRole('group', { name: 'Your gym' }).getByRole('link', { name: /^Set up your gym/ })).toHaveCount(0);
+    // The menu's group "Your gym". Never in the menu: "How your gym is doing" (the page Today) and "Time to renew your gym plan" (a message to a member).
+    await expect(menu.getByRole('group', { name: 'Your gym' }).getByRole('link', { name: /^Set up your gym/ })).toHaveCount(0); // the group of the menu only
   });
 
   test('R561-3 the bell: Your gym first with its count, the payment in its colour, the alerts card and its X', async ({ page }) => {

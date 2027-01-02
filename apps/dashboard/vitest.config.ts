@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -17,6 +19,8 @@ import { defineConfig } from 'vitest/config';
 process.env.TZ = 'Asia/Kolkata';
 
 export default defineConfig({
+  // appSends.test.ts runs the member app's own reminder planner beside the panel's rule, and that file imports "@/lib/…".
+  resolve: { alias: { '@/lib': fileURLToPath(new URL('../mobile/src/lib', import.meta.url)) } },
   test: {
     environment: 'node',
     include: ['test/**/*.test.ts'],

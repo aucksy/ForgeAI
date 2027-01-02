@@ -1,7 +1,5 @@
 /** R-1392 (openspec not-twice-in-sight, D1): does the member's own app send the same message by itself? Each row of the table. */
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { appSends, autoToday, feeDays } from '../../src/crm/logic/appSends';
@@ -87,21 +85,9 @@ interface Phone {
   AUTO_CASES: readonly string[];
   planGymReminders: (o: Record<string, unknown>) => { reminders: { day: string; kase: string }[] };
 }
-/** The phone's planner itself (apps/mobile/src/shop/autoReminders.ts), with its two small helpers. */
-const phone = ((): Phone => {
-  const src = resolve(__dirname, '../../../mobile/src');
-  const load = (file: string): Record<string, unknown> => {
-    const js = ts.transpileModule(readFileSync(resolve(src, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-    const exports: Record<string, unknown> = {};
-    const need = (name: string) => {
-      if (name !== '@/lib/date' && name !== '@/lib/freshness') throw new Error(`the phone's planner reads a new file: ${name}`);
-      return load(`${name.slice(2)}.ts`);
-    };
-    new Function('exports', 'require', js)(exports, need);
-    return exports;
-  };
-  return load('shop/autoReminders.ts') as unknown as Phone;
-})();
+/** The phone's planner itself. "@/lib" of the app is known in vitest.config.ts; the type check of the panel does not read it. */
+const PLANNER = resolve(__dirname, '../../../mobile/src/shop/autoReminders.ts');
+const phone = (await import(/* @vite-ignore */ PLANNER)) as Phone;
 
 /** The phone's case -> the message of the desk that says the same. */
 const SAME: Record<string, MessageKind> = { birthday: 'birthday', plan_ends_today: 'ending', fee_due: 'fees', plan_ends_soon: 'ending', plan_ended: 'ended', anniversary: 'anniversary' };
