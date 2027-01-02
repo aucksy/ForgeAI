@@ -194,6 +194,9 @@ declare
     -- 0196 (R-1199): who opened WhatsApp for a member (each checks the key itself via _owner_gym: owner, desk or trainer of
     -- that gym; only that gym's own members and lines; no number, no words of the message, no amount).
     'desk_mark_message','desk_message_marks',
+    -- 0242 (F687): tell members in the app (each checks the key itself via _notice_desk: owner or front desk, no trainer; only
+    -- that gym's own members; the look gives the desk the words that it may send).
+    'desk_notice_look','desk_notice_send','desk_notice_marks',
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
     'owner_app_member_twin',
     -- 0239 (F153): the Gym feed and its ranking (each checks the member's key itself via _feed_member; a member who left is refused).

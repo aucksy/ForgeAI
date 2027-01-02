@@ -1,0 +1,51 @@
+name: App first messages database (try-out)
+# Only on try/f687-db, never landed: take this file out before land/. The database file 0242 alone: red without it, green with
+# it, green a second time, the race of two desks, the undo, then every database test.
+on:
+  push:
+    branches: ['try/f687-db']
+permissions:
+  contents: read
+concurrency:
+  group: f687-db
+  cancel-in-progress: true
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Put the new file aside
+        run: mkdir -p /tmp/new && mv supabase/migrations/0242_app_first_messages.sql /tmp/new/
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Without the file, with it, a second time
+        shell: bash
+        run: |
+          set +e; bad=0
+          T=supabase/tests/0242_app_first_messages.sql; F=/tmp/new/0242_app_first_messages.sql
+          one() { psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f $T > /tmp/out.txt 2>&1; echo "== $1"; grep -aE "NOTICE|RESULT|ERROR|CONTEXT" /tmp/out.txt | cut -c1-9000 | tail -12; }
+          put() { echo "== apply"; psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$F" 2>&1 | tail -20; [ "${PIPESTATUS[0]}" = 0 ] || bad=1; }
+          one "WITHOUT the file"; grep -q "RESULT PASS" /tmp/out.txt && { echo "BAD: green without the file"; bad=1; }
+          put; one "WITH the file"; grep -q "RESULT PASS" /tmp/out.txt || bad=1
+          put; one "the file a second time"; grep -q "RESULT PASS" /tmp/out.txt || bad=1
+          cp "$F" supabase/migrations/
+          exit $bad
+      - name: Two desks at the same moment
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/app_first_race.sh
+      - name: Broken function bodies
+        if: ${{ !cancelled() }}
+        run: supabase db lint --level error --fail-on error
+      - name: The undo, and the file again (with the Gym feed file)
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/gym_feed_undo.sh
+      - name: Every database test, with the file
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/db_checks.sh

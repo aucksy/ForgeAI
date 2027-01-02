@@ -68,5 +68,8 @@ Answered by the chat Admin Panel and HQ on 2 January 2027 (found in task 1.0). T
 7. Language "Both" in the gym's own list: both sentences (D1).
 8. A member under 18 deletes the shared data: the words go at once (D9).
 9. Only the UPI ID changed: "This message is out of date." (D1).
+10. Words longer than 400 letters in the language "Both" would stop a whole list: the column allows 1,000, and 400 stays the limit for the desk's own words (D1, D3).
+11. The desk moves the pay-by day after the send: the day of each unpaid plan is in `due_key`, "remind later" is not (D1).
+12. When an old fee message is quiet: older than 24 hours, or another `due_key` now. Not because nothing is due today (D1).
 
 New questions go under this line.
