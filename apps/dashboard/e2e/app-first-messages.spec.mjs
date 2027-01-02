@@ -321,6 +321,23 @@ test('nobody needs it', async ({ page }) => {
   expect(st.calls).toHaveLength(1); // Meena's own
 });
 
+test('the member paid', async ({ page }) => {
+  const { server, st } = await gymOf(page, duesList({ app: 3 }));
+  // Another desk takes the whole fee of the first one, and this panel did not read it yet: the server knows better.
+  const [first] = server.rows('payment').filter((p) => p.memberId === 'p1');
+  server.version += 1;
+  server.records.set('payment:other-desk', { k: 'payment', id: 'other-desk', d: { ...first, id: 'other-desk', amountP: 50_000, receiptNo: '2026-27/9001' }, x: false, ver: server.version });
+  await openList(page, 3);
+  await expect(mainButton(page)).toHaveText('Send to 2 in the app');
+  await row(page, 'none').click();
+  await expect(people(page, 'none')).toHaveText(/Geeta Rawat.*No fee is due/);
+  await expect(part(page, 'notice-row-whatsapp-none')).toHaveCount(0); // and no WhatsApp for somebody who owes nothing
+  await shot(page, 'list-no-fee-is-due');
+  await mainButton(page).click();
+  await expect(news(page)).toContainText('Sent to 2 members in the app.');
+  expect(st.sends[0].people).toEqual(expect.not.arrayContaining(['p1']));
+});
+
 test('nobody has the app', async ({ page }) => {
   const list = duesList({ others: 3 });
   await gymOf(page, list);
