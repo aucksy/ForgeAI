@@ -30,6 +30,14 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-02-switch-off-open
+      # below: the words under the example card; then the whole card is in view
+      - scrollUntilVisible:
+          element:
+            text: "They see:.*"
+          timeout: 20000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-92-example
       # below: these words are the last thing of the open details
       - scrollUntilVisible:
           element:

@@ -4365,7 +4365,7 @@ part_u1208d() {
 # first (they clear the app), so that the member's own Profile (09) and workout (11) stand beside a gym mate's (10, 12) in the colours of
 # the same gym. The gym is a real test gym; the people, the posts and the gym's logo are stand-ins of the QA build
 # (shop/feed/feedQaSample.ts). Runs alone with only=ulabfeed (one try).
-ULABFEED_PICS="90-one-record-1.3 91-longest-1.3 90-one-record-1.0 91-longest-1.0"
+ULABFEED_PICS="92-example-1.3 90-one-record-1.3 91-longest-1.3 92-example-1.0 90-one-record-1.0 91-longest-1.0"
 part_ulabfeed() {
   local rc=0 was dpi font tz s missing="" QA_ONE_TRY_PART=ulabfeed  # one try (NO_RETRY): maestro() reads it (R-1069)
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')

@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui';
 import { TEXT_SCALE_CAP } from '@/components/ui/a11y';
 import { tap } from '@/lib/haptics';
 import type { UnitSystem } from '@/lib/units';
+import { drawnGrowth } from '@/lib/wholeWords';
 import { color, radius, space, type } from '@/theme/tokens';
 import type { BodyFigure } from '@/tracker/catalog/bodyMapPaths';
 import { BodyMap } from '@/tracker/components/BodyMap';
@@ -76,14 +77,17 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
 
   // Always ONE row (owner's phone, 12 Oct 2026). At a large text size all numbers grow by the same part, as far as the row has
   // room, so they keep one size and one line and no word breaks. "Total kg lifted" takes a second line.
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [row, setRow] = useState<number | null>(null);
   const figureRoom = levels.size > 0 ? (act ? BODY : SHORT_BODY) / 2 + space.lg : 0;
-  // The first drawing takes the width of a card on a page; the row says its true width right after it.
-  const room = row ?? width - 2 * (space.screenX + space.lg + 1) - figureRoom;
+  // The first drawing takes the width of a card on a page (the example stands inside another card); the row says its true width
+  // right after it.
+  const room = row ?? width - 2 * (space.screenX + space.lg + 1) - (act ? 0 : 2 * (space.lg + 1)) - figureRoom;
   const fit = numbersFit(stats, room, { value: type.size.h3, label: type.size.caption, gap: space.md });
-  const cap = Math.min(TEXT_SCALE_CAP.body, Math.max(1, fit));
-  const small = Math.min(1, fit);
+  // The SIZE shrinks, and the cap is always the same: React Native keeps the measured width of a text by its size, and not by its
+  // cap, so a text with a new cap kept its old, wider box and the kg number beside it was cut ("3,0...", 2 Jan 2027).
+  const cap = TEXT_SCALE_CAP.body;
+  const small = Math.min(1, fit / drawnGrowth(fontScale, cap));
   const numbers = (
     <View testID="feed-post-numbers" onLayout={(e) => setRow(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', columnGap: space.md }}>
       {stats.map((s) => (

@@ -70,7 +70,7 @@ const kgOf = (body: string): number =>
 const repsOf = (body: string): number => readBody(body).reduce((n, e) => n + e.sets.reduce((k, x) => k + (x.mark === 'warmup' ? 0 : x.reps), 0), 0);
 const post = (id: number, p: number, day: string, n: string, m: number, r: number, u: string, lines: readonly string[], w: string | null = null) => {
   const b = lines.join('\n');
-  const k = id === 12 ? 123456 : id === 13 ? 4250 : id === 15 ? 999999 : kgOf(b); // try branch only: the longest numbers
+  const k = id === 11 ? 123456 : id === 12 ? 1234567 : id === 13 ? 4250 : id === 15 ? 999999 : kgOf(b); // try branch only: the longest numbers
   return { id, p, v: 1, day, n, m, k, r, u, b, w };
 };
 
@@ -148,7 +148,7 @@ function sumOf(person: number, today: string, done: ReturnType<typeof history>):
 
 /** The feed: a mate's post first, then the own one that they do not see yet. */
 function posts(today: string, now: number) {
-  const own = post(11, ME, today, 'Pull 1', 58, 1, M.pull, PULL, feedShowAt(now));
+  const own = post(11, ME, today, 'Pull 1', 118, 12, M.pull, PULL, feedShowAt(now));
   const [asha, ...others] = [ASHA, RAHUL, NEHA, KABIR].map((p) => history(p, today)[0]!);
   return { own, all: [asha!, own, ...others] };
 }
