@@ -1,30 +1,30 @@
 /**
- * F153 Gym feed: one post. The person with the date, the workout's name, its numbers and first exercises, and beside them the
- * body with the muscles of this workout lit. At the foot who likes it and one Like button (`FeedFoot`, also used on a gym
- * mate's page and on the page of a workout). On an own post that gym mates do not see yet, the time stands in place of the
- * date. A short form for the first page (no `act`): no exercises, nothing to tap. Data as props; the words are feedWords.ts.
+ * F153 Gym feed: one post, in the look of the app's own workout card on Profile (`FeedCardView`): the person with the date, the
+ * workout's name, the shared row of numbers and the first exercises, with the same words, sizes and spaces (owner, 2 Jan 2027: a
+ * new page matches the design of the software it is for). Beside the exercises the body with the muscles of this workout lit, in
+ * place of the round pictures. At the foot who likes it and one Like button (`FeedFoot`, also used on a gym mate's page and on
+ * the page of a workout). On an own post that gym mates do not see yet, the time stands in place of the date. A short form for
+ * the first page (no `act`): no exercises, nothing to tap. Data as props; the words are feedWords.ts and `feedCardFacts`.
  */
-import { memo, useMemo, useState } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { memo, useMemo } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui';
-import { TEXT_SCALE_CAP } from '@/components/ui/a11y';
 import { tap } from '@/lib/haptics';
 import type { UnitSystem } from '@/lib/units';
-import { drawnGrowth } from '@/lib/wholeWords';
 import { color, radius, space, type } from '@/theme/tokens';
 import type { BodyFigure } from '@/tracker/catalog/bodyMapPaths';
 import { BodyMap } from '@/tracker/components/BodyMap';
 import { TopButton } from '@/tracker/components/profile/FeedCard';
-import { feedDate } from '@/tracker/services/feedCard';
+import { StatsRow } from '@/tracker/components/StatsRow';
 
 import { likedByMe, likerNames } from './feedAnswer';
 import { litLevels, postSide } from './feedBody';
 import { FeedFace } from './FeedFace';
-import { numbersFit } from './feedLook';
+import { postFacts } from './feedLook';
 import { readBody, readMuscles } from './feedText';
 import type { FeedMe, FeedPerson, FeedPost as Post } from './feedTypes';
-import { FEED_WORDS, likedBy, postLines, postStats, seeAll, seenLine } from './feedWords';
+import { FEED_WORDS, likedBy, seenLine } from './feedWords';
 
 /** What a post needs from the feed around it. */
 export interface FeedAround {
@@ -48,8 +48,8 @@ export interface FeedPostActions {
   menu: (post: Post) => void;
 }
 
-const BODY = 144;
-const SHORT_BODY = 104;
+/** The body is as high as three exercises and the line under them. */
+const BODY = 104;
 
 /** Whose post it is. */
 export function whoOf(post: Pick<Post, 'person'>, { me, people, branches }: Pick<FeedAround, 'me' | 'people' | 'branches'>): { own: boolean; name: string; branch: string | null } {
@@ -70,38 +70,15 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
   const { own, name, branch } = whoOf(post, around);
   const exercises = useMemo(() => readBody(post.body), [post.body]);
   const levels = useMemo(() => litLevels(readMuscles(post.muscles)), [post.muscles]);
-  const stats = postStats(post, units);
-  const lines = postLines(exercises);
-  const more = seeAll(exercises.length);
+  const f = useMemo(() => postFacts(post, exercises, units), [post, exercises, units]);
+  const said = f.stats.map((s) => `${s.label} ${s.value}`);
   const card = { backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, paddingHorizontal: space.lg } as const;
 
-  // Always ONE row (owner's phone, 12 Oct 2026). At a large text size all numbers grow by the same part, as far as the row has
-  // room, so they keep one size and one line and no word breaks. "Total kg lifted" takes a second line.
-  const { width, fontScale } = useWindowDimensions();
-  const [row, setRow] = useState<number | null>(null);
-  const figureRoom = levels.size > 0 ? (act ? BODY : SHORT_BODY) / 2 + space.lg : 0;
-  // The first drawing takes the width of a card on a page (the example stands inside another card); the row says its true width
-  // right after it.
-  const room = row ?? width - 2 * (space.screenX + space.lg + 1) - (act ? 0 : 2 * (space.lg + 1)) - figureRoom;
-  const fit = numbersFit(stats, room, { value: type.size.h3, label: type.size.caption, gap: space.md });
-  // The SIZE shrinks, and the cap is always the same: React Native keeps the measured width of a text by its size, and not by its
-  // cap, so a text with a new cap kept its old, wider box and the kg number beside it was cut ("3,0...", 2 Jan 2027).
-  const cap = TEXT_SCALE_CAP.body;
-  const small = Math.min(1, fit / drawnGrowth(fontScale, cap));
-  const numbers = (
-    <View testID="feed-post-numbers" onLayout={(e) => setRow(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', columnGap: space.md }}>
-      {stats.map((s) => (
-        <View key={s.label} style={{ flexShrink: s.label.includes(' ') ? 1 : 0, minWidth: 0 }}>
-          <Text numberOfLines={1} maxFontSizeMultiplier={cap} style={{ fontFamily: type.monoBold, fontSize: type.size.h3 * small, color: color.ink }}>{s.value}</Text>
-          <Text numberOfLines={2} maxFontSizeMultiplier={cap} style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption * small, color: color.inkMuted, marginTop: 1 }}>{s.label}</Text>
-        </View>
-      ))}
-    </View>
-  );
-  const body = (height: number) =>
+  const title = <Text style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{f.title}</Text>;
+  const body =
     levels.size > 0 ? (
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <BodyMap levels={levels} figure={figure} height={height} labels={false} side={postSide(levels, figure)} />
+        <BodyMap levels={levels} figure={figure} height={BODY} labels={false} side={postSide(levels, figure)} />
       </View>
     ) : null;
   const nameLine = (
@@ -113,30 +90,30 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
 
   if (!act) {
     return (
-      <View accessible accessibilityLabel={[name, branch, post.name, ...stats.map((s) => `${s.label} ${s.value}`)].filter(Boolean).join(', ')} style={{ ...card, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.md }} testID="feed-post-short">
-        <View style={{ flex: 1, minWidth: 0, gap: space.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }}>
-            <FeedFace name={name} uri={around.faceOf(post.person)} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              {nameLine}
-              {branch ? (
-                <Text numberOfLines={1} style={under}>
-                  {branch}
-                </Text>
-              ) : null}
-              <Text numberOfLines={2} style={{ fontFamily: type.heading, fontSize: type.size.h3, lineHeight: 22, color: color.ink }}>
-                {post.name}
-              </Text>
+      <View accessible accessibilityLabel={[name, branch, f.title, ...said].filter(Boolean).join(', ')} style={{ ...card, gap: space.md, paddingVertical: space.md }} testID="feed-post-short">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+          <View style={{ flex: 1, minWidth: 0, gap: space.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }}>
+              <FeedFace name={name} uri={around.faceOf(post.person)} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                {nameLine}
+                {branch ? (
+                  <Text numberOfLines={1} style={under}>
+                    {branch}
+                  </Text>
+                ) : null}
+              </View>
             </View>
+            {title}
           </View>
-          {numbers}
+          {body}
         </View>
-        {body(SHORT_BODY)}
+        <StatsRow stats={f.stats} />
       </View>
     );
   }
 
-  const when = [branch, (own ? seenLine(post.showAt, around.now) : null) ?? feedDate(post.day)].filter(Boolean).join(' · ');
+  const when = [branch, (own ? seenLine(post.showAt, around.now) : null) ?? f.date].filter(Boolean).join(' · ');
   return (
     <View style={{ ...card, paddingTop: space.md, paddingBottom: own && !post.likes ? space.lg : space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
@@ -161,29 +138,26 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
       <Pressable
         onPress={() => act.open(post)}
         accessibilityRole="button"
-        accessibilityLabel={[post.name, ...stats.map((s) => `${s.label} ${s.value}`), ...lines.map((l) => `${l.sets} ${l.name}`), more].filter(Boolean).join('. ')}
-        style={{ flexDirection: 'row', gap: space.lg, paddingTop: space.md }}
+        accessibilityLabel={[f.title, ...said, ...f.rows.map((r) => r.text), f.more].filter(Boolean).join('. ')}
+        style={{ gap: space.md, paddingTop: space.md }}
         testID="feed-post-open"
       >
-        <View style={{ flex: 1, minWidth: 0, gap: space.md }}>
-          <Text numberOfLines={2} style={{ fontFamily: type.heading, fontSize: type.size.h2, lineHeight: 28, color: color.ink }}>
-            {post.name}
-          </Text>
-          {numbers}
-          <View style={{ gap: space.xs }}>
-            {lines.map((l, i) => (
-              <View key={`${i}-${l.name}`} style={{ flexDirection: 'row', gap: space.sm }}>
-                <Text style={under}>{l.sets}</Text>
-                <Text style={{ ...under, flex: 1, color: color.inkSecondary }}>{l.name}</Text>
-              </View>
+        {title}
+        <StatsRow stats={f.stats} />
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.lg }}>
+          <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
+            {f.rows.map((r) => (
+              <Text key={r.exerciseId} style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.ink }}>
+                {r.text}
+              </Text>
             ))}
+            {f.more ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary, paddingTop: space.xs }}>{f.more}</Text> : null}
           </View>
-          {more ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{more}</Text> : null}
+          {body}
         </View>
-        {body(BODY)}
       </Pressable>
 
-      <FeedFoot post={post} around={around} act={act} top={space.sm} />
+      <FeedFoot post={post} around={around} act={act} top={space.md} />
     </View>
   );
 });

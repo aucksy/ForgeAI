@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { buildBody, buildMuscles, feedItemFrom, feedKg, feedName, feedSetCount, readBody, readMuscles } from '@/shop/feed/feedText';
+import { buildBody, buildMuscles, feedItemFrom, feedKg, feedName, readBody, readMuscles } from '@/shop/feed/feedText';
 import type { FeedWorkout, FeedWorkoutExercise, FeedWorkoutSet } from '@/shop/feed/feedTypes';
 import { MUSCLES } from '@/tracker/catalog/muscles';
 import type { LogType } from '@/tracker/engine/logTypes';
@@ -181,10 +181,5 @@ describe('text that is not right', () => {
   it('a broken line is left out, the others stay', () => {
     expect(readBody('')).toEqual([]);
     expect(readBody('no tabs at all\nRow\t\tw\t50x8\nRow\t\tw\tabc').map((e) => e.name)).toEqual(['Row']);
-  });
-
-  it('the short line counts sets without warm-ups, or the warm-ups when there is nothing else', () => {
-    expect(feedSetCount(readBody('Row\t\tw\tu20x10,50x8,d40x8')[0]!)).toBe(2);
-    expect(feedSetCount(readBody('Row\t\tw\tu20x10')[0]!)).toBe(1);
   });
 });

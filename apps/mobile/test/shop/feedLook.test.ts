@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { sumFrom } from '@/shop/feed/feedAnswer';
-import { numbersFit, postFacts, postLogType, postRows, postThumbs, workoutStats } from '@/shop/feed/feedLook';
+import { postFacts, postLogType, postRows, postThumbs, workoutStats } from '@/shop/feed/feedLook';
 import { readBody } from '@/shop/feed/feedText';
 
 const MONDAY = '2026-12-28';
@@ -30,36 +30,6 @@ describe('sumFrom', () => {
     const week = '1,1,1,1';
     const broken = [null, '', 'x', '1,2;2026-12-14', '1,1,1', '1,1,1;2026-12-15;' + week, '1,1,1;2026-02-30;' + week, '1,1,1;2026-12-14;1,2,3', '1,1,1;2026-12-14;-1,2,3,4', `1,1,1;2026-09-28;${Array(15).fill(week).join(';')}`, '9'.repeat(600)];
     for (const b of broken) expect(sumFrom(b, MONDAY), String(b)).toBeNull();
-  });
-});
-
-describe('the row of numbers of a post (MAIN, 2 Jan 2027: "the same size and on one line"; no word breaks)', () => {
-  // The true widths at text size 1, measured in the app's own fonts (Space Grotesk Bold 17, Manrope Medium 11).
-  const TRUE: Record<string, number> = { '58 min': 54.2, '1h 58m': 57.4, '4,250': 47.1, '1,23,456': 69.6, '12': 17.8, '1': 7.7, Time: 25.3, 'Total kg lifted': 40.2, Records: 42.6, Record: 36.8 };
-  const SIZE = { value: 17, label: 11, gap: 12 };
-  const row = (...v: [string, string][]) => v.map(([label, value]) => ({ label, value }));
-  const LONG = row(['Time', '1h 58m'], ['Total kg lifted', '1,23,456'], ['Records', '12']);
-  const needs = (s: typeof LONG, grow: number) => s.reduce((n, x) => n + Math.max(TRUE[x.value]!, TRUE[x.label]!) * grow, 24);
-
-  it('the longest numbers at his text size on a phone of 360: all in, nothing cut, and not smaller than at text size 1', () => {
-    const grow = Math.min(1.3, numbersFit(LONG, 198, SIZE));
-    expect(needs(LONG, grow)).toBeLessThanOrEqual(198);
-    expect(grow).toBeGreaterThanOrEqual(1);
-  });
-  it('a usual post grows too, as far as the row has room', () => {
-    const usual = row(['Time', '58 min'], ['Total kg lifted', '4,250'], ['Record', '1']);
-    const grow = Math.min(1.3, numbersFit(usual, 198, SIZE));
-    expect(needs(usual, grow)).toBeLessThanOrEqual(198);
-    expect(grow).toBeGreaterThan(1.1);
-  });
-  it('two numbers take the whole text size of the phone; a very small phone gets smaller letters', () => {
-    expect(numbersFit(LONG.slice(0, 2), 198, SIZE)).toBeGreaterThan(1.3);
-    const grow = numbersFit(LONG, 158, SIZE);
-    expect(grow).toBeLessThan(1);
-    expect(needs(LONG, grow) - 24).toBeLessThanOrEqual(158 - 24);
-  });
-  it('no number at all: nothing to fit', () => {
-    expect(numbersFit([], 198, SIZE)).toBe(1);
   });
 });
 

@@ -8,9 +8,6 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** The phone's text size: 1.3 is the owner's. */
-const bigText = vi.hoisted(() => ({ fontScale: 1 }));
-
 async function phonePart(): Promise<Record<string, unknown>> {
   const { createElement: el } = await import('react');
   const { nativePart } = await import('../helpers/draw');
@@ -18,7 +15,7 @@ async function phonePart(): Promise<Record<string, unknown>> {
   return nativePart({
     FlatList: (p: List) => el('View', null, p.ListHeaderComponent as never, ...p.data.map((d) => el('View', { key: p.keyExtractor(d) } as object, p.renderItem({ item: d }) as never)), p.ListFooterComponent as never),
     RefreshControl: () => null,
-    useWindowDimensions: () => ({ width: 360, height: 800, scale: 3, fontScale: bigText.fontScale }),
+    useWindowDimensions: () => ({ width: 360, height: 800, scale: 3, fontScale: 1 }),
     useRouter: () => ({ push: () => undefined, navigate: () => undefined }),
     Image: (p: { source: { uri: string }; onError: () => void }) => el('Image', { testID: `photo:${p.source.uri}`, onPress: p.onError } as object),
   });
@@ -75,13 +72,13 @@ vi.mock('@/components/ui', async () => {
   };
 });
 
-import { groupInt } from '@/lib/numberFormat';
 import { likedByMe, postsOf, sumFrom } from '@/shop/feed/feedAnswer';
 import { PRIVACY_URL, TERMS_URL } from '@/shop/joinTerms';
 import { litLevels, postSide } from '@/shop/feed/feedBody';
 import { FeedFace } from '@/shop/feed/FeedFace';
 import { FeedFinishLine } from '@/shop/feed/FeedFinishLine';
 import { FeedLikersSheet } from '@/shop/feed/FeedLikersSheet';
+import { postFacts } from '@/shop/feed/feedLook';
 import { feedTab, findPost } from '@/shop/feed/feedNow';
 import { FeedPart, type FeedPartActions, type FeedPartProps, type FeedView } from '@/shop/feed/FeedPart';
 import { FeedPost, type FeedAround } from '@/shop/feed/FeedPost';
@@ -90,10 +87,12 @@ import { FeedProfile } from '@/shop/feed/FeedProfile';
 import { feedSample } from '@/shop/feed/feedQaSample';
 import { FeedReportSheet } from '@/shop/feed/FeedReportSheet';
 import { FeedSettings, hasShareRows, ShareRows } from '@/shop/feed/FeedSettings';
-import { readMuscles } from '@/shop/feed/feedText';
+import { readBody, readMuscles } from '@/shop/feed/feedText';
 import type { FeedList } from '@/shop/feed/feedTypes';
 import { FeedWorkout } from '@/shop/feed/FeedWorkout';
 import { RankingPage, type RankingView } from '@/shop/feed/RankingPage';
+import { FeedCardView } from '@/tracker/components/profile/FeedCard';
+import { StatsRow } from '@/tracker/components/StatsRow';
 
 import { draw, phone, type Drawn } from '../helpers/draw';
 
@@ -128,7 +127,8 @@ describe('the feed with posts', () => {
     // The ranking is one row over the cards (owner, 31 Dec 2026).
     expect(p.words().slice(1, 3)).toEqual(['Asha R.', 'Monday, 28 Dec 2026']);
     expect(t.indexOf('Push 1')).toBeLessThan(t.indexOf('Arjun M.'));
-    expect(t).toContain('See all 12 exercises');
+    expect(t).toContain('See 9 more exercises');
+    expect(t).not.toContain('See all');
     expect(t).not.toMatch(/people share|My page|past 90 days/);
     expect(t).not.toMatch(/volume|session|leaderboard|\bToday\b|\bLast\b/i);
   });
@@ -138,56 +138,43 @@ describe('the feed with posts', () => {
     expect(all(shown('five'))).toContain('4,388');
   });
 
-  it('the numbers of a post: one size for all, no word in two parts, also after the row says its true width', async () => {
-    const post = { ...findPost(sample('five'), 12)!, minutes: 118, kg: 123456, records: 12 };
-    type Part = { props: { style: { fontSize?: number; flexShrink?: number }; maxFontSizeMultiplier?: number; adjustsFontSizeToFit?: boolean; children: Part[] & string } };
-    const open = (act_?: typeof act) => {
-      const p = draw(createElement(FeedPost, { post, around: around(), act: act_ }));
-      const columns = () => p.byId('feed-post-numbers').children as unknown as Part[];
-      const size = () => {
-        const texts = columns().map((c) => c.props.children as Part[]);
-        expect(texts.map((t) => String(t[0]!.props.children))).toEqual(['1h 58m', groupInt(123456), '12']);
-        // Each number shrinks or grows with the others, never alone.
-        expect(texts.every((t) => t[0]!.props.adjustsFontSizeToFit === undefined)).toBe(true);
-        expect(new Set(texts.map((t) => t[0]!.props.style.fontSize)).size).toBe(1);
-        // The cap NEVER changes with the room: the phone keeps the old width of a text whose cap is new, and the number beside it is cut.
-        expect(new Set(texts.flatMap((t) => [t[0]!.props.maxFontSizeMultiplier, t[1]!.props.maxFontSizeMultiplier]))).toEqual(new Set([1.6]));
-        return texts[0]![0]!.props.style.fontSize!;
-      };
-      const says = async (wide: number) => {
-        (p.byId('feed-post-numbers').onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: wide } } });
-        await p.settle();
-      };
-      return { columns, size, says };
-    };
-    const page = open(act);
-    expect(page.size()).toBe(17);
-    // "Time" and "Records" keep their width; only "Total kg lifted" may take a second line.
-    expect(page.columns().map((c) => c.props.style.flexShrink)).toEqual([0, 1, 0]);
-    await page.says(150);
-    expect(page.size()).toBeLessThan(17);
-    // A large text size (1.3, the owner's phone): the numbers grow only as far as the row has room.
-    bigText.fontScale = 1.3;
-    try {
-      const big = open(act);
-      expect(big.size()).toBeLessThan(17);
-      expect(big.size() * 1.3).toBeGreaterThan(17);
-      // The example stands inside another card: its FIRST drawing has the right room already, so the true width changes nothing.
-      const example = open();
-      const first = example.size();
-      expect(first).toBeLessThan(big.size());
-      await example.says(360 - 2 * (20 + 16 + 1) - 2 * (16 + 1) - 52 - 16);
-      expect(example.size()).toBeCloseTo(first, 5);
-    } finally {
-      bigText.fontScale = 1;
+  /** The looks and the words of the texts that a part draws itself, and the numbers it gives to the shared row, in order. */
+  const looks = (node: unknown): string[] => {
+    if (Array.isArray(node)) return node.flatMap(looks);
+    const e = node as { type?: unknown; props?: { style?: { fontFamily?: string; fontSize?: number; color?: string }; stats?: { label: string; value: string }[]; children?: unknown } } | null;
+    if (!e?.props) return [];
+    if (e.type === StatsRow) return [`numbers ${e.props.stats!.map((x) => `${x.label} ${x.value}`).join(', ')}`];
+    if (typeof e.props.children === 'string') return [[e.props.children, e.props.style?.fontFamily, e.props.style?.fontSize, e.props.style?.color].join(' ')];
+    return looks(e.props.children);
+  };
+
+  it("the workout on a post has the words, sizes and colours of the app's own workout card (owner, 2 Jan 2027)", () => {
+    for (const more of [{}, { minutes: 118, kg: 123456, records: 1 }, { kg: 0, records: 0 }]) {
+      const post = { ...findPost(sample('five'), 12)!, ...more };
+      const facts = postFacts(post, readBody(post.body), 'metric');
+      const own = draw(createElement(FeedCardView, { facts, thumbs: new Map(), name: 'Asha R.', photoUri: null, face: null, onOpen: () => undefined, buttons: null, buttonCount: 1 }));
+      const card = looks(own.byId('feed-card-open').children).filter((x) => !/^(Asha R\.|Monday, 28 Dec 2026) /.test(x));
+      expect(card.length).toBe(6);
+      const feed = draw(createElement(FeedPost, { post, around: around(), act }));
+      expect(looks(feed.byId('feed-post-open').children)).toEqual(card);
+      // The example on the first page: the same name and the same numbers.
+      const short = draw(createElement(FeedPost, { post, around: around() }));
+      expect(looks(short.byId('feed-post-short').children).slice(-2)).toEqual(card.slice(0, 2));
     }
+  });
+
+  it('nothing lifted: the reps, as on the own card', () => {
+    const post = { ...findPost(sample('five'), 12)!, kg: 0, records: 0 };
+    const w = draw(createElement(FeedPost, { post, around: around(), act })).words();
+    expect(w).toContain('Reps');
+    expect(w.join('|')).not.toMatch(/kg lifted|Record/);
   });
 
   it('an own post is a full card from the first second; the time stands in place of the date until mates see it', () => {
     const post = findPost(sample('five'), 11)!;
     const own = draw(createElement(FeedPost, { post, around: around(), act }));
     expect(own.has('feed-like')).toBe(false);
-    expect(own.words()).toEqual(expect.arrayContaining(['Arjun M.', 'Pull 1', '58 min', 'Total kg lifted', 'Pull-Up', 'See all 4 exercises']));
+    expect(own.words()).toEqual(expect.arrayContaining(['Arjun M.', 'Pull 1', '58 min', 'Total kg lifted', '3 sets Pull-Up', 'See 1 more exercise']));
     expect(own.words()[1]).toMatch(/^Gym mates see it (at|tomorrow at) /);
     expect(all(own)).not.toContain('Monday, 28 Dec 2026');
     const later = draw(createElement(FeedPost, { post, around: around('five', { now: NOW + 24 * 3600_000 }), act }));
@@ -278,7 +265,7 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
     await p.tap('share-details');
     const t = all(p);
     for (const s of ['Arjun M.', 'Pull 1', 'the totals and chart of your Profile', 'They never see:', "Your gym's ranking also shows", 'Turn it off at any time in Settings.', 'Wrong name? The front desk can change it.', '58 min', 'figure']) expect(t).toContain(s);
-    expect(t).not.toMatch(/Gym mates see it|Pull-Up|Seated Cable Row|\d sets|See all/);
+    expect(t).not.toMatch(/Gym mates see it|Pull-Up|Seated Cable Row|\d sets|more exercise/);
     expect(p.byId('feed-post-short').accessibilityLabel).toBe('Arjun M., Pull 1, Time 58 min, Total kg lifted 3,072, Record 1');
     expect(p.has('feed-like') || p.has('feed-more')).toBe(false);
     await p.tap('share-details');
@@ -580,6 +567,7 @@ describe('never a look-alike of a page that the app has (owner, 28 Dec 2026)', (
     return [...src.matchAll(/import \{([^}]*)\} from '@\/tracker\/components\//g)].map((m) => m[1]).join(',');
   };
   it.each([
+    ['FeedPost.tsx', ['StatsRow', 'TopButton']],
     ['FeedProfile.tsx', ['ProfileHead', 'HistoryChartCard', 'MonthHeading', 'FeedCardView']],
     ['FeedWorkout.tsx', ['WorkoutHead', 'WorkoutStats', 'ExerciseSetsCard']],
   ])('%s takes the shared parts', (file, parts) => {

@@ -18,8 +18,6 @@ export const FEED_MAX_BODY_BYTES = 6000;
 export const FEED_MAX_MUSCLES_CHARS = 120;
 /** Posts in one answer, and posts kept on the phone. */
 export const FEED_PAGE = 40;
-/** Exercises a post shows before "See all 12 exercises". */
-export const FEED_EXERCISES_SHOWN = 3;
 
 // ------------------------------------------------------------------ a workout before it becomes a post
 
