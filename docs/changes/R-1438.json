@@ -1,0 +1,82 @@
+{
+  "id": "R-1438",
+  "title": "Tell members in the app first, WhatsApp second (F687)",
+  "lane": "full",
+  "family": "Personal messages of the gym: fees, plan ending, plan ended, birthday, welcome, we miss you, years with the gym (F687)",
+  "findings": [
+    "F687",
+    "openspec/changes/app-first-messages"
+  ],
+  "approved_by": "Owner, 2 Jan 2027, about 10:03 (MAIN chat), for the look and the build: \"Good with messages design too\". Owner, 2 Jan 2027, 10:29 (MAIN chat), about limits: \"We need to prioritize GYM owners requirements as they will pay us so I dont want to set unnecessary limits for them\". NOT the database step and NOT the live step: each needs its own yes by name.",
+  "status": "active",
+  "waiting_for": "The build: part 1 (database) runs in the try-out; parts 2 to 4 follow.",
+  "session_id": "e2744821-a99c-4af6-b39c-9b21261fe330",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0242_app_first_messages.sql",
+    "supabase/tests/0242_app_first_messages.sql",
+    "supabase/tests/security.sql",
+    "scripts/ci/app_first_race.sh",
+    "scripts/ci/gym_feed_undo.sh",
+    ".github/workflows/ci.yml",
+    ".github/workflows/f687-db-tryout.yml",
+    "apps/dashboard/",
+    "deploy/panel/",
+    "docs/legal/",
+    "openspec/changes/app-first-messages/",
+    "docs/changes/R-1438.json"
+  ],
+  "screens": [
+    "Message page of a list (panel)",
+    "Message page of one member (panel)",
+    "Sent in the app (panel)"
+  ],
+  "neighbour_screens": [
+    "Inbox of the gym (member app, not changed)",
+    "WhatsApp one by one (panel)"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "The member app does not change. iPhone pop-ups open with F444; until then these members stand under WhatsApp.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md and the impact map in design.md of openspec/changes/app-first-messages."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md, version 7. The look: owner yes of 2 January 2027 (Gate in proposal.md)."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/app-first-messages/review.md: two looks on 1 January 2027, all finds answered."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
