@@ -99,13 +99,14 @@ describe('R-630 3d: the tick version is the notice date', () => {
       if (c.says === null) expect(said, c.name).toBeNull();
       else expect(said ?? 'no problem', c.name).toContain(c.says);
     }
-    // Seven entries: the watch steps (25 Dec 2026), the private link on a receipt the gym sends to its own member
+    // Eight entries: the watch steps (25 Dec 2026), the private link on a receipt the gym sends to its own member
     // (R-1181, 26 Dec 2026), check-in by location, which asks on its own page (R-1208), MettleUp Plus for life, which
     // uses only what MettleUp has already for a signed-in member (R-1405, 29 Dec 2026), and its two pools of places, one for
     // each phone type, with the same data for the same gift (R-1409), F673 (1 Jan 2027): the winners' list of a challenge has
     // the number of days too, for the same gym and the same one thing, and the Gym feed, whose yes stands at its own switch
-    // (R-1402). Another one is a decision, not a habit: name it here.
-    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(7);
+    // (R-1402). R-1438: the gym's message about the member's own plan or fee in the app, with data the gym has, only to that member.
+    // Another one is a decision, not a habit: name it here.
+    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(8);
     expect((noTickEntries(NO_TICK_NEEDED) ?? []).filter((e) => String(e.why).startsWith('R-1402:'))).toHaveLength(1);
     expect((noTickEntries(NO_TICK_NEEDED) ?? []).filter((e) => String(e.why).startsWith('R-1409:'))).toHaveLength(1);
     expect((noTickEntries(NO_TICK_NEEDED) ?? []).filter((e) => String(e.why).startsWith('F673:'))).toHaveLength(1);

@@ -19,7 +19,9 @@ const MAX_WORDS = 120;
 // 1,500 letters are about 400 more words of input at most, and both stay out of the prompt until they are live.
 // Raised to 50,000 (R-1402, 1 Jan 2027): the owner's article about the Gym feed, 700 letters; the member's article comes with the
 // app. About 250 more words of input at most, and both stay out of the prompt until they are live.
-const MAX_TOTAL_CHARS = 50000;
+// Raised to 51,000 (R-1438, 2 Jan 2027): the owner's article about messages to a list of members in the app, 750 letters. About 250
+// more words of input at most, and it stays out of the prompt until it is live.
+const MAX_TOTAL_CHARS = 51000;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 
@@ -225,6 +227,16 @@ test('F220: "Message your gym" and "Member messages" are in the live help, and n
   assert.equal(top('how do I reply to a member message', 'admin')[0], 'answer-member-messages');
   assert.equal(top('member ka message kahan dikhega', 'admin')[0], 'answer-member-messages');
   assert.ok(top('Where do I see member complaints?', 'admin').includes('member-messages-who-reads'));
+});
+
+// R-1438 (F687): two rules for two kinds of messages. The help must not say that the front desk can send nothing, and the limit of
+// "Messages & offers" must not read as a limit of the messages about a member's own plan.
+test('R-1438: help keeps the messages from "Messages & offers" apart from the messages about a member\'s own plan', () => {
+  const text = (id) => ALL_HELP_ARTICLES.find((a) => a.id === id).text;
+  assert.ok(text('send-messages-to-members').includes('Only the owner can send from here.'));
+  assert.ok(text('who-was-messaged').includes('From the 3rd message of a day in "Messages & offers", phones stay silent'));
+  const list = text('message-members-in-app');
+  for (const w of ['"Message all"', '"Who gets it"', 'The front desk can send these.', 'do not count in your 10 messages a day', 'never shows a fee amount', 'already got 2 messages today']) assert.ok(list.includes(w), w);
 });
 
 test('F220: the messaging articles name the real screens and buttons, and the rule of who reads what', () => {

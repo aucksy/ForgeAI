@@ -308,7 +308,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Send a message or offer to members',
     text:
-      '1. Open "Messages & offers" (on a phone, under More). Only the owner can send. ' +
+      '1. Open "Messages & offers" (on a phone, under More). Only the owner can send from here. ' +
       '2. Under "Pick a message", choose a message and change the words if you want. ' +
       '3. Under "Who gets it", pick the group. ' +
       '4. To send in the app, tap "Send in the app", then "Yes, send". You can pick a day and time. ' +
@@ -325,7 +325,25 @@ export const ALL_HELP_ARTICLES = [
     text:
       'A line like "Meena opened WhatsApp with “Plan ending” (today, 10:40 am)" shows who did it. ' +
       'It does not prove that the message was sent. ' +
-      'From the 3rd message of a day phones stay silent, but "Gym closed" always shows a pop-up.',
+      'From the 3rd message of a day in "Messages & offers", phones stay silent, but "Gym closed" always shows a pop-up.',
+  },
+  {
+    // R-1438 (F687, app-first-messages): the buttons show only when the gym server has file 0242, which goes live after the panel.
+    id: 'message-members-in-app',
+    who: 'owner',
+    unreleased: 'db 0242: the gym server sends these messages in the app from this file on (R-1438)',
+    title: 'Message a list of members in the app, or one member',
+    text:
+      '1. Open Members and pick a list, such as "Has dues". ' +
+      '2. Tap "Message all". ' +
+      '3. Read the message. Under "Who gets it", tap a row for the names. ' +
+      '4. Tap "Send to … in the app". The pop-up never shows a fee amount. ' +
+      '5. Tap "WhatsApp the other …" for members the app does not reach. ' +
+      'For one member, tap "Message" on their page. ' +
+      'The front desk can send these. They do not count in your 10 messages a day, and always show a pop-up. ' +
+      'A yellow note says when members already got 2 messages today. ' +
+      'Each kind goes to a member once a day. ' +
+      'A line like "Meena told them in the app" shows who sent it.',
   },
   {
     id: 'workout-offer-admin',

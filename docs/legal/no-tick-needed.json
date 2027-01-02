@@ -2,6 +2,13 @@
   "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device (not saved, not sent), or for data that a gym or MettleUp has already and sends only to the person it is about, or, since R-1208, for a feature that is off until the member says yes to it on its own page in the app; then the reason says what is sent. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
   "notices": [
     {
+      "notice": "2027-01-04",
+      "tick": "2026-12-28",
+      "why": "R-1438 (F687): the gym can send a member a message about the member's own plan or fee in the app too. No new tick: the gym has this data already (the name, the plan, what is due) and writes the same words to the same member on WhatsApp today. The message goes only to the member it is about, nobody new gets it, and the pop-up on a locked phone never shows an amount. The words are deleted after 90 days, or sooner when the member leaves the gym. A member who does not want these messages in the app switches off \"Messages from my gym\".",
+      "en": "59196203b5da7c4d7d49b99031f588c4db4ce0030262ac233b03361d15bc9c80",
+      "hi": "8dc2d26cf18dfa96ff2d21ece3e327ce308c3dfbfbe23453f39b271379434aac"
+    },
+    {
       "notice": "2027-01-03",
       "tick": "2026-12-28",
       "why": "R-1402: the Gym feed and the ranking for members who share. No new tick for all members, because it is off until the member turns on the switch \"Share my workouts with gym mates\". The line at the switch says that the member then agrees to the terms and the privacy notice, with a link to each, and the server keeps that yes with the version of the papers (FEED_TERMS_VERSION in joinTerms.ts). What is sent then: the name on the gym's list, the bio, the numbers and the chart of the Profile, each new workout (never the hour), likes, and a small copy of the profile photo while \"Show my photo\" is on (it starts on, and the line at the switch then names the photo); reports and blocks when the member uses them. The gym's team can see the posts and the photo of a member who shares. A member who does not turn it on sends nothing new, and other members see less than before: this version of the app has no list with the numbers of members who do not share. The gym still gets the same two numbers for each day.",

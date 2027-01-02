@@ -113,7 +113,7 @@ export async function handleProxy(request, url, env, fetchImpl = fetch) {
 export const PUSH_RPCS = [
   'owner_send_message', 'owner_save_offer', 'owner_answer_question', 'owner_confirm_challenge_reward',
   'owner_decide_plan_request', 'owner_request_report', 'owner_set_order_status', 'owner_talk_reply',
-  'owner_save_diet_plan', 'owner_save_measurement',
+  'owner_save_diet_plan', 'owner_save_measurement', 'desk_notice_send',
 ];
 export function wantsPush(request, url, status) {
   if (request.method !== 'POST' || status < 200 || status >= 300) return false;

@@ -224,3 +224,6 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   any AI.
 - 1 Jan 2027, R-1402: the AI Assistant knows one more page, "Gym feed", and a new help article tells the owner how to use it. Both go live with that page.
   The AI cannot read the feed, its photos or its reports, and has no tool for them. The credits are the same. No new data goes to any AI.
+- 2 Jan 2027, R-1438 (F687): a new help article tells the owner how to message a list of members in the app, so the AI can answer that question. It is hidden
+  until the gym server has the part (file 0242). The list of pages says that Members can message a list. The AI has no tool that sends these messages, and
+  its own messages to a group stay as they are. The credits are the same. No new data goes to any AI.

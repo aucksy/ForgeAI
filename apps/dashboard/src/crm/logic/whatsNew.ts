@@ -1380,6 +1380,20 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1438 (F687, app-first-messages): moves to ADMIN_NEWS at the first panel deploy after file 0242 is live. Until then the panel
+    // shows only the WhatsApp buttons. Words: member-words, 2 Jan 2027.
+    id: 'pending-app-first-messages',
+    lines: [
+      {
+        text: 'New: message a whole list of members in the app with one tap. Open Members, pick a list such as “Has dues”, and tap “Message all”. WhatsApp is still there for members without the app.',
+        go: { label: 'Open Members', path: '/members' },
+      },
+      {
+        text: 'These messages do not count in your 10 messages a day. A yellow note tells you when members already got 2 or more messages from your gym today.',
+      },
+    ],
+  },
+  {
     // R-1424 (F664), R-1208 (F221): moves to ADMIN_NEWS at the first panel deploy after the owner taps "Start the offer" in HQ
     // (app 0.89.0 is on Google Play for everyone). Until then the setup step it opens is not there (ui/spotStepStore.ts). No
     // `feature` dot: "Set up your gym" is not in the menu.
