@@ -33,7 +33,7 @@ A member who shares SHALL be able to report a post or a person, and SHALL never 
 
 #### Scenario: report a post
 - **WHEN** a member picks "Report this post" and a reason ("Rude or sexual", "The photo is not okay", "Pretends to be someone else", "Something else")
-- **THEN** the post is gone from this member's feed at once, the app says "Thank you. The gym's team and MettleUp will look at it within 24 hours"
+- **THEN** the post is gone from this member's feed at once, the app says "Thank you. We will look at it within 24 hours"
 - **AND** the page offers "Block this person too"
 
 #### Scenario: report a person

@@ -22,7 +22,7 @@
  */
 import { fmtInt } from '@/lib/format';
 import { kgToShown, workoutLiftedWords, type UnitSystem } from '@/lib/units';
-import { countWord } from '@/lib/words';
+import { countWord, recordsLabel } from '@/lib/words';
 import { fmtTotalDistance } from '@/tracker/engine/logTypes';
 import { monthTitle } from '@/tracker/lib/months';
 
@@ -103,7 +103,7 @@ export function feedCardFacts(item: CardItem, records: number, units: UnitSystem
     stats.push({ label: workoutLiftedWords(units, true), value: fmtInt(kgToShown(item.totalVolumeKg, units)) });
   } else if (reps > 0) stats.push({ label: 'Reps', value: fmtInt(reps) });
   else if (item.distanceM > 0) stats.push({ label: 'Distance', value: fmtTotalDistance(item.distanceM) });
-  if (records > 0) stats.push({ label: 'Records', value: fmtInt(records) });
+  if (records > 0) stats.push({ label: recordsLabel(records), value: fmtInt(records) });
 
   const all = item.exercises
     .map((g) => ({ exerciseId: g.exercise.id, name: g.exercise.name, n: working(g).length }))

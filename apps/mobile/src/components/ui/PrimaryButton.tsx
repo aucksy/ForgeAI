@@ -42,7 +42,7 @@ export function PrimaryButton({ label, onPress, loading, disabled, icon, accessi
       onPress={onPress}
       disabled={inactive}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={loading ? { busy: true } : undefined}
+      accessibilityState={{ busy: Boolean(loading) }}
       style={{
         borderRadius: radius.pill,
         opacity: disabled ? 0.45 : 1,

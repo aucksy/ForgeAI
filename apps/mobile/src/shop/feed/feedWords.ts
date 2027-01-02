@@ -6,7 +6,7 @@
 import { tinyDate, toISO } from '@/lib/date';
 import { fmtInt, fmtTotalTime } from '@/lib/format';
 import { kgToShown, type UnitSystem, workoutLiftedWords } from '@/lib/units';
-import { countWord } from '@/lib/words';
+import { countWord, recordsLabel } from '@/lib/words';
 import { feedDate } from '@/tracker/services/feedCard';
 import { clockTime } from '@/tracker/services/finishCheck';
 
@@ -60,7 +60,7 @@ export function postStats(p: Pick<FeedPostText, 'minutes' | 'kg' | 'records'>, u
   const out: { label: string; value: string }[] = [];
   if (p.minutes > 0) out.push({ label: 'Time', value: fmtTotalTime(p.minutes * 60) });
   if (p.kg >= 0.5) out.push({ label: workoutLiftedWords(u, true), value: fmtInt(kgToShown(p.kg, u)) });
-  if (p.records > 0) out.push({ label: 'Records', value: fmtInt(p.records) });
+  if (p.records > 0) out.push({ label: recordsLabel(p.records), value: fmtInt(p.records) });
   return out;
 }
 
@@ -272,7 +272,7 @@ export const FEED_WORDS = {
     photo: 'The photo is not okay',
     pretend: 'Pretends to be someone else',
     other: 'Something else',
-    thanks: "Thank you. The gym's team and MettleUp will look at it within 24 hours.",
+    thanks: 'Thank you. We will look at it within 24 hours.',
     done: 'Done',
     already: 'We have your report.',
   },

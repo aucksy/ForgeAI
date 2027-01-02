@@ -22,6 +22,7 @@
  */
 import { trimNum, fmtInt } from '@/lib/format';
 import { kgToShown, weightUnitOf, workoutLiftedWords, type UnitSystem } from '@/lib/units';
+import { recordsLabel } from '@/lib/words';
 import type { SetEntry } from '@/types/models';
 
 import type { TrackedSetEntry } from '../db/exerciseHistory';
@@ -69,7 +70,7 @@ export function detailStats(
   // 9 Dec 2026): every "Records" number counts records (`recordsTotal`), here, on the feed card, Profile,
   // Charts and the Records page, so this workout's number is its rows in the Records list.
   const records = recordsTotal(data.records ?? []);
-  if (records > 0) out.push({ label: 'Records', value: fmtInt(records) });
+  if (records > 0) out.push({ label: recordsLabel(records), value: fmtInt(records) });
   return out;
 }
 
