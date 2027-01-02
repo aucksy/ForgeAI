@@ -290,10 +290,11 @@ appId: com.mettleup.app
           timeout: 40000
       # NEGATIVE, from the top of the feed to its final post
       - assertNotVisible: ".*Gym mates see it.*"
-      - runFlow:
-          file: sub-see.yaml
-          env:
-            FIND: "^Dev P[.], .*"
+      # below: the final post stands under 6 others; sub-see looks down for 15 seconds only, and that ended 1 move too early (TF-695)
+      - scrollUntilVisible:
+          element: "^Dev P[.], .*"
+          direction: DOWN
+          timeout: 90000
       - assertNotVisible: ".*Gym mates see it.*"
 - runFlow:
     when:
