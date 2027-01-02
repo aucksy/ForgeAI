@@ -112,10 +112,12 @@ appId: com.mettleup.app
       true: ${STAGE == 'report'}
     commands:
       - runFlow: sub-gym-feed.yaml
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^Meera I[.], .*"
+      # below: the post stands some posts down; the shared helper looks for 15 seconds only, too short for a long feed (TF-695)
+      - scrollUntilVisible:
+          element: "^Meera I[.], .*"
+          direction: DOWN
+          centerElement: true
+          timeout: 60000
       # in-view: brought to the middle just above
       - tapOn: "^Meera I[.], .*"
       # in-view: the profile opens at its top
@@ -165,10 +167,12 @@ appId: com.mettleup.app
       true: ${STAGE == 'block'}
     commands:
       - runFlow: sub-gym-feed.yaml
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^Kabir S[.], .*"
+      # below: the post stands some posts down; the shared helper looks for 15 seconds only, too short for a long feed (TF-695)
+      - scrollUntilVisible:
+          element: "^Kabir S[.], .*"
+          direction: DOWN
+          centerElement: true
+          timeout: 60000
       # in-view: brought to the middle just above
       - tapOn: "^Kabir S[.], .*"
       # in-view: the profile opens at its top
@@ -230,7 +234,8 @@ appId: com.mettleup.app
           visible: "^You have not blocked anybody[.]$"
           timeout: 20000
       - runFlow: sub-gym-feed.yaml
-      - runFlow:
-          file: sub-see.yaml
-          env:
-            FIND: "^Kabir S[.], .*"
+      # below: the post stands some posts down; the shared helper looks for 15 seconds only, too short for a long feed (TF-695)
+      - scrollUntilVisible:
+          element: "^Kabir S[.], .*"
+          direction: DOWN
+          timeout: 60000
