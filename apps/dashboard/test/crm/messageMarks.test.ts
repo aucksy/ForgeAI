@@ -10,7 +10,7 @@ const listMessageMarks = vi.fn();
 const markMessage = vi.fn();
 const listNotices = vi.fn();
 vi.mock('../../src/crm/shop/api', () => ({ listMessageMarks, markMessage }));
-vi.mock('../../src/crm/shop/appNoticeApi', () => ({ listNotices }));
+vi.mock('../../src/crm/shop/appNoticeApi', async (real) => ({ ...(await real<object>()), listNotices }));
 
 const ist = (s: string) => Date.parse(`${s}+05:30`);
 const NOW = ist('2026-12-24T10:42:00');
@@ -199,6 +199,14 @@ describe('one reading and writing for the whole panel', () => {
     await shop.readNotices('k1');
     expect(shop.noticeMarkOf('k1', 'm2')).not.toBeNull();
     expect(listMessageMarks).toHaveBeenCalledTimes(1);
+  });
+
+  it('F687: for a trainer there are no messages in the app, and the WhatsApp lines stay', async () => {
+    listNotices.mockRejectedValueOnce(new Error('NOT_ALLOWED'));
+    listMessageMarks.mockResolvedValueOnce([mark()]);
+    expect(await shop.readMessageMarks('k1')).toBe(true);
+    expect(shop.noticesOff('k1')).toBe(true);
+    expect(shop.messageMarkOf('k1', 'm1')).not.toBeNull();
   });
 
   it('F687: a server without messages in the app keeps the WhatsApp lines, and the other way round', async () => {

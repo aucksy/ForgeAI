@@ -724,8 +724,9 @@ test('a trainer', async ({ page, browser }) => {
   await show(hers, { ...PHONE, path: '/members' });
   await openOne(hers, 'p1');
   await see(part(hers, 'notice-whatsapp-one'));
-  await expect.poll(() => st.looks.length).toBeGreaterThan(0);
   await expect(part(hers, 'notice-send-one')).toHaveCount(0);
+  await expect(part(hers, 'notice-reason')).toHaveCount(0); // no "We could not see who has the app."
+  await expect(part(hers, 'notice-again')).toHaveCount(0);
   await expect(tabs(hers)).toHaveCount(0);
   await shot(hers, 'trainer-one-member');
   expect(st.sends).toHaveLength(0);

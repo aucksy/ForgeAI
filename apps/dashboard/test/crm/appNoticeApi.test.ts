@@ -38,9 +38,11 @@ describe('the look', () => {
     expect(r.end === 'ok' && r.look.full).toBe(true);
   });
 
-  it('a server without 0242 is "old"; every other fault and an answer that is not readable is "failed"', async () => {
-    call.mockRejectedValueOnce(NO_FUNCTION);
-    expect(await look()).toEqual({ end: 'old' });
+  it('a server without 0242, and a trainer, are "old"; every other fault and an answer that is not readable is "failed"', async () => {
+    for (const none of [NO_FUNCTION, new Error('NOT_ALLOWED')]) {
+      call.mockRejectedValueOnce(none);
+      expect(await look()).toEqual({ end: 'old' });
+    }
     for (const bad of [null, [], { ok: false }, { ok: true, title: 'T' }]) {
       call.mockResolvedValueOnce(bad);
       expect(await look(), JSON.stringify(bad)).toEqual({ end: 'failed' });

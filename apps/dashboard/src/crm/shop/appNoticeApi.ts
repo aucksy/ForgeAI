@@ -44,7 +44,13 @@ export function partsOfList(ids: readonly string[]): string[][] {
   return Array.from({ length: parts }, (_, i) => ids.slice(i * size, (i + 1) * size));
 }
 
-/** 'old' = this gym's server does not have 0242. 'failed' = no answer, or refused. */
+/**
+ * No messages in the app for this sign-in: this gym's server does not have 0242, or the person is a trainer (the server lets
+ * only the owner and the front desk). The page is then the WhatsApp page of before, with no app button and no fault line.
+ */
+export const noNoticesHere = (e: unknown): boolean => isNoSuchFunction(e) || /\bNOT_ALLOWED\b/.test(String((e as { message?: unknown } | null)?.message ?? e));
+
+/** 'old' = no messages in the app here (`noNoticesHere`). 'failed' = no answer, or refused. */
 export type LookEnd = { end: 'ok'; look: NoticeLook } | { end: 'old' } | { end: 'failed' };
 
 /** Who gets this message in the app, with the words each of them reads. Never throws. */
@@ -59,7 +65,7 @@ export async function lookNotice(key: string, o: { kind: MessageKind; lang: Mess
     );
     return { end: 'ok', look: { ok: true, title: answers[0]?.title ?? '', full: answers.some((a) => a.full), people: answers.flatMap((a) => a.people) } };
   } catch (e) {
-    if (isNoSuchFunction(e)) return { end: 'old' };
+    if (noNoticesHere(e)) return { end: 'old' };
     console.warn('[messages] who gets this in the app was not read', e);
     return { end: 'failed' };
   }
@@ -103,7 +109,7 @@ export async function sendNotice(key: string, o: { kind: MessageKind; lang: Mess
     o.once.answered();
     return { end: 'sent', sent: { ok: true, messageId: typeof r.messageId === 'string' ? r.messageId : null, sent: r.sent, notSent: peopleOf(r.notSent), ...(r.again === true ? { again: true } : {}) } };
   } catch (e) {
-    if (isNoSuchFunction(e)) return { end: 'old' };
+    if (noNoticesHere(e)) return { end: 'old' };
     console.warn('[messages] the message in the app did not go', e);
     if (!saidNo(e)) return { end: 'no_answer' };
     o.once.answered();

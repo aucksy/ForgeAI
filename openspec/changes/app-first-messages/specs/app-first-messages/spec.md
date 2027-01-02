@@ -339,7 +339,7 @@ Only the owner and the front desk of the gym SHALL send these messages.
 
 #### Scenario: a trainer
 - **WHEN** a trainer's key calls the look or the send
-- **THEN** the server refuses it, and the panel shows no button
+- **THEN** the server refuses it, and the panel shows the WhatsApp page of before: no app button and no fault line
 
 #### Scenario: a gym on hold
 - **WHEN** MettleUp put the gym on hold

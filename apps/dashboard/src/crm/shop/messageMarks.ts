@@ -24,7 +24,7 @@ import { isNoSuchFunction } from '../logic/workoutOffer';
 import { HANDS } from '../ui/landOn';
 import { usePanelRefresh } from '../ui/usePanelRefresh';
 import * as api from './api';
-import { listNotices } from './appNoticeApi';
+import { listNotices, noNoticesHere } from './appNoticeApi';
 
 const EVERY_MS = 5 * 60_000;
 /** No second reading within this long of the last one. */
@@ -138,7 +138,7 @@ export async function readNotices(key: string): Promise<boolean> {
     if (state.key === key) set({ notices: new Map(list.map((m) => [m.memberId, m])), noticesOff: false });
     return true;
   } catch (e) {
-    if (isNoSuchFunction(e)) {
+    if (noNoticesHere(e)) {
       if (state.key === key) set({ notices: new Map(), noticesOff: true });
       return true;
     }
