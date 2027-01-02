@@ -728,6 +728,13 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^${GYM}$"
+# F153: "My gym" is open first after a verified sign-in, not Feed.
+# in-view: the row Feed / My gym is at the top of the tab, which just opened
+- extendedWaitUntil:
+    visible:
+      text: "^My gym$"
+      selected: true
+    timeout: 15000
 - takeScreenshot: rel-f203-13-straight-in-gym-tab
 # R-587 review G5: the number checked on the phone form is not kept, so Profile's mobile number box is empty.
 - tapOn:

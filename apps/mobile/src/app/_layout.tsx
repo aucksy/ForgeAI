@@ -713,6 +713,8 @@ export default function RootLayout() {
           const verifiedAt = takeLandVerified();
           if (verifiedAt !== null) {
             router.replace('/workout');
+            // F153: the Gym tab, when she opens it, shows "My gym" with her gym first, as after a skip below; not Feed.
+            requestGymSection('gym');
             if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
             else showVerifiedNote(verifiedAt);
           }

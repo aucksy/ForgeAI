@@ -41,9 +41,10 @@ export interface FeedSettingsProps {
   onPhoto: (show: boolean) => void | Promise<boolean>;
   onLikes: (tell: boolean) => void | Promise<boolean>;
   onBlocked: () => void;
+  onWrite: () => void;
 }
 
-export function FeedSettings({ me, ranking = true, onOff, onPhoto, onLikes, onBlocked }: FeedSettingsProps) {
+export function FeedSettings({ me, ranking = true, onOff, onPhoto, onLikes, onBlocked, onWrite }: FeedSettingsProps) {
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
   const w = FEED_WORDS.settings;
@@ -60,6 +61,9 @@ export function FeedSettings({ me, ranking = true, onOff, onPhoto, onLikes, onBl
         <InlineError message={failed ? w.failed : null} />
         <Pressable onPress={onBlocked} accessibilityRole="button" accessibilityLabel={w.blocked} style={{ minHeight: 48 }} testID="feed-settings-blocked">
           <SettingRow title={w.blocked} right={arrow()} divider />
+        </Pressable>
+        <Pressable onPress={onWrite} accessibilityRole="button" accessibilityLabel={FEED_WORDS.menu.write} style={{ minHeight: 48 }} testID="feed-settings-write">
+          <SettingRow title={FEED_WORDS.menu.write} right={arrow()} divider />
         </Pressable>
       </GlassCard>
       <StopSharing visible={asking} ranking={ranking} onStop={onOff} onClose={() => setAsking(false)} />

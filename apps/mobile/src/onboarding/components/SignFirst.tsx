@@ -290,6 +290,11 @@ export function SignFirst({
       if (qa.answer === 'error') return { kind: 'error', words: SIGN_FIRST_WORDS.failed(way) };
       // R-1081 (1.10 answer): the real refused state for a phone-number account; "Sign in as ..." opens the phone screen.
       if (qa.answer === 'phone') return qaPhoneRefusal(qa, welcomeRefusal(false));
+      // A real sign-in marks the once-only upgrade ask as answered (cloud/account.ts); so does the made-up one, or the next
+      // start asks a question that no real member meets (TF-164, TF-190, TF-700).
+      await import('@/db')
+        .then(async (db) => db.setMeta((await import('../upgradeAsk')).UPGRADE_SEEN_KEY, 'test-google'))
+        .catch((e: unknown) => console.warn('[qa] could not mark the upgrade ask', e));
       lastName.current = googleNameParts({ givenName: qa.first, familyName: qa.last, name: [qa.first, qa.last].filter(Boolean).join(' ') });
       // join-one-journey A3: the account "has a profile with no gym": the app opens by itself. The welcome only (`onApp`
       // is set on a phone that is set up already: never set up again over its data).

@@ -284,6 +284,11 @@ describe('start-up wiring (step 4): upgrade ask, Apple check, no Back to a start
   it('test builds: "Other ways to start" marks the upgrade ask answered (D-S23); the iPhone test build has the stand-in (D-S17)', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
     expect(w).toMatch(/onOtherWays=\{\(\) => \{\s*setOthersOpen\(true\);[\s\S]{0,400}UPGRADE_SEEN_KEY, 'test-other-ways'\)/);
+    // The made-up Google, answer "ok": the same mark as a real sign-in, and not for a closed, failed or refused one.
+    const sign = src('onboarding/components/SignFirst.tsx');
+    const mark = sign.indexOf("UPGRADE_SEEN_KEY, 'test-google')");
+    expect(mark).toBeGreaterThan(sign.indexOf("if (qa.answer === 'phone')"));
+    expect(mark).toBeLessThan(sign.indexOf("if (qa.profile === 'nogym'"));
     const ios = readFileSync(resolve(__dirname, '../../../../.github/workflows/ios.yml'), 'utf8');
     expect(ios).toMatch(/\['qaStandIns'\] = \['backupStopped', 'googleSignIn', 'joinProof', 'gymNote', 'mateSample', 'helpVideos'\]/);
   });
