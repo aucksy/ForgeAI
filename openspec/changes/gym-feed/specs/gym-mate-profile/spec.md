@@ -82,7 +82,7 @@ The feed SHALL show the first name and the first letter of the family name from 
 
 #### Scenario: two people with the same short name
 - **WHEN** two gym mates are both "Asha R."
-- **THEN** each has the own photo or own colour of initials, and a tap opens the right one
+- **THEN** each has the own photo, or the same grey initials without one (the look that the owner approved on 2 January 2027), and a tap opens the right one
 
 ### Requirement: A profile closes when the person does
 The server SHALL answer a profile as closed as soon as its person is no longer visible to the reader, and SHALL not say why.

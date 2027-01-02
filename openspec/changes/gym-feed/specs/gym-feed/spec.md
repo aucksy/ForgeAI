@@ -14,7 +14,7 @@ The server SHALL decide at each call whether the caller is an open member: joine
 
 #### Scenario: verified but not on the gym's list
 - **WHEN** the number is verified and the gym's list does not have it
-- **THEN** Feed says that the gym's list does not have this number, with "Verify another number" and "Ask the desk to add me"
+- **THEN** Feed says that the gym's list does not have this number, with "Verify another number" and "Ask the front desk"
 - **AND** the server gives nothing of the feed
 
 #### Scenario: a number that two people on the list share
@@ -307,7 +307,7 @@ A member who shares SHALL be able to like a gym mate's post and to take the like
 #### Scenario: how the poster hears of likes
 - **WHEN** posts of a member got new likes
 - **THEN** the number and the names stand under each post at the next opening
-- **AND** at most one pop-up a day, at 19:00, says "Asha R. and 2 others liked your workout" and opens Feed, only if pop-ups are allowed and "Likes in the Gym feed" is on
+- **AND** at most one pop-up a day, at 19:00, says "Asha R. and 2 others liked your workout" and opens Feed, only if pop-ups are allowed and "Tell me about likes" is on
 
 #### Scenario: no likes, no pop-up
 - **WHEN** there is no new like, or the member has already seen them in Feed

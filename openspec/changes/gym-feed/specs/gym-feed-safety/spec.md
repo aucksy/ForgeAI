@@ -61,7 +61,7 @@ A member who shares SHALL be able to report a post or a person, and SHALL never 
 - **THEN** the post is hidden on this phone at once and the report is sent when the phone is online
 
 #### Scenario: contact
-- **WHEN** a member opens the menu of a post, a profile or the feed's settings
+- **WHEN** a member opens the menu of a gym mate's post, the menu of a gym mate's profile, or the feed's settings
 - **THEN** "Write to MettleUp" is there and opens the help page with the contact address
 
 ### Requirement: A member can block a person
