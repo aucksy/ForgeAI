@@ -82,7 +82,7 @@ import { t } from '../../lang/lang';
 import { PassVisitsScreen } from './PassVisits';
 import { DayField } from '../DayField';
 import { MessagedMark } from '../MessagedMark';
-import { WhatsAppSheet } from '../WhatsAppSheet';
+import { MessageSheet } from '../MessageSheet';
 import { useAuth } from '../../auth/AuthProvider';
 import { stoppedJustAdded } from '../../shop/webPushApi';
 
@@ -937,7 +937,7 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
         )}
       </Card>
 
-      {writeTo && <WhatsAppSheet view={writeTo} startWith="away" onClose={() => setWriteTo(null)} />}
+      {writeTo && <MessageSheet view={writeTo} startWith="away" onClose={() => setWriteTo(null)} />}
     </>
   );
 }

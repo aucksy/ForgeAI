@@ -1,6 +1,6 @@
 /** R-1392 (openspec not-twice-in-sight, D1): does the member's own app send the same message by itself? Each row of the table. */
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { appSends, autoToday, feeDays } from '../../src/crm/logic/appSends';
 import { defaultReminderSettings, type ReminderSettings } from '../../src/crm/logic/autoReminders';
@@ -10,6 +10,14 @@ import type { MessageKind } from '../../src/crm/logic/whatsapp';
 import type { Member, MemberView, Membership, Payment } from '../../src/crm/types';
 
 const TODAY = '2026-10-17';
+// The clock stands on that day too, so nothing here depends on the day of the run.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(`${TODAY}T10:00:00+05:30`));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 const REACH = new Set(['m1']);
 const rules = (over: Partial<ReminderSettings> = {}): ReminderSettings => ({
   ...defaultReminderSettings(),

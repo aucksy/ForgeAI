@@ -107,8 +107,8 @@ for (const look of LOOKS) {
     await go(page, '/members/mem-asha');
     await see(main(page).getByText('Using the app', { exact: true }), { timeout: 15_000 });
     await see(main(page).getByTestId('share-app-link'));
-    await main(page).getByRole('button', { name: 'WhatsApp', exact: true }).click();
-    const hers = sheet(page, 'WhatsApp Asha Verma');
+    await main(page).getByRole('button', { name: 'Message', exact: true }).click();
+    const hers = sheet(page, 'Message Asha Verma');
     await expect(hers.getByTestId('app-sends-too')).toHaveText(APP_TOO);
     await see(hers.getByText(APP_TOO, { exact: true }));
     await shot(page, look, '2-whatsapp-app-too', hers.getByRole('link', { name: 'Send on WhatsApp' }));
@@ -122,8 +122,8 @@ for (const look of LOOKS) {
       await go(page, `/members/${id}`);
       await see(main(page).getByRole('heading', { name, exact: true }), { timeout: 15_000 });
       await expect(main(page).getByText('Using the app', { exact: true })).toHaveCount(id === 'mem-dev' ? 1 : 0);
-      await main(page).getByRole('button', { name: 'WhatsApp', exact: true }).click();
-      const box = sheet(page, `WhatsApp ${name}`);
+      await main(page).getByRole('button', { name: 'Message', exact: true }).click();
+      const box = sheet(page, `Message ${name}`);
       await see(box.getByRole('link', { name: 'Send on WhatsApp' }));
       await expect(box.getByText(APP_TOO, { exact: true })).toHaveCount(0);
       await page.keyboard.press('Escape');

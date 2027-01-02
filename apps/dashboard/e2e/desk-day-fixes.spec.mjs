@@ -1055,8 +1055,8 @@ async function rahulOwes(page) {
 }
 
 async function feesReminder(page) {
-  await page.getByRole('button', { name: 'WhatsApp', exact: true }).click();
-  const s = sheet(page, 'WhatsApp Rahul Jain');
+  await page.getByRole('button', { name: 'Message', exact: true }).click();
+  const s = sheet(page, 'Message Rahul Jain');
   await s.getByRole('group', { name: 'Which message' }).getByRole('button', { name: 'Fees reminder' }).click();
   return { s, box: s.getByLabel('Message (you can change it)') };
 }

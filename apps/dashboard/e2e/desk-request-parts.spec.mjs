@@ -722,10 +722,10 @@ test('R-1201 part: phone: the WhatsApp box offers "Haven’t seen you" before a 
   await page.reload();
   await see(page.getByRole('heading', { name: 'Asha Verma', exact: true }), { timeout: 15_000 });
 
-  const box = sheet(page, 'WhatsApp Asha Verma');
+  const box = sheet(page, 'Message Asha Verma');
   const kind = (name) => box.getByRole('button', { name, exact: true });
   const openBox = async () => {
-    await page.getByRole('main').getByRole('button', { name: 'WhatsApp', exact: true }).first().tap();
+    await page.getByRole('main').getByRole('button', { name: 'Message', exact: true }).first().tap();
     await see(kind('Welcome'));
   };
   await openBox();

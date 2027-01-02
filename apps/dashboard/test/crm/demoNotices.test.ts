@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CrmSnapshot } from '../../src/crm/data/adapter';
 import { makeDemoServer } from '../../src/crm/demo/demoServer';
@@ -27,13 +27,21 @@ let gym: CrmSnapshot;
 let clock: number;
 let appIds: string[];
 
-beforeAll(() => lockForDemo());
-afterAll(() => serveDemo(null));
+// The clock stands on TODAY too, so nothing here depends on the day of the run.
+beforeAll(() => {
+  lockForDemo();
+  vi.useFakeTimers({ toFake: ['Date'] });
+});
+afterAll(() => {
+  serveDemo(null);
+  vi.useRealTimers();
+});
 beforeEach(() => {
   const show = buildShowcase(TODAY);
   gym = show.snapshot;
   appIds = show.appMembers.map((m) => m.id);
   clock = new Date(2026, 10, 14, 10, 0).getTime();
+  vi.setSystemTime(clock);
   serveDemo(makeDemoServer(show, TODAY, () => clock, async () => gym));
 });
 

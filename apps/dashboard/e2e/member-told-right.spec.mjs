@@ -697,8 +697,8 @@ for (const size of SIZES) {
       await signIn(desk, DESK.phone);
       await fresh(desk, size, `/members/${asha}`);
       await onHerPage(desk);
-      await desk.getByRole('button', { name: 'WhatsApp', exact: true }).click();
-      const box = sheet(desk, `WhatsApp ${ASHA}`);
+      await desk.getByRole('button', { name: 'Message', exact: true }).click();
+      const box = sheet(desk, `Message ${ASHA}`);
       await see(box.getByRole('button', { name: 'Plan ending', pressed: true }));
       await expect(mark(box)).toHaveCount(0);
       expect(await opensWhatsApp(desk, box.getByRole('link', { name: 'Send on WhatsApp' }))).toContain(PHONES[ASHA]);
@@ -721,8 +721,8 @@ for (const size of SIZES) {
 
       await goTo(page, `/members/${asha}`);
       await onHerPage(page);
-      await page.getByRole('button', { name: 'WhatsApp', exact: true }).click();
-      const mine = sheet(page, `WhatsApp ${ASHA}`);
+      await page.getByRole('button', { name: 'Message', exact: true }).click();
+      const mine = sheet(page, `Message ${ASHA}`);
       await see(mark(mine));
       await expect(mark(mine)).toHaveText(LINE);
       await expect(mine.getByRole('link', { name: 'Send on WhatsApp' })).toHaveCount(1); // the line stops nobody
@@ -741,7 +741,7 @@ test.describe('who opened WhatsApp', () => {
     await goTo(page, '/attendance/risk');
     await see(riskRow(page, RAVI));
     await riskRow(page, RAVI).getByTestId('risk-ready-message').click();
-    const box = sheet(page, `WhatsApp ${RAVI}`);
+    const box = sheet(page, `Message ${RAVI}`);
     await expect(box).toContainText('we haven’t seen you in 23 days');
     expect(await opensWhatsApp(page, box.getByRole('link', { name: 'Send on WhatsApp' }))).toContain(PHONES[RAVI]);
     await page.keyboard.press('Escape');
