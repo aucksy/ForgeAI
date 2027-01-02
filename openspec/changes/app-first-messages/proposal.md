@@ -42,7 +42,7 @@
 
 **Design:** pictures of real code, run 53241918145 on try/f687-design. The owner said yes on 2 January 2027.
 
-**Questions for you:** One question for you, before the database step: "Question for the owner" in the Gate.
+**Questions for you:** none open. You answered the question about the limit on 2 January 2027: warnings in place of limits (the Gate has your words).
 
 **iPhone:** the same message does not ring on an iPhone today. iPhone pop-ups are ready but closed (not before 12 January 2027). Until then the page counts iPhone members as "not in the app" and sends the desk to WhatsApp. After that they count by themselves, with no change here.
 
@@ -53,8 +53,8 @@
 - **Right problem?** Yes. The owner's own look found it, and each gym with more than 10 members on a list has it. The sending part exists; only the button is missing.
 - **Most users need it?** Each gym uses fees and "plan ends" lists every week.
 - **Simpler way?** Use one message of the gym with own words for each member. So the phone, the pop-up sender and the inbox need no new app version.
-- **What not to build:** no new message centre, no new limit, no read receipts for one person, no free text from the desk to a whole list.
-- **Risk:** members get too much. So one member gets one message of a kind a day, and a member with today's automatic reminder is left out.
+- **What not to build:** no new message centre, no limit that a normal gym can meet, no read receipts for one person, no free text from the desk to a whole list.
+- **Risk:** members get too much. So one member gets one message of a kind a day, a member with today's automatic reminder is left out, and the page warns when members already got 2 or more messages today.
 - **Recommendation:** build it after his yes to the pictures. The live day is MAIN's choice.
 
 ## Agreed-behaviour lock
@@ -63,8 +63,9 @@
 |---|---|
 | The app is the main way, WhatsApp stays as a second way | 1 Jan 2027, Marketing chat |
 | A fee message shows the day, never the amount, where others can see it | 4 Dec 2026, R-893, question 2 b |
-| 10 messages a day for a gym; no pop-up from the 3rd one (this plan asks him for an exception, see the Gate) | 30 Oct 2026, R-195 |
-| One personal message does not use the 10 (2 a day for a member, 50 for a gym); with no place left it goes on WhatsApp | R-1251 |
+| 10 messages a day for a gym; no pop-up from the 3rd one. Stays for the owner's own messages (row F693). The messages of this plan do not count and always ring | 30 Oct 2026, R-195; his answer of 2 January 2027, 10:29 |
+| One personal message does not use the 10 (2 a day for a member, 50 for a gym); with no place left it goes on WhatsApp. Stays for the owner's own personal messages. The messages of this plan do not count | R-1251; the same answer |
+| No unnecessary limits for gyms; warnings when they do too much | 2 January 2027, 10:29, in the Gate |
 | A member whose payment waits offline gets no fee message | R-1183 |
 | The desk reads who opened WhatsApp for a member | R-1199 |
 | Nobody is told twice without knowing | R-1392 |
@@ -87,5 +88,6 @@ Preview: no: the member app does not change
 Critic review: two looks on 1 January 2027, all finds answered in review.md
 Owner yes: "Good with messages design too" (2 January 2027, about 10:03, in the chat of MAIN; passed on by MAIN at 10:05). The question was: "Is the new look of the message pages in the admin panel good?" with A = "Yes, build it".
 What the yes covers: the look and the build. It does NOT cover the database step and the live step: each of them needs its own yes by name.
-Question for the owner: OPEN. "A gym can send 10 messages a day in the app, and from the 3rd one the phone makes no pop-up. You set this on 30 October 2026, so that members do not get too much. The new fee and renewal messages are about a member's own plan, and one member gets at most one of a kind each day. A: they have their own 10 lists a day and always make a pop-up. Then the front desk can not use up your 10, and 'Gym closed' always has a place. B: they count with your 10, and the 3rd message of a day makes no pop-up. Then a fee message can arrive without a sound. My pick: A." The build makes A; B changes two lines of the database file. The database step waits for his answer.
+Question for the owner: ANSWERED on 2 January 2027, 10:29, in the chat of MAIN. The question was: do the new fee and renewal messages have their own 10 lists a day with a pop-up, or do they count in the gym's 10 a day? His words: "We need to prioritize GYM owners requirements as they will pay us so I dont want to set unnecessary limits for them / So you decide correct implementation..may be just wanrings if they do too much and they risk users starting to take their notifications less seriously"
+What MAIN decided from it: no daily limit that a normal gym can meet; a warning before the send when members already got 2 or more messages of this gym today, and it never stops the send; one safety stop at 300 sends a day for a gym, only against a fault or a stolen sign-in; one message of a kind a day for one member stays (D4). The answer is not a yes to the database step or the live step.
 Order (MAIN, 2 January 2027): nothing of F687 lands on main before the live step of this evening is done. Until then only check/ and try/.

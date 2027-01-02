@@ -213,32 +213,56 @@ The pop-up of a fee message SHALL never hold an amount.
 - **WHEN** 90 days passed since the send, the owner took it back, the person was deleted from the list, or the member left the gym in the app
 - **THEN** the server keeps no amount, no own words and no link to the person, also for a gym on hold, the message is gone from the member's inbox, and "Seen by x of y" stays right
 
-### Requirement: The limits of the gym hold
-A list SHALL use one of the 10 lists of a day, which are apart from the owner's 10 messages, and one member's message SHALL use a personal place.
+### Requirement: A gym is warned, not stopped
+These messages SHALL have no daily limit that a normal gym can meet. The panel SHALL warn before the send when members already got 2 or more messages of this gym on that India day, and the warning SHALL never stop the send.
 
 #### Scenario: a list of twenty-four
 - **WHEN** the desk sends to 24 members
-- **THEN** it takes one of the 10 lists, and the owner's 10 messages and the personal places stay
+- **THEN** the owner's 10 messages of the day and the personal places of 0198 stay as they were
 
-#### Scenario: the owner still has a place
-- **WHEN** the front desk sent 10 lists on this day and the owner sends "Gym closed"
+#### Scenario: the eleventh list of the day
+- **WHEN** the gym sent 10 lists on this day and the desk sends one more
 - **THEN** it goes out and rings
 
-#### Scenario: the tenth list is used
-- **WHEN** the gym sent 10 lists on this day and the desk opens a list
-- **THEN** the page says so, no app button shows, and WhatsApp is the main button, also for the members the app would reach
+#### Scenario: the owner still has a place
+- **WHEN** the front desk sent 11 lists on this day and the owner sends "Gym closed"
+- **THEN** it goes out and rings
 
 #### Scenario: the fifth message of the day
 - **WHEN** a fee list goes out after 4 messages of the owner
 - **THEN** it still rings
 
-#### Scenario: one member
-- **WHEN** the desk sends to 1 member and a personal place is free
-- **THEN** it takes no place of the 10 lists or the 10 messages
+#### Scenario: a third single message to one member
+- **WHEN** a member got 2 personal messages on this day and the desk sends them their fee message
+- **THEN** it goes out and rings, the page warned before the tap, and the owner's 2 personal messages a day for this member stay as they were
 
-#### Scenario: no personal place is free
-- **WHEN** a member got 2 single messages on this day, or the gym sent 50, and the desk sends one more
-- **THEN** nothing goes out in the app, the page says why and offers WhatsApp, and the 10 of the gym stay untouched
+#### Scenario: the warning
+- **WHEN** 18 members of a list get it in the app, and 5 of them already got 2 or more messages of this gym on this day
+- **THEN** a yellow card says "5 of these members already got 2 or more messages from your gym today." with "Members who get many messages start to ignore them.", and "Send to 18 in the app" is still the main button
+
+#### Scenario: one message is no reason to warn
+- **WHEN** each member of the list got 1 message of this gym on this day
+- **THEN** no warning shows
+
+#### Scenario: what the warning counts
+- **WHEN** a member with two phones got "Gym closed" (to everyone) and a message to a group on this day, a third message was taken back, one is timed for the evening, and one is from yesterday
+- **THEN** the member counts with 2
+
+#### Scenario: the warning never stops a send
+- **WHEN** the warning shows and the desk taps "Send to 18 in the app" one time
+- **THEN** all 18 get the message, with no question between
+
+#### Scenario: the warning on the page of one member
+- **WHEN** the desk taps "Message" on a member who got 2 messages of this gym on this day
+- **THEN** the yellow card says "{name} already got 2 or more messages from your gym today.", and "Send in the app" works
+
+#### Scenario: the safety stop
+- **WHEN** the gym sent 300 of these messages on this day, lists and single ones together, and the desk opens a list or the page of one member
+- **THEN** the page says so, no app button shows, WhatsApp is the main button, also for the members the app would reach, and the server refuses a send from a page that was open before
+
+#### Scenario: still works: the owner's own personal messages
+- **WHEN** the desk sent 3 single fee messages to a member and the owner sends this member a personal message from Messages & offers
+- **THEN** it goes out as before, with the rule of 2 a day for a member and 50 for a gym counted without the messages of this plan
 
 ### Requirement: One member gets the same order
 On each page with a message button for one member, the panel SHALL open the way that reaches them.
