@@ -17,7 +17,8 @@
    "green_dates": [
     "2026-12-30",
     "2026-12-31",
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
    ],
    "last_flaky_at": "2026-12-30T12:56:25Z"
   },
@@ -38,7 +39,8 @@
    "green_dates": [
     "2026-12-30",
     "2026-12-31",
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
    ],
    "last_flaky_at": "2026-12-30T23:13:02Z"
   },
@@ -58,7 +60,8 @@
    "why": "FLAKY full-desk-computer.spec.mjs > a real small disk with no space left: the desk never loses the payment and the offline copy together",
    "group": null,
    "green_dates": [
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
    ],
    "last_flaky_at": "2027-01-01T10:32:59Z"
   },
@@ -83,7 +86,8 @@
    "why": "FLAKY bell-a-life-uat.spec.mjs > L3 offline for 3 minutes: the last number stays, no error; back online the new job arrives within a minute",
    "group": null,
    "green_dates": [
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
    ],
    "last_flaky_at": "2027-01-01T23:09:25Z"
   },
@@ -102,7 +106,8 @@
    "group": null,
    "green_dates": [
     "2026-12-31",
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
    ],
    "last_flaky_at": "2026-12-31T11:49:51Z"
   },
@@ -121,7 +126,8 @@
    "group": null,
    "green_dates": [
     "2026-12-31",
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
    ],
    "last_flaky_at": "2026-12-31T17:00:29Z"
   },
@@ -139,7 +145,8 @@
    "why": "FLAKY desk-day-fixes.spec.mjs > back on the list > close a request that the desk did by hand",
    "group": null,
    "green_dates": [
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
    ],
    "last_flaky_at": "2027-01-01T15:34:06Z"
   }
@@ -2124,7 +2131,6 @@
    "53170874949.1"
   ],
   "panel": [
-   "50577200372.1",
    "50578165157.1",
    "50578265251.1",
    "50579228631.1",
@@ -3123,7 +3129,8 @@
    "53195917576.1",
    "53207993136.1",
    "53214165113.1",
-   "53217508656.1"
+   "53217508656.1",
+   "53249893994.1"
   ]
  }
 }

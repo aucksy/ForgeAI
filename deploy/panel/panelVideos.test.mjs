@@ -39,7 +39,7 @@ test('a video with no link or a wrong link is not in the answer, the others are'
   const list = [entry(), entry({ key: 'b', url: '' }), entry({ key: 'c', url: 'https://evil.example/x' }), entry({ key: 'd', url: 'https://www.youtube.com/@MettleUp' }), entry({ key: 'e' }), null];
   assert.deepEqual(panelVideosNow(list).map((v) => v.key), ['a', 'e']);
   assert.deepEqual(panelVideosNow([]), []);
-  assert.ok(panelVideosNow().length >= 10, 'the 10 videos that are on YouTube since 1 Jan 2027');
+  assert.ok(panelVideosNow().length >= 20, 'the 20 videos that are on YouTube since 2 Jan 2027');
 });
 
 test('the answer: every field, nothing more, and not for search engines', async () => {
