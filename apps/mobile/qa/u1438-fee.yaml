@@ -1,0 +1,24 @@
+# R-1438 (F687, openspec app-first-messages, task 4.5): a fee message that the desk sent in the app, read by the member. The
+# real server functions on the phone test's own small server. Part u1438real (run-device-qa.sh, only=u1438real with
+# own_server=true): the join is u1422-offer.yaml STAGE=join, the gym's side is qa/fee_server.py, and the picture of the locked
+# phone is taken before this file runs. Here: the app opens, the inbox shows the message WITH the amount.
+# Pictures u1438-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: true
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- runFlow: sub-my-gym.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Messages from your gym.*"
+- tapOn: "^Messages from your gym.*"
+# in-view: the newest message is the first card of the page just opened
+- extendedWaitUntil:
+    visible: ".*Priya.*₹1,500 of your fees is due[.].*"
+    timeout: 30000
+- takeScreenshot: u1438-02-inbox-with-the-amount

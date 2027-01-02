@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real u1414 u1410look u1422real"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real u1414 u1410look u1422real u1438real"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4600,6 +4600,49 @@ part_u1422real() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1438 (F687, app-first-messages, task 4.5): the desk sends a fee message in the app, with the REAL functions, ONLY on the phone's
+# own small server (own_server=true; fee_server.py refuses every other one). The phone is locked when the push comes, and the push
+# is made by deploy/hq/push.js from the saved message. The pop-up has the title and no amount (picture 01 and the phone's own
+# list); the inbox of the app has the amount (picture 02). In the fence (only=u1438real) until 2 clean runs in a row.
+fee_server() {
+  local rc=0
+  python3 "$QA_DIR/fee_server.py" "$@" 2>&1 | sed 's/^/[u1438real server] /' | tee -a "$OUT/timeline.txt"
+  rc=${PIPESTATUS[0]}
+  [ "$rc" = 0 ] || log "U1438REAL: the server step failed: $1"
+  return "$rc"
+}
+fee_locked() {  # $1 = the push for this phone, written by fee_server send
+  # The kinds of alert exist on a member's phone that joined a gym (as part_u501).
+  adb shell am start -W -a android.intent.action.VIEW -d "mettleup://qa-push?ready=1" "$PKG" > "$OUT/u1438-ready.txt" 2>&1 || true
+  sleep 5
+  adb shell input keyevent KEYCODE_HOME
+  sleep 2
+  adb shell input keyevent KEYCODE_SLEEP
+  sleep 3
+  adb push "$1" /data/local/tmp/u1438.sh > /dev/null 2>&1
+  adb shell su 0 sh /data/local/tmp/u1438.sh 2>&1 | tr -d '\r' | tee "$OUT/u1438-broadcast.txt" | sed 's/^/[u1438 broadcast] /' | head -4
+  sleep 5
+  adb shell input keyevent KEYCODE_WAKEUP
+  sleep 2
+  log "U1438REAL locked phone: $(adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep -iE 'keyguardshowing=|mDreamingLockscreen=' | xargs | cut -c1-200)"
+  adb exec-out screencap -p > "$OUT/uat-release/u1438-01-locked-phone.png" 2>/dev/null || true
+  gate_dump notif-u1438.txt
+  gate_wake
+  fee_server locked "$OUT/notif-u1438.txt"
+}
+part_u1438real() {
+  local rc=0 QA_ONE_TRY_PART=u1438real  # one try (NO_RETRY): maestro() reads it (R-1069)
+  mkdir -p "$OUT/uat-release"
+  { fee_server ready && qa_gym shop \
+    && uat_flow u1438real_join u1422-offer.yaml -e STAGE=join -e GYM="$TGYM" -e CODE="$TCODE" \
+    && fee_server desk "Priya Sharma" 9876500102 1500 \
+    && fee_server send "$OUT/u1438-push.sh" \
+    && fee_locked "$OUT/u1438-push.sh" \
+    && uat_flow u1438real_inbox u1438-fee.yaml; } || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1438-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1438-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # F438 lab try-out (R-1103 #13): real dark pictures of the routines-first Workout tab at his settings and at
 # 360 x 640, with 1, 2 and 4 routines (Basic keeps 4 routines at most), closed and after a tap on "Train by body
 # part". Runs alone with only=ulabtab (one try). Pictures lab-tab-*.png (copied into uat-release).
@@ -6785,7 +6828,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look uf649look u1410look u1300 u1422real"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps; R-1422: u1422real moves the clock and its gym keeps the person
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look uf649look u1410look u1300 u1422real u1438real"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps; R-1422: u1422real moves the clock and its gym keeps the person
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6936,6 +6979,7 @@ qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
 qa_runs u1405logo && ! qa_runs uat && { upart u1405logo part_u1405logo; }
 qa_runs u1405real && ! qa_runs uat && { upart u1405real part_u1405real; }
 qa_runs u1422real && ! qa_runs uat && { upart u1422real part_u1422real; }
+qa_runs u1438real && ! qa_runs uat && { upart u1438real part_u1438real; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }
