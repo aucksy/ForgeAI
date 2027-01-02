@@ -47,8 +47,9 @@
 --   public.desk_notice_marks(text), public._notice_member_left(), public._notice_words_forget(uuid),
 --   public._notice_words_gone(uuid, uuid, uuid, text), public._notice_mine(uuid, uuid), public._notice_desk(text),
 --   public._notice_ask_ok(text, text, text[]), public._notice_who(uuid, text, text[]), public._notice_full(uuid),
---   public._notice_words(uuid, text, text, text), public._notice_title(text, text, boolean), public._notice_fixed(text),
---   public._notice_is_new(uuid, text), public._notice_due_key(uuid, text), public._notice_due_p(uuid, text), public._notice_upi(uuid),
+--   public._notice_words(uuid, text[], text, text), public._notice_title(text, text, boolean), public._notice_fixed(text),
+--   public._notice_text(text, text, text, text, text, numeric, numeric, date, date, boolean, date), public._notice_is_new(uuid, text),
+--   public._notice_due_key(uuid, text), public._notice_due_p(uuid, text), public._notice_fees(uuid, text[]), public._notice_upi(uuid),
 --   public._notice_plans(uuid, text[]), public._notice_last_days(uuid, text[]), public._notice_same_day(date, date),
 --   public._notice_day(date, text), public._notice_inr(numeric), public._notice_swaps();
 -- drop index if exists public.gym_message_to_person;
@@ -125,15 +126,14 @@ $$;
 create or replace function public._notice_plans(p_gym uuid, p_people text[])
   returns table(person text, plan_id text, rest_p numeric, due_on date, snooze date, due_now boolean, later boolean)
   language sql stable security definer set search_path = public as $$
-  select x.person, x.plan_id, x.rest_p, x.due_on, x.snooze,
-         case when x.due_on is not null then x.due_on <= x.td else coalesce(x.starts <= x.td, true) end,
-         coalesce(x.due_on > x.td, false)
-    from (select ms.data->>'memberId' as person, ms.id as plan_id, public._ist_today() as td,
+  with x as materialized (  -- materialized: each rest is worked out one time
+         select ms.data->>'memberId' as person, ms.id as plan_id, public._ist_today() as td,
                  public._iso_day(ms.data->>'startsOn') as starts, public._iso_day(ms.data->>'dueOn') as due_on,
                  public._iso_day(ms.data->>'dueSnoozeUntil') as snooze,
                  coalesce(case when jsonb_typeof(ms.data->'priceP') = 'number' then (ms.data->>'priceP')::numeric end, 0)
                  + coalesce(case when jsonb_typeof(ms.data->'joiningFeeP') = 'number' then (ms.data->>'joiningFeeP')::numeric end, 0)
-                 - public._paid_waiting_p(ms.gym_id, ms.id)
+                 - case when exists (select 1 from public.gym_paid_waiting w where w.gym_id = ms.gym_id and w.membership_id = ms.id)
+                        then public._paid_waiting_p(ms.gym_id, ms.id) else 0 end
                  - coalesce((select sum((p.data->>'amountP')::numeric) from public.crm_records p
                               where p.gym_id = ms.gym_id and p.kind = 'payment' and not p.deleted
                                 and p.data->>'membershipId' = ms.id and coalesce(p.data->>'voided', 'false') <> 'true'
@@ -141,14 +141,11 @@ create or replace function public._notice_plans(p_gym uuid, p_people text[])
             from public.crm_records ms
            where ms.gym_id = p_gym and ms.kind = 'membership' and not ms.deleted
              and ms.data->>'memberId' = any(p_people)
-             and coalesce(ms.data->>'cancelled', 'false') <> 'true') x
-   where x.rest_p > 0
-$$;
-
--- What this person owes today, in paise.
-create or replace function public._notice_due_p(p_gym uuid, p_person text) returns numeric
-  language sql stable security definer set search_path = public as $$
-  select coalesce(sum(q.rest_p) filter (where q.due_now), 0) from public._notice_plans(p_gym, array[p_person]) q
+             and coalesce(ms.data->>'cancelled', 'false') <> 'true')
+  select x.person, x.plan_id, x.rest_p, x.due_on, x.snooze,
+         case when x.due_on is not null then x.due_on <= x.td else coalesce(x.starts <= x.td, true) end,
+         coalesce(x.due_on > x.td, false)
+    from x where x.rest_p > 0
 $$;
 
 -- The gym's UPI ID, or null while it has none that works (validUpiId of the panel).
@@ -159,13 +156,30 @@ create or replace function public._notice_upi(p_gym uuid) returns text
    where q.u ~ '^[a-z0-9._-]{2,255}@[a-z][a-z0-9.-]{1,63}$' limit 1
 $$;
 
--- What a fee message speaks about: the UPI ID and each unpaid plan with its open rest and its pay-by day. The day itself, so
--- the key stays the same when only a day passes. "Remind later" is a note of the desk and not in it.
+-- The fees of these people, one line for each, in paise. due_p: due today. later_p: of the plan or plans with the earliest
+-- pay-by day after today (later_day). due_key: what a fee message speaks about, the UPI ID and each unpaid plan with its open
+-- rest and its pay-by day. The day itself, so the key stays the same when only a day passes. "Remind later" is a note of the
+-- desk and not in it.
+create or replace function public._notice_fees(p_gym uuid, p_people text[])
+  returns table(person text, due_p numeric, later_day date, later_p numeric, due_key text)
+  language sql stable security definer set search_path = public as $$
+  with upi as materialized (select coalesce(public._notice_upi(p_gym), '') as id),
+       plan as materialized (
+         select q.*, min(q.due_on) filter (where q.later) over (partition by q.person) as first_later from public._notice_plans(p_gym, p_people) q)
+  select a.person, coalesce(sum(q.rest_p) filter (where q.due_now), 0), min(q.first_later),
+         coalesce(sum(q.rest_p) filter (where q.later and q.due_on = q.first_later), 0),
+         md5((select upi.id from upi) || '|'
+             || coalesce(string_agg(q.plan_id || '=' || trim_scale(q.rest_p) || '@' || coalesce(to_char(q.due_on, 'YYYY-MM-DD'), ''), ',' order by q.plan_id), ''))
+    from (select distinct u as person from unnest(p_people) u) a left join plan q on q.person = a.person
+   group by a.person
+$$;
+create or replace function public._notice_due_p(p_gym uuid, p_person text) returns numeric
+  language sql stable security definer set search_path = public as $$
+  select f.due_p from public._notice_fees(p_gym, array[p_person]) f
+$$;
 create or replace function public._notice_due_key(p_gym uuid, p_person text) returns text
   language sql stable security definer set search_path = public as $$
-  select md5(coalesce(public._notice_upi(p_gym), '') || '|'
-             || coalesce(string_agg(q.plan_id || '=' || trim_scale(q.rest_p) || '@' || coalesce(to_char(q.due_on, 'YYYY-MM-DD'), ''), ',' order by q.plan_id), ''))
-    from public._notice_plans(p_gym, array[p_person]) q
+  select f.due_key from public._notice_fees(p_gym, array[p_person]) f
 $$;
 
 -- The last day of these people: of all gym plans that are not cancelled; with none, of the training packs (gymTerms).
@@ -218,26 +232,26 @@ create or replace function public._notice_fixed(p_lang text) returns text
                      else 'Ask at the front desk for the details.' || E'\n\n' || 'ज़्यादा जानकारी के लिए फ्रंट डेस्क पर पूछें।' end
 $$;
 
--- The words that this one person reads (design D6).
-create or replace function public._notice_words(p_gym uuid, p_person text, p_kind text, p_lang text) returns text
-  language plpgsql stable security definer set search_path = public as $$
+-- The words that one person reads (design D6), from what is known about them.
+create or replace function public._notice_text(p_kind text, p_lang text, p_name text, p_gym_name text, p_upi text, p_due numeric, p_later numeric, p_later_day date,
+                                               p_last_day date, p_new boolean, p_joined date) returns text
+  language plpgsql stable set search_path = public as $$
 declare
   hi boolean := p_lang = 'hi';
   td date := public._ist_today();
-  who jsonb; n text; hello text; gym text; upi text; amount numeric; day date; years int;
+  n text; hello text; gym text; upi text := p_upi; amount numeric; day date; years int;
 begin
   if p_lang = 'both' then
-    return public._notice_words(p_gym, p_person, p_kind, 'en') || E'\n\n' || public._notice_words(p_gym, p_person, p_kind, 'hi');
+    return public._notice_text(p_kind, 'en', p_name, p_gym_name, p_upi, p_due, p_later, p_later_day, p_last_day, p_new, p_joined) || E'\n\n'
+      || public._notice_text(p_kind, 'hi', p_name, p_gym_name, p_upi, p_due, p_later, p_later_day, p_last_day, p_new, p_joined);
   end if;
-  select r.data into who from public.crm_records r where r.gym_id = p_gym and r.kind = 'member' and r.id = p_person and not r.deleted;
   -- The first word of the name that is not a title.
-  select w.word into n from regexp_split_to_table(btrim(coalesce(who->>'fullName', '')), '\s+') with ordinality w(word, nr)
+  select w.word into n from regexp_split_to_table(btrim(coalesce(p_name, '')), '\s+') with ordinality w(word, nr)
    where w.word <> '' and w.word !~* '^(mr|mrs|ms|dr|shri|smt|sri)\.?$' order by w.nr limit 1;
   hello := case when hi then 'नमस्ते ' || coalesce(n || ' ', '') || 'जी,' else 'Hi' || coalesce(' ' || n, '') || ',' end;
 
   if p_kind = 'fees' then
-    upi := public._notice_upi(p_gym);
-    amount := public._notice_due_p(p_gym, p_person);
+    amount := p_due;
     if amount > 0 then
       return case when hi then hello || ' आपकी ' || public._notice_inr(amount) || ' फ़ीस बाक़ी है। कृपया डेस्क पर ' || case when upi is null then '' else 'या UPI से ' end
                                || 'जमा करें। अगर जमा कर दी है, तो धन्यवाद।'
@@ -245,13 +259,13 @@ begin
                        || '. If you have already paid, thank you.' end || coalesce(E'\n' || 'UPI ID: ' || upi, '');
     end if;
     -- Nothing is due now: the plan or plans with the earliest pay-by day.
-    select q.due_on, sum(q.rest_p) into day, amount from public._notice_plans(p_gym, array[p_person]) q where q.later group by q.due_on order by q.due_on limit 1;
+    day := p_later_day; amount := p_later;
     return case when hi then hello || ' कृपया अपनी ' || public._notice_inr(amount) || ' फ़ीस ' || public._notice_day(day, 'hi') || ' तक जमा करें।'
                 else hello || ' please pay ' || public._notice_inr(amount) || ' of your fees by ' || public._notice_day(day, 'en') || '.' end || coalesce(E'\n' || 'UPI ID: ' || upi, '');
   end if;
 
   if p_kind in ('ending', 'ended') then
-    select l.last_day into day from public._notice_last_days(p_gym, array[p_person]) l;
+    day := p_last_day;
     if p_kind = 'ended' then
       return case when hi then hello || ' आपका प्लान ' || public._notice_day(day, 'hi') || ' को ख़त्म हो गया। जिम में आपकी कमी महसूस हो रही है। कभी भी रिन्यू करके वापस आइए।'
                   else hello || ' your plan ended on ' || public._notice_day(day, 'en') || '. We miss you at the gym. Renew and come back any day.' end;
@@ -268,7 +282,7 @@ begin
   end if;
 
   if p_kind = 'away' then
-    if public._notice_is_new(p_gym, p_person) then
+    if p_new then
       return case when hi then hello || ' आपकी ट्रेनिंग कैसी चल रही है? शुरू करने में मदद चाहिए तो जिम में हमसे पूछिए।'
                   else hello || ' how is your training going? If you need help to start, ask us at the gym.' end;
     end if;
@@ -277,20 +291,38 @@ begin
   end if;
 
   -- The gym's name; null while it is empty or still the name that the panel starts with.
-  select nullif(btrim(g.name), '') into gym from public.gyms g where g.gym_id = p_gym;
+  gym := nullif(btrim(p_gym_name), '');
   if lower(gym) = 'my gym' then gym := null; end if;
   if p_kind = 'welcome' then
     return case when hi then hello || ' ' || coalesce(gym, 'जिम') || ' में आपका स्वागत है! जिम में मिलते हैं।'
                 else hello || ' welcome to ' || coalesce(gym, 'the gym') || '! See you at the gym.' end;
   end if;
   if p_kind = 'anniversary' then
-    years := extract(year from td)::int - extract(year from public._iso_day(who->>'joinedOn'))::int;
+    years := extract(year from td)::int - extract(year from p_joined)::int;
     return case when hi then hello || ' आज ' || coalesce(gym || ' के साथ', 'जिम में') || case when years = 1 then ' आपका 1 साल पूरा हुआ' else ' आपके ' || years || ' साल पूरे हुए' end
                              || '। हमारे साथ ट्रेनिंग के लिए शुक्रिया!'
                 else hello || ' today you complete ' || case when years = 1 then '1 year' else years || ' years' end || ' ' || coalesce('with ' || gym, 'at the gym')
                      || '. Thank you for training with us!' end;
   end if;
   raise exception 'INVALID';
+end $$;
+
+-- The words of each of these people, and for fees the key of what is due. Everything is read one time for the whole list.
+create or replace function public._notice_words(p_gym uuid, p_people text[], p_kind text, p_lang text) returns table(person text, words text, due_key text)
+  language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  td date := public._ist_today();
+  upi text := case when p_kind = 'fees' then public._notice_upi(p_gym) end;
+  gym text := (select g.name from public.gyms g where g.gym_id = p_gym);
+begin
+  return query
+  with fees as materialized (select * from public._notice_fees(p_gym, case when p_kind = 'fees' then p_people else '{}' end)),
+       ends as materialized (select * from public._notice_last_days(p_gym, case when p_kind in ('ending', 'ended') then p_people else '{}' end)),
+       who as materialized (select r.id, r.data->>'fullName' as full_name, public._iso_day(r.data->>'joinedOn') as joined
+                              from public.crm_records r where r.gym_id = p_gym and r.kind = 'member' and not r.deleted and r.id = any(p_people))
+  select w.id, public._notice_text(p_kind, p_lang, w.full_name, gym, upi, f.due_p, f.later_p, f.later_day, e.last_day, coalesce(td - w.joined <= 30, false), w.joined), f.due_key
+    from who w left join fees f on f.person = w.id left join ends e on e.person = w.id;
 end $$;
 
 -- ------------------------------------------------------------------ 3. who gets it (design D2)
@@ -420,10 +452,10 @@ create or replace function public.desk_notice_look(p_key text, p_kind text, p_la
 declare g uuid := public._notice_desk(p_key); people jsonb;
 begin
   perform public._notice_ask_ok(p_kind, p_lang, p_people);
-  select jsonb_agg(jsonb_build_object('id', w.id, 'state', w.state,
-                                      'body', case when w.state = 'app' then public._notice_words(g, w.id, p_kind, p_lang) end,
-                                      'payBy', w.pay_by, 'got', w.got) order by w.nr)
-    into people from public._notice_who(g, p_kind, p_people) w;
+  with who as materialized (select * from public._notice_who(g, p_kind, p_people)),
+       said as materialized (select * from public._notice_words(g, array(select w.id from who w where w.state = 'app'), p_kind, p_lang))
+  select jsonb_agg(jsonb_build_object('id', w.id, 'state', w.state, 'body', s.words, 'payBy', w.pay_by, 'got', w.got) order by w.nr)
+    into people from who w left join said s on s.person = w.id;
   return jsonb_build_object('ok', true, 'full', public._notice_full(g), 'people', people,
     'title', public._notice_title(p_kind, p_lang, jsonb_array_length(people) = 1 and public._notice_is_new(g, p_people[1])));
 end $$;
@@ -461,11 +493,13 @@ begin
               public._notice_title(p_kind, p_lang, single and public._notice_is_new(g, p_people[1])), public._notice_fixed(p_lang), n, true, 'notice', p_kind,
               left(btrim(st.name), 40))
       returning message_id into mid;
-    with person as materialized (
-      select e->>'id' as id, e->'apps' as apps, row_number() over (order by (e->>'nr')::int)::int as no,
-             coalesce(own, public._notice_words(g, e->>'id', p_kind, p_lang)) as words,
-             case when p_kind = 'fees' then public._notice_due_key(g, e->>'id') end as due_key
-        from jsonb_array_elements(seen) e where e->>'state' = 'app')
+    with gets as materialized (
+      select e->>'id' as id, e->'apps' as apps, row_number() over (order by (e->>'nr')::int)::int as no
+        from jsonb_array_elements(seen) e where e->>'state' = 'app'
+    ), said as materialized (
+      select * from public._notice_words(g, array(select x.id from gets x), p_kind, p_lang)
+    ), person as materialized (
+      select x.id, x.apps, x.no, coalesce(own, s.words) as words, s.due_key from gets x left join said s on s.person = x.id)
     insert into public.gym_message_to(message_id, member_id, body, due_key, person_no, roster_id)
       select mid, a::uuid, p.words, p.due_key, p.no, p.id from person p, jsonb_array_elements_text(p.apps) a;
   end if;

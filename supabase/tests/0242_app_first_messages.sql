@@ -663,7 +663,8 @@ begin
   update public.gyms set owner_test_gym = true where gym_id = gt;
   perform set_config('mettleup.gym_mark', 'off', true);
   r := pg_temp.t242_send('t242-own-T242GT', 'welcome', 'en', array['t1']);
-  perform pg_temp.t242_ck('7testMember', pg_temp.t242_say(r) || ' ' || pg_temp.t242_run(format('select public.owner_remove_test_member(%L, %L, null, null, true)', 't242-own-T242GT', 't1')) || ' '
+  x := pg_temp.t242_run(format('select public.owner_remove_test_member(%L, %L, null, null, true)', 't242-own-T242GT', 't1'));  -- on its own: a count in the same statement sees the time before it
+  perform pg_temp.t242_ck('7testMember', pg_temp.t242_say(r) || ' ' || x || ' '
     || (select count(*) from public.gym_message_to t where t.message_id = (r->>'messageId')::uuid and (t.body is not null or t.roster_id is not null)), '1 ok 0');
 
   -- Who did not get it, with the day for "Pays by {date}".
@@ -690,6 +691,9 @@ begin
     select 't242-speed-' || replace(m.member_id::text, '-', ''), gs, m.member_id, 'android', now() from public.gym_members m where m.gym_id = gs;
   insert into public.gym_messages(gym_id, kind, title, recipients) select gs, 'announcement', 'Note ' || n, 1000 from generate_series(1, 5) n;
   analyze public.crm_records, public.gym_members, public.member_push_tokens, public.gym_messages, public.gym_message_to;  -- as the live server does by itself
+  t0 := clock_timestamp();
+  perform count(*) from public._notice_who(gs, 'fees', (select array_agg('s' || n) from generate_series(1, 1000) n));
+  raise notice '0242: who gets it, for 1,000 people, took %', clock_timestamp() - t0;
   t0 := clock_timestamp();
   r := pg_temp.t242_look('t242-own-T242GS', 'fees', 'both', (select array_agg('s' || n) from generate_series(1, 1000) n));
   x := case when clock_timestamp() - t0 < interval '3 seconds' then 'fast' else 'slow ' || (clock_timestamp() - t0) end;
