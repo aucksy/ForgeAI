@@ -131,16 +131,20 @@ Panel words (English; each one also in lang/hinglish.ts):
 - The AI Assistant changes nothing: its messages to a group are one text for all, and it sends them in the app first today ("Send now to 2 members", then WhatsApp for those without the app). It has no personal fee list. Its help text that names the WhatsApp buttons is in task 3.2.
 - Design call: a new page, so pictures of the real build are needed (Gate).
 
-**D7b. The look (2 January 2027). It replaces the layout words of D6 and D7 where they differ.** The owner refused the first look: "The reminder design for the admin panel is just awful". The function, the limits and the words of the messages stay. Real code: branch try/f687-design, `ui/NoticeParts.tsx` (the shared parts).
-- One idea on all pages: orange is the MettleUp app, green is WhatsApp, in the sign, the preview and the button.
-- List page, top: the message as the member sees it. First the pop-up on the locked phone (gym sign, gym name, title, no amount), then the message in the app. The language is one small control on this preview. When the next step is WhatsApp, the preview shows the WhatsApp message.
-- List page, middle, "Who gets it": one row for each way, with its sign, three members, the number, and a tap that opens names and reasons (8 names, then "Show all {n}"). "No message needed" holds today's automatic reminders and the members who paid, renewed or pay later.
-- List page, bottom: a bar that stays in view with one main button. Before the send "Send to {n} in the app", with "WhatsApp the other {n}, one by one" as the quiet second. After the send the app row gets a tick, and the green WhatsApp button is the main one, with "Done".
-- One member: "MettleUp app | WhatsApp" side by side, the kind of message, the same preview with the words to change in it, one button. A way that does not reach the member is grey, with the reason under it.
-- One by one on WhatsApp: the member, "1 of 3", a progress line, the message in the same preview, one green button, then "Next: {name}" and "Send again".
-- Member page: four equal round buttons (Message, Call, Check in, Member card), then "Share app link" and "Take photo". "Archive member" stands at the end of the page; "Restore member" stays at the top for an archived member. The phone number stays as text; "Call" does what the tap on the number did.
-- Computer: the preview at the left, "Who gets it" at the right.
-- Waiting: the page shows its own shape in grey, so nothing jumps.
+**D7b. The look (2 January 2027, second order). It replaces the layout words of D6 and D7 where they differ.** The owner refused the first look: "The reminder design for the admin panel is just awful". His second order: "designs should match the design system of the software we are building it for ... The feel is different." The function, the limits and the words of the messages stay. Real code: branch try/f687-design, `ui/NoticeParts.tsx`. `apps/dashboard/DESIGN.md` describes the old landing page: do not use it.
+- Parts of the panel that are used, with no change of size, colour or round corner:
+  - rows of "Who gets it": `Fold` (the rows of Today), with two small additions: a sign in place of the icon, and the number of people;
+  - message box: the box of the one-by-one list (`SendQueueSheet`);
+  - language: `LanguagePicker`; app or WhatsApp: `ChipToggle variant="tabs"`; kind of message: `ChipToggle`;
+  - buttons: kit `Button` (primary, ghost) and the green of `SendLink`;
+  - "it worked": the round sign and title of the Saved page (`JoinedNote`); "nobody needs it": `EmptyState`; fault: `ErrorBanner`; limit: the note card with the yellow edge (as on the member page);
+  - Message, Call, Check in, Member card: the squares of Today's quick buttons (`QuickActions`), two in a row. They replace the round buttons of the brief, because the panel has no round button with a word under it.
+- New parts, each with its reason: the pop-up of the locked phone (it shows that the amount is not on the locked phone); the waiting page (the brief asks for it, the panel has none).
+- List page, top: the language, the pop-up, then the message in the app. When the next step is WhatsApp, the WhatsApp message. Middle: one row for each way with its number; a tap opens names and reasons (8 names, then "Show all {n}"). "No message needed" holds today's automatic reminders and the members who paid, renewed or pay later. Bottom: a bar that stays in view with one main button. Before the send "Send to {n} in the app", with "WhatsApp the other {n}, one by one" as the quiet second. After the send the green WhatsApp button is the main one, with "Done".
+- One member: the tabs "MettleUp app | WhatsApp" only when the app reaches them, else the reason; the kind of message; the same preview with the words to change; one button.
+- One by one on WhatsApp: the member, "1 of 3", a thin progress line, the message, one green button, then "Next: {name}" and "Send again".
+- Member page: the four squares, then "Share app link" and "Take photo". "Archive member" stands at the end of the page; "Restore member" stays at the top for an archived member. The phone number stays as text; "Call" does what the tap on the number did.
+- Computer: the preview at the left, "Who gets it" at the right; the buttons at the right of the bar, as in each form.
 
 **D8. When the app part does not show.** Old server (no such function), offline, the member app not switched on for the gym, a trainer: the pages are as today. A failed look: "We could not see who has the app." with "Try again" and the WhatsApp button.
 
