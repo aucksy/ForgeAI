@@ -73,3 +73,5 @@ Answered by the chat Admin Panel and HQ on 2 January 2027 (found in task 1.0). T
 12. When an old fee message is quiet: older than 24 hours, or another `due_key` now. Not because nothing is due today (D1).
 
 New questions go under this line.
+
+13. Task 4.6 (iPhone) waits for the live day: the iPhone inbox test signs in on the live test server, and that server has no 0242 before the owner's yes. The iPhone reads the same inbox call and the same pop-up as Android, and no app code changes, so the proof of 4.5 covers the words until then. Run it on the live day, after the one send to Crispy Curves (5.3).
