@@ -1,2 +1,6 @@
-// R-164: a gym mate's shared workouts (Gym tab -> leaderboard -> their name).
-export { MateProfileScreen as default } from '@/shop/MateProfileScreen';
+// F153: the page of a gym mate from the old ranking is gone. An old link to it opens the Gym tab.
+import { Redirect } from 'expo-router';
+
+export default function OldMateLink() {
+  return <Redirect href="/shop" />;
+}

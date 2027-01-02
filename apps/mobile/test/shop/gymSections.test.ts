@@ -1,32 +1,53 @@
 import { describe, expect, it } from 'vitest';
 
-import { GYM_SECTION_LABELS, gymSectionShown, gymSections } from '../../src/shop/gymTab';
+import { GYM_SECTION_LABELS, gymSectionShown, gymSections, openingSection, requestOpens } from '../../src/shop/gymTab';
 
-describe('the Gym tab has its own tabs (R-225)', () => {
-  it('Shop first and opened first when the shop is on, then My gym, then Ranking', () => {
-    expect(gymSections(true).map((s) => GYM_SECTION_LABELS[s])).toEqual(['Shop', 'My gym', 'Ranking']);
-    expect(gymSectionShown(null, true)).toBe('shop');
+describe('the tabs of the Gym tab (F153; owner, 31 Dec 2026)', () => {
+  it('Feed, Shop, My gym, in this order; no "Ranking"', () => {
+    expect(gymSections(true, 'tab').map((s) => GYM_SECTION_LABELS[s])).toEqual(['Feed', 'Shop', 'My gym']);
+    expect(gymSections(false, 'on')).toEqual(['feed', 'gym']);
   });
-  it('no shop: My gym opens first and Shop is not offered', () => {
-    expect(gymSections(false)).toEqual(['gym', 'board']);
-    expect(gymSectionShown(null, false)).toBe('gym');
-    expect(gymSectionShown('shop', false)).toBe('gym');
+  it('a gym without a feed: "My gym" alone, or after the shop', () => {
+    expect(gymSections(false)).toEqual(['gym']);
+    expect(gymSections(true, 'none')).toEqual(['shop', 'gym']);
   });
-  it("the member's pick holds", () => {
-    expect(gymSectionShown('board', true)).toBe('board');
-    expect(gymSectionShown('gym', false)).toBe('gym');
+  it('the first visit opens Feed, also with the switch off; later only for a member who shares', () => {
+    expect(openingSection('tab', false)).toBe('feed');
+    expect(openingSection('on', false)).toBe('feed');
+    expect(openingSection('on', true)).toBe('feed');
+    expect(openingSection('tab', true)).toBe('gym');
+    expect(openingSection('none', false)).toBe('gym');
+    expect(openingSection('none', true)).toBe('gym');
+  });
+  it("the member's tab holds while it is there; when it goes, \"My gym\" opens", () => {
+    expect(gymSectionShown('gym', true, 'on')).toBe('gym');
+    expect(gymSectionShown('shop', true, 'on')).toBe('shop');
+    expect(gymSectionShown('shop', false, 'on')).toBe('gym');
+    expect(gymSectionShown('feed', false, 'none')).toBe('gym');
   });
 });
 
 describe('a reminder or a What\'s new button opens one part of the Gym tab', () => {
-  it('each request counts, so the same part asked twice still moves the tab', async () => {
-    const { requestGymSection, useGymSectionRequest } = await import('@/shop/gymSectionRequest');
+  it('each request counts, so the same part asked twice still moves the tab; an answered one is gone', async () => {
+    const { clearGymSectionRequest, requestGymSection, useGymSectionRequest } = await import('@/shop/gymSectionRequest');
     const n = useGymSectionRequest.getState().n;
     requestGymSection('gym');
     requestGymSection('gym');
     expect(useGymSectionRequest.getState()).toEqual({ want: 'gym', n: n + 2 });
+    clearGymSectionRequest();
+    // `n` stays: clearing is no new request.
+    expect(useGymSectionRequest.getState()).toEqual({ want: null, n: n + 2 });
     requestGymSection('board');
     expect(useGymSectionRequest.getState().want).toBe('board');
+    clearGymSectionRequest();
+  });
+
+  it('"Ranking" opens the page behind Feed; without Feed or without a ranking it opens "My gym"', () => {
+    expect(requestOpens('board', 'tab', true)).toBe('ranking');
+    expect(requestOpens('board', 'on', true)).toBe('ranking');
+    expect(requestOpens('board', 'none', true)).toBe('gym');
+    expect(requestOpens('board', 'on', false)).toBe('gym');
+    expect((['feed', 'shop', 'gym'] as const).map((w) => requestOpens(w, 'none', false))).toEqual(['feed', 'shop', 'gym']);
   });
 
   it('every What\'s new button to a gym page names its part; the plain "Open the Gym tab" news does not', async () => {

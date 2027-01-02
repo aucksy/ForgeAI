@@ -1,0 +1,44 @@
+# Sub-flow (called with runFlow; not a part of its own): from any page to the part "Feed" of the Gym tab, at its top. Another tab
+# first: Feed asks the gym each time that it opens. The Gym tab keeps its scroll, so look UP for the three small tabs.
+appId: com.mettleup.app
+---
+# Back to the tabs by the tab name "Gym": a gym mate's page has the title "Profile", so sub-back-to-tabs.yaml would stop on it.
+- repeat:
+    times: 5
+    commands:
+      - runFlow:
+          when:
+            notVisible: "^Gym$"
+          commands:
+            - back
+            - waitForAnimationToEnd:
+                timeout: 3000
+- tapOn:
+    text: "^Profile$"
+    index: 0
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- scrollUntilVisible:
+    element: "^Feed$"
+    direction: UP
+    timeout: 40000
+    visibilityPercentage: 100
+- tapOn: "^Feed$"
+# The three small tabs stay in view while the page moves (F671), so they do not say where the page stands: look UP for its first row,
+# the ranking (sharing is on) or the switch (sharing is off).
+- scrollUntilVisible:
+    element:
+      id: "feed-ranking|share-switch"
+    direction: UP
+    timeout: 40000
+    visibilityPercentage: 100
+# The row can stop half UNDER the three small tabs (they stay on top of the page): it counts as in view, and a tap on its middle hits
+# "Shop" (TF-691). One short, slow pull more: the page is at its top now. Too short to ask the gym again.
+# swipe-ok: only the last bit to the top of the page; the row itself is looked for just above
+- swipe:
+    start: 50%, 45%
+    end: 50%, 57%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 3000

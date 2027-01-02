@@ -91,7 +91,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Asha$|^Asha QA$"
+      FIND: "^Asha( QA)?$"
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -112,7 +112,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Asha$|^Asha QA$"
+      FIND: "^Asha( QA)?$"
 - takeScreenshot: ios-r917-${TAG}-03-join-edge-swipe
 # lock 10 s, wake, unlock
 - pressKey: Lock
@@ -135,7 +135,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Asha$|^Asha QA$"
+      FIND: "^Asha( QA)?$"
 - takeScreenshot: ios-r917-${TAG}-04-join-after-lock
 # ================================================================ 3. the join's WhatsApp check starts on the live server
 # The 18+ box shows here only when this phone has no tick yet (D3; this test build came in by "Other ways to start").

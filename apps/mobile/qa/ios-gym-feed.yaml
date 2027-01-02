@@ -1,0 +1,201 @@
+# iPhone only. R-1402 (openspec gym-feed, task 4.1): each page of the Gym feed on the big and the small iPhone, with made-up people
+# (mettleup://shop/feed?sample=..., test builds only: src/shop/feed/feedQaSample.ts). Nothing goes to a server from these pages. The
+# real server functions are proven on Android (part ufeedreal); the code that calls them is the same on both phones.
+# Run by ios.yml, trial name ios-r1402-feed (CODE = a new online test gym, TAG = big or small).
+#  1. a new iPhone, set up with no account, joins the gym by its link
+#  2. sharing is off: the switch, and what gym mates see about you
+#  3. sharing is on: the ranking row, the cards, the small tabs that stay (F671), the two lists of the ranking
+#  4. a gym mate: the profile with numbers and chart, a workout, the report sheet and the block question (both closed again)
+#  5. "Gym feed settings" and "What my gym can see"
+# Pictures ios-feed-${TAG}-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. a member of the test gym
+- launchApp:
+    clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$"
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- runFlow: ios-sub-welcome.yaml
+# The workflow makes the online test gym only when a flow names its code here (TF-662).
+- runFlow:
+    file: ios-sub-join-gym.yaml
+    env:
+      CODE: "${CODE}"
+# ================================================================ 2. sharing is off
+- openLink: "mettleup://shop/feed?sample=first"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "share-switch"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-01-switch-off
+# below: on the small iPhone the row stands under the switch and its lines
+- scrollUntilVisible:
+    element:
+      id: "share-details"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "share-details"
+# below: these words are the last thing of the open details
+- scrollUntilVisible:
+    element: ".*Wrong name[?].*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-02-details-end
+# ================================================================ 3. sharing is on
+- openLink: "mettleup://shop/feed?sample=five"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "feed-ranking"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-03-feed
+# A long page: the names of the small tabs must still be there (F671).
+# swipe-ok: these swipes only take the page far down; the words checked after them are the tabs, which never move
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 78%
+          end: 50%, 35%
+          duration: 500
+# in-view: the tabs stay under the title
+- assertVisible: "^My gym.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-04-far-down
+- scrollUntilVisible:
+    element:
+      id: "feed-ranking"
+    direction: UP
+    timeout: 40000
+    visibilityPercentage: 100
+# The row can stop half UNDER the three small tabs (they stay on top of the page): it counts as in view, and a tap on its middle hits
+# "Shop" (TF-691). One short, slow pull more: the page is at its top now. Too short to ask the gym again.
+# swipe-ok: only the last bit to the top of the page; the row itself is looked for just above
+- swipe:
+    start: 50%, 45%
+    end: 50%, 57%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 3000
+# in-view: brought into view just above
+- tapOn:
+    id: "feed-ranking"
+# in-view: the list starts at the top of the page that just opened
+- extendedWaitUntil:
+    visible:
+      id: "ranking-page"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-05-ranking
+# in-view: the two lists are named at the top of this page
+- tapOn: "^Kg lifted.*"
+# in-view: the numbers of the list that just opened
+- extendedWaitUntil:
+    visible: ".* kg$"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-06-ranking-kg
+# ================================================================ 4. a gym mate
+- openLink: "mettleup://shop/feed?sample=five"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "feed-ranking"
+# in-view: the face and name of the first card, a gym mate's, under the ranking row
+- tapOn:
+    id: "feed-post-person"
+    index: 0
+# in-view: the page that opens; the feed has another id
+- extendedWaitUntil:
+    visible:
+      id: "feed-profile"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-07-profile
+# in-view: the three dots in the title bar of the page
+- tapOn: "^More for this person$"
+# in-view: a row of the menu over the page
+- tapOn:
+    id: "feed-menu-report"
+# in-view: the first of the 4 reasons, in the sheet over the page
+- extendedWaitUntil:
+    visible:
+      id: "feed-report-rude"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-08-report
+# in-view: the cross of the sheet; nothing is sent
+- tapOn:
+    id: "sheet-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "feed-report-rude"
+    timeout: 15000
+# in-view: the three dots in the title bar of the page
+- tapOn: "^More for this person$"
+# in-view: a row of the menu over the page
+- tapOn:
+    id: "feed-menu-block"
+# in-view: the question over the page
+- extendedWaitUntil:
+    visible: "^Block .*[?]$"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-09-block-question
+# in-view: the question's own button; nothing is sent
+- tapOn: "^Cancel$"
+- extendedWaitUntil:
+    notVisible: "^Block .*[?]$"
+    timeout: 15000
+- openLink: "mettleup://shop/feed?sample=five"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "feed-ranking"
+# in-view: the text of the first card, a gym mate's, under the ranking row
+- tapOn:
+    id: "feed-post-open"
+    index: 0
+# in-view: the page that opens; the feed has another id
+- extendedWaitUntil:
+    visible:
+      id: "feed-workout"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-10-workout
+# ================================================================ 5. the two pages of settings
+- openLink: "mettleup://shop/feed/settings"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "feed-settings"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-11-settings
+- openLink: "mettleup://settings/gym-sees"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "share-switch"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-feed-${TAG}-12-gym-sees

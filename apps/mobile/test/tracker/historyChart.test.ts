@@ -173,6 +173,10 @@ describe('a feed card (Hevy’s)', () => {
     expect(f.more).toBe('See 2 more exercises');
   });
 
+  it('one record: "Record", never "Records 1"', () => {
+    expect(feedCardFacts(item() as never, 1, 'metric').stats.at(-1)).toEqual({ label: 'Record', value: '1' });
+  });
+
   it('Reps instead of kg when nothing was lifted; no Records line without records; one more exercise', () => {
     const f = feedCardFacts(item({ totalVolumeKg: 0, exercises: item().exercises.slice(0, 4) }) as never, 0, 'metric');
     expect(f.stats.map((x) => x.label)).toEqual(['Time', 'Reps']);

@@ -135,6 +135,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'mettleup-member-plan': "MettleUp Plus on this phone (F56, R-461): the free month's first day, the gym and staff unlock (proved again on a new phone) and what Google Play said (asked again; \"I already paid\")",
   'forgeai-shop': 'gym shop cart',
   'forgeai-gym-shop': 'gym membership link',
+  'mettleup-gym-feed': "the Gym feed on this phone (F153): the newest 40 posts, what waits to be sent and which own workouts are hidden; the gym's server holds the truth, so a new phone asks for it again",
   'forgeai-gym-inbox': 'gym messages (from the gym\'s server)',
   'forgeai-pending-link': 'gym invite in progress',
   'forgeai-gym-join-try': 'gym join in progress',

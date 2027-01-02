@@ -33,7 +33,7 @@ A member who shares SHALL be able to report a post or a person, and SHALL never 
 
 #### Scenario: report a post
 - **WHEN** a member picks "Report this post" and a reason ("Rude or sexual", "The photo is not okay", "Pretends to be someone else", "Something else")
-- **THEN** the post is gone from this member's feed at once, the app says "Thank you. The gym's team and MettleUp will look at it within 24 hours"
+- **THEN** the post is gone from this member's feed at once, the app says "Thank you. We will look at it within 24 hours"
 - **AND** the page offers "Block this person too"
 
 #### Scenario: report a person
@@ -96,7 +96,7 @@ The panel SHALL show the feed to the owner and the desk. Both can remove a post;
 
 #### Scenario: desk
 - **WHEN** desk staff open the page
-- **THEN** they see the same for their own gym and can remove a post; the posts of all branches only when this person sees the members of all branches today; and "Stop this member" and "Feed on" are not there
+- **THEN** they see the same for their own gym only, never for another branch (the server gives no more, file 0239), and can remove a post; and "Stop this member" and "Feed on" are not there
 
 #### Scenario: trainer
 - **WHEN** a trainer opens the panel
@@ -135,7 +135,7 @@ The panel SHALL show the feed to the owner and the desk. Both can remove a post;
 #### Scenario: gym with nobody sharing
 - **WHEN** no member shares
 - **THEN** the page says how members turn it on, with "Copy a message for your WhatsApp group"
-- **AND** before the app version with the feed is out, the line "Members can turn it on with the next app version." stands in place of that button
+- **AND** before the app version with the feed is out, the line "Members can turn it on with the next app version: Gym, then Feed." stands in place of that button
 
 #### Scenario: owner without internet
 - **WHEN** the panel has no internet

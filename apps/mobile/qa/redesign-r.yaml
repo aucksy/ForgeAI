@@ -1203,7 +1203,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Your workouts stay in the app. We delete your leaderboard numbers.*'
+      FIND: 'Your workouts stay in the app. We delete your daily numbers.*'
 - runFlow:
     file: sub-see.yaml
     env:

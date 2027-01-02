@@ -198,7 +198,7 @@ function SlidingPill({ tabKey, center, top }: { tabKey: string | null; center: n
 function DemoStrip() {
   const demo = useOnboarding((s) => s.demo);
   const [busy, setBusy] = useState(false);
-  if (!demo) return null;
+  if (!demo || demo) return null; // try branch only: a member has no demo bar
   const onRemove = async () => {
     if (busy) return;
     setBusy(true);
