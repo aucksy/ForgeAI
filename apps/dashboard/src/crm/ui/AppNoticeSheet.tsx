@@ -11,6 +11,7 @@ import { t } from '../lang/lang';
 import { groupOf, noticeTitle, reasonOf, type NoticeLook, type NoticePerson, type NoticeSent } from '../logic/appNotice';
 import { buildMessage, kindLabel, messageGym, type MessageKind } from '../logic/whatsapp';
 import { call } from '../shop/api';
+import { useAppSends } from '../shop/birthdayAuto';
 import { useCrm } from '../store';
 import type { MemberView } from '../types';
 import { Icon } from './icons';
@@ -28,6 +29,7 @@ function whyNone(people: RowPerson[]): string {
 export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; kind: MessageKind; onClose: () => void }) {
   const { session } = useAuth();
   const { snapshot, today } = useCrm();
+  const appSends = useAppSends();
   const compact = useIsCompact();
   const key = session?.ownerKey ?? '';
   const [lang, setLang] = useMessageLang();
@@ -85,8 +87,8 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
 
   if (queue) return <WhatsAppQueue views={queue} kind={kind} onClose={onClose} />;
 
-  const toWhatsApp = (second: boolean, who: MemberView[], all: boolean) => {
-    const name = all ? t('WhatsApp all {n}, one by one', { n: who.length }) : who.length === 1 ? t('WhatsApp the other member') : t('WhatsApp the other {n}, one by one', { n: who.length });
+  const toWhatsApp = (second: boolean, who: MemberView[], all: boolean, these = false) => {
+    const name = these ? t('WhatsApp these {n}, one by one', { n: who.length }) : all ? t('WhatsApp all {n}, one by one', { n: who.length }) : who.length === 1 ? t('WhatsApp the other member') : t('WhatsApp the other {n}, one by one', { n: who.length });
     const go = () => setQueue(who);
     return second ? <Button full wrap={compact} variant="ghost" data-testid="notice-whatsapp" onClick={go}><Icon name="whatsapp" size={18} />{name}</Button> : <GreenButton data-testid="notice-whatsapp" onClick={go}>{name}</GreenButton>;
   };
@@ -106,7 +108,9 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
   const firstView = first ? viewOf.get(first.id) : undefined;
   if (failed) {
     top = <>{error(t('We could not see who has the app.'), t('Try again, or send it on WhatsApp.'))}{list[0] && chat(list[0])}</>;
-    bar = <>{again(() => void read())}{toWhatsApp(true, list, true)}</>;
+    // Without an answer the panel still knows who gets today's automatic reminder: never a second one for them.
+    const known = list.filter((v) => !appSends(kind, v));
+    bar = <>{again(() => void read())}{known.length > 0 && toWhatsApp(true, known, known.length === list.length, known.length < list.length)}</>;
   } else if (look && ready && first && firstView) {
     top = (
       <>
@@ -138,7 +142,7 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
         {chat(onWhatsApp[0].view)}
       </>
     );
-    bar = toWhatsApp(false, others, everybody);
+    bar = toWhatsApp(false, others, everybody, !everybody && told.length === 0);
   } else if (look) {
     top = <EmptyState title={t('Nobody on this list needs this message now.')} body={t('See the reasons below.')} />;
     bar = done(false);

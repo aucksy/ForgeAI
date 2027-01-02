@@ -21,7 +21,7 @@ import { AppSendsLine } from './AppSendsLine';
 import { Button, ChipToggle, ErrorBanner, Sheet, space, useIsCompact } from './kit';
 import { useMessageLang } from './MessageLanguage';
 import { MessagedMark } from './MessagedMark';
-import { GreenButton, NoticeSkeleton, Preview, SendBar, Sent, firstName, words, type Way } from './NoticeParts';
+import { GreenButton, Note, NoticeSkeleton, Preview, SendBar, Sent, firstName, words, type Way } from './NoticeParts';
 
 export function MessageSheet({ view, onClose }: { view: MemberView; onClose: () => void }) {
   const { session } = useAuth();
@@ -108,7 +108,7 @@ export function MessageSheet({ view, onClose }: { view: MemberView; onClose: () 
               <ChipToggle variant="tabs" label={t('How to send it')} value={way} onChange={(v) => setPicked(v as Way)} options={[{ value: 'app', label: t('MettleUp app') }, { value: 'whatsapp', label: 'WhatsApp' }]} />
             </div>
           )}
-          {why && <p data-testid="notice-reason" style={words}>{why}</p>}
+          {why && (p && groupOf(p.state) !== 'out' && p.state !== 'app' ? <Note data-testid="notice-reason" sub={t('You can still send it on WhatsApp.')}>{why}</Note> : <p data-testid="notice-reason" style={words}>{why}</p>)}
           {kinds.length > 1 && <ChipToggle label={t('Which message')} value={kind} onChange={(v) => setKind(v as MessageKind)} options={kinds.map((k) => ({ value: k, label: t(kindLabel(k)) }))} />}
           <Preview way={way} gym={gym} who={firstName(name)} title={title} body={text} lang={lang} onLang={setLang} money={kind === 'fees'} onText={(v) => setTyped((x) => ({ ...x, [slot]: v }))} />
           <MessagedMark memberId={id} />

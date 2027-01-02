@@ -143,10 +143,10 @@ export function Sent({ children, sub }: { children: ReactNode; sub?: string }) {
 }
 
 /** Something to know before you send: the panel's note card with the yellow edge. */
-export function Note({ children, sub }: { children: ReactNode; sub: string }) {
+export function Note({ children, sub, 'data-testid': testId = 'notice-news' }: { children: ReactNode; sub: string; 'data-testid'?: string }) {
   return (
     <Card pad={space.lg} style={{ borderColor: color.warning }}>
-      <div role="note" data-testid="notice-news">
+      <div role="note" data-testid={testId}>
         <p style={{ ...words, fontWeight: 700, color: color.ink }}>{children}</p>
         <p style={words}>{sub}</p>
       </div>

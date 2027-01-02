@@ -3077,6 +3077,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Automatic reminder today': 'Aaj automatic reminder',
   'Sent just now': 'Abhi bhej diya',
   'Sent today': 'Aaj bhej diya',
+  'WhatsApp these {n}, one by one': 'In {n} ko WhatsApp karo, ek ek karke',
+  'You can still send it on WhatsApp.': 'Aap ise WhatsApp par phir bhi bhej sakte ho.',
   'WhatsApp the other member': 'Baaki 1 ko WhatsApp karo',
   'Now WhatsApp the others.': 'Ab baaki ko WhatsApp karo.',
   'Sent to 1 member in the app.': '1 member ko app mein bhej diya.',

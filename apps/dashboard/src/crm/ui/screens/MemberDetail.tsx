@@ -374,9 +374,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         {/* Owner and staff both: the card is printed at the desk. */}
         <ActionTile icon="idcard" name="Member card" data-testid="member-card" onClick={() => setCard(true)} />
       </div>
-      {/* Side by side while both names fit on one line, else one under the other. */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
-        <span style={{ flex: '1 1 auto', display: 'grid' }}>
+      {/* On a phone one under the other at full width, as before; on a computer side by side. */}
+      <div style={{ display: 'grid', gridTemplateColumns: compact || !photoKey ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: space.sm }}>
         {/* R-579 (owner, 15 Nov 2026): "a permanent share app link button on each member's profile". WhatsApp opens on this
             member's chat with the smart link (each phone goes to its own store) and the gym code. Owner and staff both. */}
         <Button
@@ -389,13 +388,10 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           <Icon name="whatsapp" size={18} />
           {SHARE_APP_LINK}
         </Button>
-        </span>
         {photoKey && (
-          <span style={{ flex: '1 1 auto', display: 'grid' }}>
-            <Button full variant="ghost" data-testid="member-photo" onClick={() => setPhotoSheet(true)}>
-              {memberPhoto ? MEMBER_PHOTO_WORDS.change : MEMBER_PHOTO_WORDS.take}
-            </Button>
-          </span>
+          <Button full variant="ghost" data-testid="member-photo" onClick={() => setPhotoSheet(true)}>
+            {memberPhoto ? MEMBER_PHOTO_WORDS.change : MEMBER_PHOTO_WORDS.take}
+          </Button>
         )}
       </div>
       {member.archived && archive}
