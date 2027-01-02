@@ -319,3 +319,18 @@ table {
     animation: none !important;
   }
 }
+
+/* F687: the message page waits for its answer. */
+@keyframes notice-wait {
+  50% {
+    opacity: 0.55;
+  }
+}
+.notice-wait {
+  animation: notice-wait 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice-wait {
+    animation: none;
+  }
+}

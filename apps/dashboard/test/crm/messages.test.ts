@@ -270,6 +270,33 @@ describe('R-1251: praise and prize messages stand outside the 10 of the day (D-7
   });
 });
 
+describe('F687: a ready message that staff sent in the app (a notice)', () => {
+  const NOW = Date.parse('2026-10-22T10:00:00+05:30');
+  const row = (more: Record<string, unknown> = {}) => ({ id: 'n', kind: 'reminder', title: 'Your gym fee is due', body: '', createdAt: '2026-10-22T03:00:00Z', recipients: 4, toGroup: true, quiet: false, apart: 'notice', notice: 'fees', byName: 'Meena', ...more });
+  const notices = (n: number) => sentFromRows(Array.from({ length: n }, (_, i) => row({ id: `n${i}` })));
+
+  it('reads which message it was and who sent it', () => {
+    expect(sentFromRows([row()])[0]).toMatchObject({ apart: 'notice', notice: 'fees', byName: 'Meena' });
+    expect(sentFromRows([row({ byName: '  ' })])[0].byName).toBeNull();
+    expect('notice' in sentFromRows([row({ notice: 'something new' })])[0]).toBe(false);
+    // Only on a notice: every other row is exactly what it was.
+    const other = sentFromRows([row({ apart: null })])[0];
+    expect('notice' in other || 'byName' in other).toBe(false);
+  });
+
+  it('never counts in the 10 of the owner, and never makes the calm line', () => {
+    expect(notices(40)).toHaveLength(40);
+    expect(capProblem('closed', notices(40), NOW)).toBeNull();
+    expect(calmNudge(notices(40), NOW)).toBeNull();
+  });
+
+  it('offers no WhatsApp in the Sent list: it went only to members the app reaches', () => {
+    const [m] = sentFromRows([row()]);
+    expect(whatsAppLeft(m, [], [], {}, NOW)).toBeNull();
+    expect(whatsAppLeft({ ...m, apart: null }, [], [], {}, NOW)).toBe('unknown');
+  });
+});
+
 describe('the Sent list', () => {
   it('reads the rows and says how many saw each', () => {
     const list = sentFromRows([

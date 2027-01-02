@@ -65,7 +65,7 @@ export const ORDER_IDLE_MS = 60_000;
 export const ORDER_AWAY_MS = 10 * 60_000;
 
 /** "today, 10:40 am", then "yesterday", then "22 Dec" (days in India). */
-function whenLine(at: number, now: number): string {
+export function whenLine(at: number, now: number): string {
   const today = dateISOFromEpoch(now);
   const day = dateISOFromEpoch(at);
   if (day === addDays(today, -1)) return t('yesterday');

@@ -6,9 +6,19 @@
  * tick was a hairline next to a solid Money block.
  */
 
-export type IconName = 'today' | 'members' | 'shop' | 'visits' | 'money' | 'plans' | 'settings' | 'more' | 'workouts' | 'messages' | 'branches' | 'brand' | 'clock' | 'trophy' | 'growth' | 'diet' | 'enquiries' | 'key' | 'invite' | 'news' | 'feedback' | 'bell' | 'trainer' | 'sparkle' | 'setup' | 'globe' | 'whatsapp' | 'play' | 'feed';
+export type IconName = 'today' | 'members' | 'shop' | 'visits' | 'money' | 'plans' | 'settings' | 'more' | 'workouts' | 'messages' | 'branches' | 'brand' | 'clock' | 'trophy' | 'growth' | 'diet' | 'enquiries' | 'key' | 'invite' | 'news' | 'feedback' | 'bell' | 'trainer' | 'sparkle' | 'setup' | 'globe' | 'whatsapp' | 'play' | 'feed' | 'tick' | 'call' | 'idcard';
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  // F687: a tick, a phone receiver and a member card.
+  tick: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  call: <path d="M8.2 4H5.5A1.5 1.5 0 0 0 4 5.6C4.6 13 11 19.4 18.4 20a1.5 1.5 0 0 0 1.6-1.5v-2.7a1.4 1.4 0 0 0-1-1.3l-2.6-.8a1.4 1.4 0 0 0-1.4.4l-1 1.1a12.5 12.5 0 0 1-5.2-5.2l1.1-1a1.4 1.4 0 0 0 .4-1.4L9.5 5a1.4 1.4 0 0 0-1.3-1Z" />,
+  idcard: (
+    <>
+      <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+      <circle cx="8.8" cy="10.6" r="1.9" />
+      <path d="M5.9 15.8c.3-1.6 1.4-2.4 2.9-2.4s2.6.8 2.9 2.4M14.5 10h3M14.5 14h3" />
+    </>
+  ),
   // R-1402, Gym feed: a post, with the person on top and the words below.
   feed: (
     <>

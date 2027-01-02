@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import type { AutoWish } from '../assistant/answer';
 import { useAuth } from '../auth/AuthProvider';
-import { APP_SEEN_MS, appSends } from '../logic/appSends';
+import { APP_SEEN_MS, appSends, autoToday, feeDays } from '../logic/appSends';
 import type { ReminderSettings, RemindersAnswer } from '../logic/autoReminders';
 import { autoWishIds } from '../logic/autoWish';
 import type { MessageKind } from '../logic/whatsapp';
@@ -117,11 +117,40 @@ export function useAutoWish(): AutoWish {
   }, [key, s, memberViews]);
 }
 
+/** The members whose app was seen in the past 7 days, by the server's own rule; null = not known. */
+function useReach(key: string | null, s: State, memberViews: readonly MemberView[]): ReadonlySet<string> | null {
+  return useMemo(() => (key && s.key === key && s.app ? autoWishIds(memberViews, s.app.filter((a) => Date.now() - a.lastSeen < APP_SEEN_MS)) : null), [key, s, memberViews]);
+}
+
 /** R-1392: does this member's own app send the same message by itself (logic/appSends.ts)? Not known: false. */
 export function useAppSends(): (kind: MessageKind, view: MemberView) => boolean {
   const { memberViews, today } = useCrm();
   const { key, s } = useAnswers();
-  const reach = useMemo(() => (key && s.key === key && s.app ? autoWishIds(memberViews, s.app.filter((a) => Date.now() - a.lastSeen < APP_SEEN_MS)) : null), [key, s, memberViews]);
+  const reach = useReach(key, s, memberViews);
   const rules = key && s.key === key ? s.rules : null;
   return useCallback((kind, view) => appSends(kind, view, rules, reach, today), [rules, reach, today]);
+}
+
+/**
+ * The one reminder that this member's own phone shows today. `reachedOnly`: null for a member whose app was not seen; for the
+ * page that got no answer about who has the app (D8). With an answer of the server, ask without it.
+ */
+export type AutoTodayRule = (view: MemberView, reachedOnly?: boolean) => MessageKind | null;
+
+/**
+ * F687 (D5): what the phones send by themselves today. 'waiting' = not read yet, the page stays grey. 'failed' = the switches
+ * or the app members were not read: then the page sends nothing in the app, or somebody could be told twice.
+ */
+export function useAutoToday(): 'waiting' | 'failed' | AutoTodayRule {
+  const { memberViews, snapshot, today } = useCrm();
+  const { key, s } = useAnswers();
+  const reach = useReach(key, s, memberViews);
+  const days = useMemo(() => feeDays(snapshot.memberships, snapshot.payments, today), [snapshot.memberships, snapshot.payments, today]);
+  return useMemo(() => {
+    if (!key) return 'failed';
+    if (s.key !== key || s.rules === undefined || s.app === undefined) return 'waiting';
+    const { rules } = s;
+    if (rules === null || reach === null) return 'failed';
+    return (view, reachedOnly = false) => (reachedOnly && !reach.has(view.member.id) ? null : autoToday(view, rules, days.get(view.member.id), today));
+  }, [key, s, reach, days, today]);
 }

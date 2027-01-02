@@ -32,6 +32,9 @@ import { payLines, validUpiId } from './upiPay';
 import type { Membership, MemberView, Payment, Plan } from '../types';
 
 export type MessageKind = 'fees' | 'ending' | 'ended' | 'birthday' | 'welcome' | 'away' | 'anniversary';
+const KINDS: readonly unknown[] = ['fees', 'ending', 'ended', 'birthday', 'welcome', 'away', 'anniversary'] satisfies MessageKind[];
+/** F687: is this a ready message the panel knows (from a server's answer)? */
+export const isReadyKind = (x: unknown): x is MessageKind => KINDS.includes(x);
 
 export interface GymWords {
   name: string;

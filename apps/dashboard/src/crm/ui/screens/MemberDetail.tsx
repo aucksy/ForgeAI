@@ -7,7 +7,8 @@
  */
 
 import { countOf } from '../../logic/plural';
-import { WhatsAppSheet } from '../WhatsAppSheet';
+import { MessageSheet } from '../MessageSheet';
+import { ActionTile } from '../NoticeParts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useCrm } from '../../store';
@@ -341,93 +342,59 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
     }
   };
 
-  // Check-in and archive live inside the member's card. On their own they floated
-  // between two cards, anchored to nothing, with "Archive" drawn as bare text.
-  const heroActions = (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: compact ? 'repeat(2, minmax(0, 1fr))' : 'auto',
-        gap: space.sm,
-        flexShrink: 0,
-        alignSelf: 'center',
-      }}
+  const archive = (
+    <Button
+      full
+      variant="ghost"
+      tone={member.archived ? undefined : 'danger'}
+      data-testid="member-archive"
+      needsInternet
+      onClick={() => run(() => setMemberArchived(memberId, !member.archived), member.archived ? 'Member restored.' : 'Member archived.')}
     >
-      <Button
-        full
-        variant="ghost"
-        disabled={visitedToday || busy}
-        onClick={() =>
-          run(
-            () => checkIn(memberId, 'desk'),
-            passCompany ? t('Pass visit counted for {company}.', { company: passCompany }) : 'Checked in for today.',
-          )
-        }
-      >
-        {/* UAT A-31 (30 Oct 2026): no sign for a second after the tap, and a second tap was possible. */}
-        {/* F123: for a pass member the same check-in is their pass visit. */}
-        {visitedToday
-          ? passCompany
-            ? t('Pass counted today')
-            : 'Checked in today'
-          : busy
-            ? 'Saving…'
-            : passCompany
-              ? t('Pass visit')
-              : 'Check in'}
-      </Button>
-      <Button
-        full
-        variant="ghost"
-        tone={member.archived ? undefined : 'danger'}
-        needsInternet
-        onClick={() =>
-          run(
-            () => setMemberArchived(memberId, !member.archived),
-            member.archived
-              ? 'Member restored.'
-              : 'Member archived.',
-          )
-        }
-      >
-        {member.archived ? 'Restore member' : 'Archive member'}
-      </Button>
-      {/* Owner and staff both: the card is printed at the desk. Full width under the two on a phone. */}
-      <div style={{ gridColumn: compact ? '1 / -1' : undefined }}>
-        <Button full variant="ghost" onClick={() => setCard(true)}>
-          Member card
-        </Button>
+      {member.archived ? 'Restore member' : 'Archive member'}
+    </Button>
+  );
+  // F687: the four things the desk does for the person in front of it: the squares of Today's quick buttons, the same place every time.
+  const checkInLabel = visitedToday ? (passCompany ? t('Pass counted today') : 'Checked in today') : busy ? 'Saving…' : passCompany ? t('Pass visit') : 'Check in';
+  const heroActions = (
+    <div style={{ display: 'grid', gap: space.sm, flexShrink: 0, alignSelf: 'center', width: compact ? '100%' : 380 }}>
+      <div data-testid="member-actions" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space.sm }}>
+        {/* Step 3: sending messages needs the internet. */}
+        <ActionTile icon="messages" name={t('Message')} data-testid="member-message" disabled={offline} note={offline ? NEEDS_INTERNET_WORDS : undefined} onClick={() => setWhatsApp(true)} />
+        <ActionTile icon="call" name={t('Call')} data-testid="member-call" href={`tel:${member.phone}`} />
+        {/* UAT A-31 (30 Oct 2026): a sign right after the tap, and no second tap. F123: for a pass member it is their pass visit. */}
+        <ActionTile
+          icon={visitedToday ? 'tick' : 'visits'}
+          name={checkInLabel}
+          data-testid="member-checkin"
+          done={visitedToday}
+          disabled={visitedToday || busy}
+          onClick={() => run(() => checkIn(memberId, 'desk'), passCompany ? t('Pass visit counted for {company}.', { company: passCompany }) : 'Checked in for today.')}
+        />
+        {/* Owner and staff both: the card is printed at the desk. */}
+        <ActionTile icon="idcard" name="Member card" data-testid="member-card" onClick={() => setCard(true)} />
       </div>
-      {/* R-579 (owner, 15 Nov 2026): "a permanent share app link button on each member's profile". Every member, on the app
-          or not: WhatsApp opens on this member's chat with the smart link (each phone goes to its own store) and the gym
-          code. Owner and staff both. */}
-      <div style={{ gridColumn: compact ? '1 / -1' : undefined }}>
+      {/* On a phone one under the other at full width, as before; on a computer side by side. */}
+      <div style={{ display: 'grid', gridTemplateColumns: compact || !photoKey ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: space.sm }}>
+        {/* R-579 (owner, 15 Nov 2026): "a permanent share app link button on each member's profile". WhatsApp opens on this
+            member's chat with the smart link (each phone goes to its own store) and the gym code. Owner and staff both. */}
         <Button
           full
           variant="ghost"
           needsInternet
           data-testid="share-app-link"
-          onClick={() =>
-            window.open(
-              whatsAppHref(appLinkMessage(cloud?.name ?? snapshot.gym.name, cloud?.joinCode, member.fullName, inApp), member.phone),
-              '_blank',
-              'noopener',
-            )
-          }
+          onClick={() => window.open(whatsAppHref(appLinkMessage(cloud?.name ?? snapshot.gym.name, cloud?.joinCode, member.fullName, inApp), member.phone), '_blank', 'noopener')}
         >
           <Icon name="whatsapp" size={18} />
           {SHARE_APP_LINK}
         </Button>
+        {photoKey && (
+          <Button full variant="ghost" data-testid="member-photo" onClick={() => setPhotoSheet(true)}>
+            {memberPhoto ? MEMBER_PHOTO_WORDS.change : MEMBER_PHOTO_WORDS.take}
+          </Button>
+        )}
       </div>
-      {/* R-915 (owner, 5 Dec 2026): the owner's test gym only; draws nothing anywhere else. */}
-      {/* Its own key: a pop-up left open with REMOVE typed never carries over to the next member's page. */}
-      <RemoveTestMemberButton
-        key={memberId}
-        name={member.fullName}
-        target={{ memberId }}
-        phone={member.phone}
-        others={snapshot.members.filter((x) => x.id !== memberId).map((x) => ({ name: x.fullName, phone: x.phone }))}
-      />
+      {member.archived && archive}
     </div>
   );
 
@@ -529,14 +496,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
 
       <Card style={{ marginBottom: space.lg }}>
         <Row gap={space.lg} wrap={false} align="flex-start">
-          <div style={{ display: 'grid', justifyItems: 'center', gap: space.xs, flexShrink: 0 }}>
-            <MemberAvatar memberId={member.id} name={member.fullName} size={photoKey ? 72 : 52} />
-            {photoKey && (
-              <Button variant="quiet" onClick={() => setPhotoSheet(true)}>
-                {memberPhoto ? MEMBER_PHOTO_WORDS.change : MEMBER_PHOTO_WORDS.take}
-              </Button>
-            )}
-          </div>
+          <MemberAvatar memberId={member.id} name={member.fullName} size={72} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <Row gap={space.sm}>
               {/* R-995 nit (board): a plan that has not started says the day it starts; "Upcoming" stays elsewhere. */}
@@ -584,26 +544,11 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                 'No membership yet.'
               )}
             </div>
-            <Row gap={space.sm}>
-              <a href={`tel:${member.phone}`} style={linkStyle}>
-                {formatPhone(member.phone)}
-              </a>
-              {/* Step 4: WhatsApp with the message already typed (fees, plan ending, birthday…). */}
-              {/* Step 3: sending messages needs the internet. */}
-              <button
-                type="button"
-                disabled={offline}
-                aria-description={offline ? NEEDS_INTERNET_WORDS : undefined}
-                onClick={() => setWhatsApp(true)}
-                style={{ ...linkStyle, background: 'none', border: 'none', padding: 0, cursor: offline ? 'not-allowed' : 'pointer', font: 'inherit', opacity: offline ? 0.45 : 1 }}
-              >
-                {offline ? `WhatsApp (${NEEDS_INTERNET_WORDS.toLowerCase()})` : 'WhatsApp'}
-              </button>
-            </Row>
+            <div style={{ marginTop: space.xs, fontFamily: font.body, fontSize: 14, fontVariantNumeric: 'tabular-nums', color: color.ink }}>{formatPhone(member.phone)}</div>
           </div>
           {!compact && heroActions}
         </Row>
-        {compact && <div style={{ marginTop: space.md }}>{heroActions}</div>}
+        {compact && <div style={{ marginTop: space.xl }}>{heroActions}</div>}
       </Card>
 
       <Grid min={150}>
@@ -831,6 +776,20 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         </dl>
       </Card>
 
+      {/* F687: what ends a membership stands apart from the daily work, at the end of the page. */}
+      <div style={{ marginTop: space.xxl, display: 'grid', gap: space.sm, maxWidth: compact ? undefined : 320 }}>
+        {!member.archived && archive}
+        {/* R-915 (owner, 5 Dec 2026): the owner's test gym only; draws nothing anywhere else. */}
+        {/* Its own key: a pop-up left open with REMOVE typed never carries over to the next member's page. */}
+        <RemoveTestMemberButton
+          key={memberId}
+          name={member.fullName}
+          target={{ memberId }}
+          phone={member.phone}
+          others={snapshot.members.filter((x) => x.id !== memberId).map((x) => ({ name: x.fullName, phone: x.phone }))}
+        />
+      </div>
+
       {card && (
         <MemberCardSheet
           facts={{ ...memberCardFacts(snapshot.gym.name, member, view), photoUrl: memberPhoto }}
@@ -964,7 +923,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           }
         />
       )}
-      {whatsApp && view && <WhatsAppSheet view={view} onClose={() => setWhatsApp(false)} />}
+      {whatsApp && view && <MessageSheet view={view} onClose={() => setWhatsApp(false)} />}
       {sentPlan ? (
         <UndoBar
           message={`“${sentPlan.name}” sent to ${member.fullName}.`}
@@ -1590,17 +1549,6 @@ function Detail({ label, value }: { label: string; value: string | null }) {
     </div>
   );
 }
-
-const linkStyle: React.CSSProperties = {
-  fontFamily: "'Manrope', system-ui, sans-serif",
-  fontSize: 13,
-  color: color.accentBright,
-  textDecoration: 'none',
-  marginTop: space.sm,
-  display: 'inline-block',
-  minHeight: 44,
-  lineHeight: '44px',
-};
 
 /** F123: the member's pass company, or null for someone who pays the gym. */
 function memberRowPass(members: readonly { id: string; passCompany?: string | null }[], memberId: string): string | null {

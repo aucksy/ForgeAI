@@ -1,0 +1,135 @@
+{
+  "id": "R-1438",
+  "title": "A ready message to a list of members goes in the MettleUp app first, and on WhatsApp to the others (F687)",
+  "lane": "full",
+  "family": "The gym panel offers WhatsApp for members that the app already reaches",
+  "findings": [
+    "F687",
+    "openspec/changes/app-first-messages"
+  ],
+  "approved_by": "\"Good with messages design too\" (Aakash, MAIN chat, 2 Jan 2027, about 10:03 IST, after the pictures of run 53241918145). It covers the look and the build. On limits, 2 Jan 2027, 10:29 IST: \"I dont want to set unnecessary limits for them\". NOT the database file 0242 and NOT the panel deploy: each needs its own yes by name.",
+  "status": "active",
+  "waiting_for": "The owner's yes that names the database file 0242, and his yes that names the panel deploy.",
+  "session_id": "e2744821-a99c-4af6-b39c-9b21261fe330",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/app-first-messages.spec.mjs",
+    "apps/dashboard/e2e/app-notice.server.mjs",
+    "apps/dashboard/e2e/desk-day-fixes.spec.mjs",
+    "apps/dashboard/e2e/desk-money-true.spec.mjs",
+    "apps/dashboard/e2e/desk-request-parts.spec.mjs",
+    "apps/dashboard/e2e/launch-uat.spec.mjs",
+    "apps/dashboard/e2e/member-page-buttons.spec.mjs",
+    "apps/dashboard/e2e/member-told-right.spec.mjs",
+    "apps/dashboard/e2e/not-twice-in-sight.spec.mjs",
+    "apps/dashboard/e2e/numbers.spec.mjs",
+    "apps/dashboard/e2e/offline-money-said.spec.mjs",
+    "apps/dashboard/e2e/r579-uat.spec.mjs",
+    "apps/dashboard/e2e/stopped-alert.spec.mjs",
+    "apps/dashboard/e2e/trainers-uat.spec.mjs",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/appNotice.ts",
+    "apps/dashboard/src/crm/logic/appSends.ts",
+    "apps/dashboard/src/crm/logic/messageMarks.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+    "apps/dashboard/src/crm/shop/appNoticeApi.ts",
+    "apps/dashboard/src/crm/shop/birthdayAuto.ts",
+    "apps/dashboard/src/crm/shop/messageMarks.ts",
+    "apps/dashboard/src/crm/shop/messages.ts",
+    "apps/dashboard/src/crm/ui/AppNoticeSheet.tsx",
+    "apps/dashboard/src/crm/ui/Fold.tsx",
+    "apps/dashboard/src/crm/ui/MessageSheet.tsx",
+    "apps/dashboard/src/crm/ui/MessagedMark.tsx",
+    "apps/dashboard/src/crm/ui/NoticeParts.tsx",
+    "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+    "apps/dashboard/src/crm/ui/TodayNeeds.tsx",
+    "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
+    "apps/dashboard/src/crm/ui/icons.tsx",
+    "apps/dashboard/src/crm/ui/screens/Attendance.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/index.css",
+    "apps/dashboard/src/lib/serverAddress.ts",
+    "apps/dashboard/test/crm/appNotice.test.ts",
+    "apps/dashboard/test/crm/appNoticeApi.test.ts",
+    "apps/dashboard/test/crm/appSends.test.ts",
+    "apps/dashboard/test/crm/hinglish.test.ts",
+    "apps/dashboard/test/crm/messageMarks.test.ts",
+    "apps/dashboard/test/crm/messages.test.ts",
+    "apps/dashboard/test/crm/offlineMoneySaid.test.ts",
+    "apps/dashboard/test/crm/requestBudget.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "deploy/panel/assistCatalogue.js",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "deploy/panel/proxy.js",
+    "deploy/panel/proxy.test.mjs",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1438.json",
+    "docs/legal/**",
+    "docs/system-map/**",
+    "openspec/changes/app-first-messages/**",
+    "scripts/ci/changed_words_guard.py",
+    "scripts/ci/test_changed_words_guard.py",
+    "supabase/migrations/0242_app_first_messages.sql",
+    "supabase/tests/0242_app_first_messages.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "Members",
+    "One member",
+    "Message a list in the app",
+    "Message one member",
+    "WhatsApp one by one",
+    "Messages & offers, personal"
+  ],
+  "neighbour_screens": [
+    "Today",
+    "Your numbers",
+    "Visits",
+    "Sent in the app",
+    "AI Assistant",
+    "Demo gym"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, mentor view and impact map (version 7, 2 Jan 2027)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Pictures of the real page, run 53241918145 (try/f687-design 0d2643022), yes of the owner on 2 Jan 2027, about 10:03 IST"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md: two looks on 1 Jan 2027, and goldfish-promises (11 finds) and goldfish-critic (14 finds) on 2 Jan 2027, each with its answer; the nine questions of task 1.0 answered in version 7"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

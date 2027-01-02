@@ -12,6 +12,7 @@
 import { addDays, dateISOFromEpoch, formatDay, IST_OFFSET_MS } from '../logic/dates';
 import { letterCount } from '../logic/messageWords';
 import { groupOf, type GroupNotes } from '../logic/sendQueue';
+import { isReadyKind, type MessageKind as ReadyKind } from '../logic/whatsapp';
 import type { MemberView } from '../types';
 import { isStillSaving, ONCE_STILL_SAVING_WORDS } from '../../lib/onceId';
 import { errorCode, errorWords } from './logic';
@@ -246,9 +247,14 @@ export interface SentMessage {
   quiet?: boolean;
   /**
    * R-1251 (0198): not in the gym's 10 a day: 'person' = a personal message to one member, 'prize' = a challenge
-   * winner's message; null = an ordinary message. Absent while the server does not say (0198 not live yet).
+   * winner's message, 'notice' = a ready message that staff sent in the app (F687, 0242); null = an ordinary message.
+   * Absent while the server does not say (0198 not live yet).
    */
-  apart?: 'person' | 'prize' | null;
+  apart?: 'person' | 'prize' | 'notice' | null;
+  /** F687: which ready message it was. Each member got their own words, so the Sent list shows none. Only on a notice. */
+  notice?: ReadyKind;
+  /** F687: who sent the notice; null for a sign-in with no person. Only on a notice. */
+  byName?: string | null;
 }
 
 const KINDS = new Set<string>(MESSAGE_KINDS.map((k) => k.kind));
@@ -274,7 +280,9 @@ export function sentFromRow(raw: unknown): SentMessage | null {
     sendAt: typeof r.sendAt === 'string' && Number.isFinite(Date.parse(r.sendAt)) ? Date.parse(r.sendAt) : null,
     toGroup: r.toGroup === true,
     ...(typeof r.quiet === 'boolean' ? { quiet: r.quiet } : {}),
-    ...('apart' in r ? { apart: r.apart === 'person' || r.apart === 'prize' ? r.apart : null } : {}),
+    ...('apart' in r ? { apart: r.apart === 'person' || r.apart === 'prize' || r.apart === 'notice' ? r.apart : null } : {}),
+    ...(r.apart === 'notice' ? { byName: typeof r.byName === 'string' && r.byName.trim() ? r.byName.trim() : null } : {}),
+    ...(r.apart === 'notice' && isReadyKind(r.notice) ? { notice: r.notice } : {}),
   };
 }
 
@@ -295,10 +303,11 @@ export function whatsAppOpen(m: Pick<SentMessage, 'withdrawn' | 'sendAt' | 'crea
  * R-1253: who a line of the Sent list offers WhatsApp to. `noApp` = the gym's members without the app now; the answer is
  * `noApp` itself for a message to everyone; for a group, its members without the app
  * when it was sent who are still in `views` (the gym's list), also one who got the app since: the server never shows it to them. 'unknown' = the group was picked in
- * another browser. null = nothing to say: too old, taken back, or praise or a prize (its one member has the app). PURE.
+ * another browser. null = nothing to say: too old, taken back, praise or a prize (its one member has the app), or a notice
+ * (F687: it goes only to members the app reaches, and the page of the send offers WhatsApp for the others). PURE.
  */
 export function whatsAppLeft(m: SentMessage, noApp: readonly MemberView[], views: readonly MemberView[], notes: GroupNotes, now: number): readonly MemberView[] | 'unknown' | null {
-  if (!whatsAppOpen(m, now)) return null;
+  if (!whatsAppOpen(m, now) || m.apart === 'notice') return null;
   if (!m.toGroup) return noApp;
   // The note first: the server marks a group with only one app member 'person' too (0198).
   const group = groupOf(notes, m);
