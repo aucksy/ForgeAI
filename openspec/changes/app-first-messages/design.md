@@ -212,6 +212,7 @@ A refused send (the server answered with an error, for example a gym on hold) sh
 |---|---|---|
 | The server does not have 0242 | `isNoSuchFunction` of the look, or of the marks (new `noticesOff()` in shop/messageMarks.ts) | The list button says "WhatsApp all {n}, one by one" and opens `WhatsAppQueue` with the whole list. One member: the WhatsApp way, no tabs and no line. Messages & offers as today |
 | The member app is not switched on for the gym | `useShop().cloud` is null | the same |
+| No online sign-in on this device ("Start demo", a gym that is only on this device) | no session key, so nobody can be asked | the same (found by the browser test of 2 January 2027: the page said "We could not see who has the app." and "Try again" could never help) |
 | No internet | `useOffline()` | the list button and the square "Message" are off with "Needs internet", as today |
 | A trainer | the WhatsApp buttons of the front desk's pages | the same; no app button and no fault line (NOT_ALLOWED counts as "no messages in the app here") |
 | The look has no answer or is refused | any other error of the look | list: the red box of D6, "Try again", and WhatsApp for the list without the people of `autoToday` and of `heldMoney`; one line for each of the two reasons with its number. With 0 people left only "Try again" shows. Were the reminder settings not read: the line of D6, and WhatsApp for the list without `heldMoney`. One member: the line "We could not see who has the app.", the WhatsApp way, and a quiet button "Try again" |

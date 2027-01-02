@@ -52,6 +52,10 @@ On each list of members with a ready message, the panel SHALL offer the app as t
 - **WHEN** everybody on the list paid, renewed or was told today
 - **THEN** the page says "Nobody on this list needs this message now.", shows the reasons, and has no send button
 
+#### Scenario: the small demo on this device
+- **WHEN** a visitor taps "Start demo" on the first page of the panel and opens the list "Has dues"
+- **THEN** the button says "WhatsApp all {n}, one by one" as before, and no page says "We could not see who has the app."
+
 #### Scenario: nobody has the app
 - **WHEN** the app reaches nobody on the list
 - **THEN** the page says so and WhatsApp is the main button

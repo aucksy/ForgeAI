@@ -80,7 +80,7 @@ async function walkQueue(page, list) {
 
 /** Meena of the front desk, on her own sign-in. */
 function meena(server) {
-  const staffId = server.addPerson({ ...MEENA, phone: '+919829054321', role: 'staff', code: '482913' });
+  const staffId = server.addPerson({ ...MEENA, phone: '9829054321', role: 'staff', code: '482913' });
   const key = server.newKey('key');
   server.sessions.set(key, staffId);
   return { staffId, key };
@@ -115,6 +115,11 @@ async function shut(page, fn, only = () => true) {
 async function paymentWaits(page, server, id) {
   await page.evaluate((p) => { window.location.hash = p; }, `/members/${id}`);
   await see(main(page).getByTestId('member-message'), { timeout: 15_000 });
+  // The first look at a money sheet gives this device its receipt numbers; they must be on the server before the internet goes.
+  await main(page).getByRole('button', { name: 'Collect payment' }).first().click();
+  await see(sheet(page, 'Collect payment').getByLabel('Amount received'));
+  await page.keyboard.press('Escape');
+  await expect(sheet(page, 'Collect payment')).toBeHidden();
   await expect.poll(() => [...server.records.keys()].some((k) => k.startsWith('enquiry:deskseries-')), { timeout: 20_000 }).toBe(true);
   server.disconnect();
   await wait(page, 16_000);
@@ -138,7 +143,7 @@ async function paymentWaits(page, server, id) {
 test('the server of before', async ({ page }) => {
   const list = duesList({ app: 2, auto: 1, others: 1 });
   const { server } = await gymOf(page, list, { notices: false });
-  keepMarks(server);
+  const marks = keepMarks(server);
   await chip(page, /^Has dues/).click();
   const all = main(page).getByRole('button', { name: 'WhatsApp all 4, one by one', exact: true });
   await see(all);
@@ -153,7 +158,7 @@ test('the server of before', async ({ page }) => {
   await expect(part(page, 'notice-send-one')).toHaveCount(0);
   await part(page, 'notice-whatsapp-one').click();
   await expect(part(page, 'messaged-mark')).toHaveText(/^Ramesh Sharma opened WhatsApp with “Fees reminder” \(today, 10:\d\d am\)$/);
-  await expect.poll(() => server.calls.filter((c) => c === 'desk_mark_message').length).toBe(1);
+  await expect.poll(() => marks.map((m) => `${m.memberId} ${m.kind}`)).toEqual(['p1 fees']);
   expect(server.calls).not.toContain('desk_notice_send');
 });
 
@@ -282,7 +287,7 @@ test('more than 1,000 members', async ({ page }) => {
   const { st } = await gymOf(page, duesList({ app: 1_200 }));
   await openList(page, 1200);
   await expect(mainButton(page)).toHaveText('Send to the first 1,000 in the app');
-  st.reach.p5 = 'no_popup'; // one of them switches pop-ups off before the tap: the page says it beside the next part too
+  st.reach[st.looks[0].p_people[4]] = 'no_popup'; // the fifth of the list on the page: one of them switches pop-ups off before the tap: the page says it beside the next part too
   await mainButton(page).click();
   await expect(news(page)).toContainText('Sent to 999 members in the app.', { timeout: 20_000 });
   await expect(part(page, 'notice-not-sent')).toHaveText('1 member did not get it. See the reason below.');
@@ -774,10 +779,31 @@ test('WhatsApp after a failed look leaves out today\'s automatic reminder', asyn
   nobodyMissed(await walkQueue(page, list), [...list.slice(0, 6), ...list.slice(8)]);
 });
 
-test('the demo gym', async ({ page }) => {
+test('the small demo on this device', async ({ page }) => {
   const server = await openApp(page);
   const st = installNotices(server);
   await startDemo(page);
+  await show(page, { ...PHONE, path: '/members' });
+  await chip(page, /^Has dues/).click();
+  // No online sign-in: nobody can be asked who has the app, so it is the WhatsApp list of before.
+  await main(page).getByRole('button', { name: /^WhatsApp all \d+, one by one$/ }).click();
+  await see(page.getByRole('dialog', { name: /one by one$/ }).getByText(/^1 of \d+$/));
+  await expect(page.getByText('We could not see who has the app.')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(box(page)).toBeHidden();
+  await main(page).locator('a[href^="#/members/"]').first().click();
+  await main(page).getByTestId('member-message').click();
+  await see(part(page, 'notice-whatsapp-one'));
+  await expect(part(page, 'notice-send-one')).toHaveCount(0);
+  await expect(part(page, 'notice-reason')).toHaveCount(0);
+  expect([...st.looks, ...st.calls]).toHaveLength(0);
+});
+
+test('the demo gym', async ({ page }) => {
+  const server = await openApp(page);
+  const st = installNotices(server);
+  await page.goto('./demo'); // the sales demo: its own gym server lives in the page (crm/demo/demoServer.ts)
+  await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
   await show(page, { ...PHONE, path: '/members' });
   await chip(page, /^Has dues/).click();
   await main(page).getByRole('button', { name: /^Message all \d+$/ }).click();

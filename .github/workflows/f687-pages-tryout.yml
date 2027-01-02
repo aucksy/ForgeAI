@@ -54,6 +54,8 @@ jobs:
       - name: Browser tests
         working-directory: apps/dashboard
         env:
+          # numbers.spec.mjs keeps its pictures only where this says: the page "Your numbers" with its button "Message" (4.4).
+          NUMBERS_SHOTS: e2e/.results/uat
           # New or changed by F687.
           MINE: >-
             app-first-messages member-page-buttons desk-day-fixes desk-request-parts launch-uat member-told-right

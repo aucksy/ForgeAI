@@ -726,9 +726,10 @@ test('R-1201 part: phone: the WhatsApp box offers "Haven’t seen you" before a 
   const kind = (name) => box.getByRole('button', { name, exact: true });
   const openBox = async () => {
     await page.getByRole('main').getByRole('button', { name: 'Message', exact: true }).first().tap();
-    await see(kind('Welcome'));
+    await see(box.getByTestId('notice-whatsapp-one'));
   };
   await openBox();
+  await see(kind('Welcome'));
   await see(kind('Haven’t seen you'));
   await shot(page, 'phone-whatsapp-before-freeze', false);
   await box.getByRole('button', { name: 'Close' }).first().tap();
@@ -739,6 +740,8 @@ test('R-1201 part: phone: the WhatsApp box offers "Haven’t seen you" before a 
   await f.getByRole('button', { name: 'Add 7 days' }).tap();
   await expect(f).toBeHidden();
   await openBox();
+  // Only "Welcome" is left: with one kind there is nothing to choose, so the page shows the message and no row of kinds.
+  await expect(box.getByTestId('notice-bubble').getByRole('textbox')).toHaveValue(/welcome to /i);
   await expect(kind('Haven’t seen you')).toHaveCount(0);
   await shot(page, 'phone-whatsapp-on-freeze', false);
 });

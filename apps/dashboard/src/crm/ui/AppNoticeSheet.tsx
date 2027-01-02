@@ -201,7 +201,7 @@ export function AppNoticeSheet({ views, kind, onClose, onDone }: {
             <WhoGetsIt title={!nobody}>
               {app.length > 0 && <WayRow key={`app-${page.app.line}`} way="app" name={t('MettleUp app')} line={appLine} people={noReasons(app)} first foot={rowToWhatsApp('app', app)} />}
               {others.length > 0 && <WayRow way="whatsapp" name="WhatsApp" line={t('You send one by one')} people={rows(page.whatsapp.people)} first={app.length === 0} />}
-              {noneRows.length > 0 && <WayRow key={`none-${nobody}`} way="none" name={t('No message needed')} line={whyNone(noneRows)} people={noneRows} first={nobody} startOpen={nobody} foot={rowToWhatsApp('none', page.none)} />}
+              {noneRows.length > 0 && <WayRow key={`none-${page.page === 'nobody'}`} way="none" name={t('No message needed')} line={whyNone(noneRows)} people={noneRows} first={nobody} startOpen={page.page === 'nobody'} foot={rowToWhatsApp('none', page.none)} />}
             </WhoGetsIt>
           )}
         </div>

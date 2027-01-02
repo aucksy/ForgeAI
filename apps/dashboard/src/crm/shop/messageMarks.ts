@@ -211,7 +211,8 @@ function useMarksKey(inDemo = false): string | null {
 
 /**
  * For a page or a box: it reads when it opens. `noteOpened` is for the tap that opens WhatsApp. `appOff` (F687): this gym's
- * server has no messages in the app, so the page offers only WhatsApp.
+ * server has no messages in the app, or this device has no online sign-in ("Start demo", a gym that is only on this device),
+ * so the page offers only WhatsApp.
  */
 export function useMessageMarks(): { markOf: (memberId: string) => MessageMark | null; noteOpened: (memberId: string, kind: MarkKind) => void; appOff: boolean } {
   const waKey = useMarksKey();
@@ -228,7 +229,7 @@ export function useMessageMarks(): { markOf: (memberId: string) => MessageMark |
     },
     [waKey, name],
   );
-  return { markOf, noteOpened, appOff: noticesOff(key) };
+  return { markOf, noteOpened, appOff: key === null || noticesOff(key) };
 }
 
 /** The members with a line of the last 3 days, for the gym on screen. */
