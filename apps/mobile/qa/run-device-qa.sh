@@ -340,6 +340,7 @@ adb install -r "$APK" || { log "INSTALL FAILED"; exit 1; }
 # "isn't responding" box over the app. Let it settle, then clear system dialogs.
 sleep 30
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+adb logcat -G 16M >/dev/null 2>&1 || true  # a longer phone log, so a check at the end of a part still finds its first lines (TF-699)
 adb logcat -c
 # 0.56.1 (Google Play policy): the app no longer declares USE_EXACT_ALARM (Play allows it only for
 # alarm-clock and calendar apps), so on Android 14+ "Alarms & reminders" is OFF after a fresh install
@@ -1412,7 +1413,10 @@ else
   # Start-up screen (15 Oct 2026): joining the brand gym must ask Android 13+ for the plain start-up screen
   # (no ForgeAI logo before the gym's), and Leave must give ForgeAI's back — in that order.
   BR_SDK=$(adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')
-  adb logcat -d -s ForgeSplash:I > "$OUT/br-splash-log.txt" 2>/dev/null
+  # From the log that Maestro kept of the whole brand flow: the phone's own log is a ring and can already have dropped the line of
+  # the join (TF-699, run 53246511472: 3.5 minutes and 118,000 lines later). The phone's own log only when that file says nothing.
+  find "$OUT/part-br" -name device-logcat.txt -exec grep -h "ForgeSplash" {} + > "$OUT/br-splash-log.txt" 2>/dev/null
+  [ -s "$OUT/br-splash-log.txt" ] || adb logcat -d -s ForgeSplash:I > "$OUT/br-splash-log.txt" 2>/dev/null
   # Order (review): the join AND the relaunch inside the gym each ask for the plain screen (2+ "plain"
   # lines after the last earlier "ForgeAI" line), then Leave asks for ForgeAI's (the last line).
   # The relaunch alone would not prove the join's own call.
