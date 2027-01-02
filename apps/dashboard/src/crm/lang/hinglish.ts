@@ -3050,6 +3050,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'You set a reminder for {date}': 'Aapne {date} ka reminder rakha hai',
   'Renewed already': 'Pehle hi renew kar liya',
   'Pays by {date}': '{date} tak pay karenge',
+  'Pays on a later day': 'Baad mein pay karenge',
   'Payment not saved yet': 'Payment abhi save nahi hua',
   'Not on the list any more': 'Ab list mein nahi hai',
   '{kind} · {n} members': '{kind} · {n} members',

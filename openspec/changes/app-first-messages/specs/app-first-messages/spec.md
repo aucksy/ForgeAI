@@ -214,8 +214,12 @@ The pop-up of a fee message SHALL never hold an amount.
 - **THEN** a list sends the message, with all that is due now
 
 #### Scenario: a phone that was off
-- **WHEN** the phone gets internet after the member paid, or more than 24 hours after the send
+- **WHEN** the phone gets internet more than 24 hours after the send, or more than 6 hours after the send when the member paid in the meantime
 - **THEN** no pop-up comes, and the message is in the inbox
+
+#### Scenario: a phone that was off for less than 6 hours
+- **WHEN** the phone gets internet less than 6 hours after the send, and the member paid in the meantime
+- **THEN** the pop-up "Your gym fee is due" can still come, without an amount, and the message in the app says "No fee is due now. Thank you." (a known limit, its repair stands in row F693)
 
 #### Scenario: the member paid
 - **WHEN** the member has nothing open any more

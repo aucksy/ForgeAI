@@ -117,6 +117,10 @@ test('still works: check-in, card, photo and app link on the member page', async
   await shot(page, 'no-internet');
   await at(page, 'member-card').click();
   await see(sheet(page, 'Member card'));
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await at(page, 'member-photo').click(); // the photo waits on this device, as before
+  await see(page.getByRole('dialog').first());
 });
 
 test('still works: a pass member gets a pass visit', async ({ page }) => {

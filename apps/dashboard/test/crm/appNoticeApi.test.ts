@@ -85,7 +85,7 @@ describe('the send', () => {
     call.mockRejectedValueOnce({ code: 'P0001', message: 'TOO_MANY' });
     expect(await send()).toMatchObject({ end: 'refused', full: true });
     call.mockRejectedValueOnce({ code: 'P0001', message: 'SUSPENDED' });
-    expect(await send()).toMatchObject({ end: 'refused', full: false });
+    expect(await send()).toMatchObject({ end: 'refused', full: false, words: expect.stringContaining('MettleUp has paused this gym') });
     call.mockRejectedValueOnce(NO_FUNCTION);
     expect(await send()).toEqual({ end: 'old' });
   });

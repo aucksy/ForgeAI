@@ -290,6 +290,13 @@ describe('F687: a ready message that staff sent in the app (a notice)', () => {
     expect(calmNudge(notices(40), NOW)).toBeNull();
   });
 
+  it('one fee list and two messages to everyone: the next one is quiet; with one message to everyone it still rings', () => {
+    const everyone = (n: number) => sentFromRows(Array.from({ length: n }, (_, i) => row({ id: `e${i}`, kind: 'announcement', apart: null, notice: null })));
+    expect(calmNudge([...notices(1), ...everyone(2)], NOW)).toBe(calmNudge(everyone(2), NOW));
+    expect(calmNudge(everyone(2), NOW)).not.toBeNull();
+    expect(calmNudge([...notices(1), ...everyone(1)], NOW)).toBeNull();
+  });
+
   it('offers no WhatsApp in the Sent list: it went only to members the app reaches', () => {
     const [m] = sentFromRows([row()]);
     expect(whatsAppLeft(m, [], [], {}, NOW)).toBeNull();

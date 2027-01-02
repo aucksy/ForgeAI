@@ -5,7 +5,7 @@
  */
 import { t } from '../lang/lang';
 import type { MemberView } from '../types';
-import { reasonOf, sortPeople, warnCount, type NoticeLook, type NoticePerson, type NoticeReason, type SortedPerson } from './appNotice';
+import { NO_NEED, reasonOf, sortPeople, warnCount, type NoticeLook, type NoticePerson, type NoticeReason, type SortedPerson } from './appNotice';
 import { asksForMoney, type MessageKind } from './whatsapp';
 
 /** One send of this opening that the server confirmed, with 1 person or more. */
@@ -80,17 +80,24 @@ export function gotIt(sent: SentNow | null): string[] {
   return (sent?.ids ?? []).filter((id) => !not.has(id));
 }
 
-/** D8: nobody knows who has the app. WhatsApp for the list, without the people this device knows about. */
+/**
+ * D8: nobody knows who has the app. WhatsApp for the list, without the people this device knows about. When the server did
+ * answer (only the reminder settings were not read, or a later look failed), nobody who needs no message gets one: not a member
+ * who paid, renewed or pays later.
+ */
 function failedPage(f: PageFacts): NoticePage {
-  const told = new Set([...gotIt(f.sent), ...(f.look?.people ?? []).filter((p) => p.state === 'told').map((p) => p.id)]);
+  const told = new Set(gotIt(f.sent));
+  const answered = new Map(f.look?.people.map((p) => [p.id, p.state] as const));
   const whyNot = (view: MemberView): NoticeReason | null => {
     if (told.has(view.member.id)) return 'told';
+    const state = answered.get(view.member.id);
+    if (state && NO_NEED.includes(state)) return state === 'snoozed' ? 'later' : state;
     if (asksForMoney(f.kind) && f.held.has(view.member.id)) return 'held';
     return typeof f.auto === 'function' && f.auto(view, true) === f.kind ? 'auto' : null;
   };
   const out = f.views.map(whyNot);
   const people = f.views.filter((_, i) => out[i] === null).map(plain);
-  const leftOut = (['told', 'auto', 'held'] as const).map((why) => ({ why, n: out.filter((w) => w === why).length })).filter((x) => x.n > 0);
+  const leftOut = (['told', 'paid', 'later', 'renewed', 'not_now', 'gone', 'auto', 'held'] as const).map((why) => ({ why, n: out.filter((w) => w === why).length })).filter((x) => x.n > 0);
   return { ...EMPTY, page: 'failed', whatsapp: { people, word: people.length === f.views.length ? 'all' : 'these' }, leftOut };
 }
 
@@ -157,7 +164,7 @@ export const notSentLine = (n: number, name: string): string => (n === 1 ? t('{n
 export const tomorrowLine = (n: number): string => (n === 1 ? t('Send it on WhatsApp now. 1 of these members can get it in the app tomorrow.') : t('Send it on WhatsApp now. {n} of these members can get it in the app tomorrow.', { n: num(n) }));
 
 export function leftOutLine(x: { why: NoticeReason; n: number }): string {
-  const reason = reasonOf(x.why) ?? '';
+  const reason = x.why === 'later' ? t('Pays on a later day') : reasonOf(x.why) ?? '';
   return x.n === 1 ? t('1 member is left out. Reason: {reason}.', { reason }) : t('{n} members are left out. Reason: {reason}.', { n: num(x.n), reason });
 }
 

@@ -57,7 +57,8 @@ export interface SortedPerson {
   person: NoticePerson;
 }
 
-const NO_NEED: readonly NoticeState[] = ['gone', 'paid', 'later', 'snoozed', 'renewed', 'not_now', 'told'];
+/** The server says that this person needs no message now. */
+export const NO_NEED: readonly NoticeState[] = ['gone', 'paid', 'later', 'snoozed', 'renewed', 'not_now', 'told'];
 
 export interface SortRules {
   kind: MessageKind;

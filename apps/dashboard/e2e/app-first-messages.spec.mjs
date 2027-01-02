@@ -192,6 +192,7 @@ test('see who', async ({ page }) => {
   await openList(page, 24);
   await row(page, 'app').click();
   await expect(people(page, 'app')).toHaveCount(8);
+  await expect(part(page, 'notice-all-app')).toHaveText('Show all 18');
   await part(page, 'notice-all-app').click();
   await expect(people(page, 'app')).toHaveCount(18);
   await row(page, 'whatsapp').click();
@@ -364,6 +365,22 @@ test('the page stood open over midnight', async ({ page }) => {
   expect(st.sends.map((s) => s.people)).toEqual([['e2']]);
 });
 
+test('a birthday list of yesterday', async ({ page }) => {
+  const { st } = await gymOf(page, [{ id: 'b1', name: 'Rahul Nanda', birthday: true }], { reminders: {}, path: '/members/f/birthday' });
+  await main(page).getByRole('button', { name: 'Message all 1', exact: true }).click();
+  await expect(mainButton(page)).toHaveText('Send to 1 member in the app');
+  const looks = st.looks.length;
+  st.today = day(1);
+  await mainButton(page).click();
+  // Nobody was left, so the page asks again and says why.
+  await expect(people(page, 'none')).toHaveText(/Rahul Nanda.*This message does not fit today/);
+  await expect(mainButton(page)).toHaveCount(0);
+  expect(st.calls).toHaveLength(1);
+  expect(st.looks.length).toBeGreaterThan(looks);
+  expect(st.sends).toEqual([]);
+  await shot(page, 'list-birthday-of-yesterday');
+});
+
 test('birthdays and expired members', async ({ page }) => {
   await gymOf(page, [{ id: 'x1', name: 'Geeta Rawat', ends: -3 }, { id: 'x2', name: 'Yash Thakur', ends: -5 }, { id: 'b1', name: 'Rahul Nanda', birthday: true }], { reminders: {} });
   await openList(page, 2, /^Expired/);
@@ -421,6 +438,59 @@ test('the reminder settings were not read', async ({ page }) => {
   broken = false;
   await part(page, 'notice-again').click();
   await expect(mainButton(page)).toHaveText('Send to 3 in the app');
+});
+
+test('the reminder settings were not read, and a member paid', async ({ page }) => {
+  const { server } = await noticeGym(page, duesList({ app: 3 }));
+  const rest = server.answer;
+  server.answer = (fn, args) => {
+    if (fn === 'owner_auto_reminders') throw new Error('the server is busy');
+    const a = rest(fn, args);
+    if (fn === 'desk_notice_look') a.people = a.people.map((p) => (p.id === 'p2' ? { id: 'p2', state: 'paid', body: null, payBy: null, got: null } : p)); // another desk took the fee a moment ago
+    return a;
+  };
+  await show(page, { ...PHONE, path: '/members' });
+  await openList(page, 3);
+  await expect(part(page, 'notice-left-out-paid')).toHaveText('1 member is left out. Reason: No fee is due.');
+  await expect(part(page, 'notice-whatsapp')).toHaveText('WhatsApp these 2, one by one');
+  await shot(page, 'list-no-settings-one-paid');
+});
+
+test('gym pop-ups off, reminders on', async ({ page }) => {
+  await gymOf(page, [{ id: 'p1', name: 'Geeta Rawat', due: 500, dueOn: day(-3), reach: 'no_popup' }]);
+  await openList(page, 1);
+  await expect(row(page, 'whatsapp')).toHaveText(/WhatsApp.*1/);
+  await part(page, 'notice-whatsapp').click();
+  const queue = page.getByRole('dialog', { name: 'Fees reminder · one by one' });
+  await see(queue.getByText('Their MettleUp app sends them this too, if its notifications are on.', { exact: true }));
+  await see(queue.getByTestId('queue-send')); // the line stands there before the tap
+  await shot(page, 'queue-app-sends-too');
+});
+
+test('money that is not due yet', async ({ page }) => {
+  const { server } = await noticeGym(page, [{ id: 'p1', name: 'Geeta Rawat', due: 1500, ends: 20 }], { reminders: {} });
+  const { id: _, ...now } = server.rows('membership').find((m) => m.memberId === 'p1');
+  put(server, 'membership', 'ms-p1-next', { ...now, priceP: 300_000, listPriceP: 300_000, startsOn: day(21), endsOn: day(50), dueOn: day(21) });
+  await show(page, { ...PHONE, path: '/members' });
+  await chip(page, /^Has dues/).click();
+  await see(main(page).getByText(/₹1,500/).first()); // the number of the list
+  await expect(main(page)).not.toContainText('₹4,500');
+  await main(page).getByTestId('message-list-all').click();
+  await expect(part(page, 'notice-bubble')).toContainText('₹1,500 of your fees is due');
+});
+
+test('a gym on hold', async ({ page }) => {
+  const { server, st } = await gymOf(page, duesList({ app: 2 }));
+  await openList(page, 2);
+  const rest = server.answer;
+  server.answer = (fn, args) => {
+    if (fn === 'desk_notice_send') throw new Refusal('SUSPENDED');
+    return rest(fn, args);
+  };
+  await sendAll(page, 'Send to 2 in the app');
+  await expect(news(page)).toContainText('MettleUp has paused this gym, so nothing can be changed or saved.');
+  expect(st.sends).toEqual([]);
+  await shot(page, 'list-gym-on-hold');
 });
 
 test('told an hour ago by somebody else', async ({ page }) => {

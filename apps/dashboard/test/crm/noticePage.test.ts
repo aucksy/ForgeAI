@@ -137,6 +137,13 @@ describe('no answer about who has the app (D8)', () => {
     const p = page(who, { auto: 'failed', held: new Set(['a']) });
     expect([p.page, p.part.ids.length, ids(p.whatsapp.people)]).toEqual(['failed', 0, 'b c d']);
   });
+  it('the reminder settings were not read: nobody who paid, renewed or pays later is offered on WhatsApp', () => {
+    const p = page({ a: 'app', b: 'paid', c: { state: 'later', payBy: '2027-01-15' }, d: { state: 'snoozed', payBy: '2027-01-15' }, e: 'renewed', f: 'no_app', g: 'told' }, { auto: 'failed' });
+    expect([p.page, ids(p.whatsapp.people), button(p)]).toEqual(['failed', 'a f', 'WhatsApp these 2, one by one']);
+    expect(p.leftOut).toEqual([{ why: 'told', n: 1 }, { why: 'paid', n: 1 }, { why: 'later', n: 2 }, { why: 'renewed', n: 1 }]);
+    expect(p.leftOut.map(leftOutLine)).toContain('2 members are left out. Reason: Pays on a later day.');
+    expect(p.leftOut.map(leftOutLine)).toContain('1 member is left out. Reason: No fee is due.');
+  });
   it('everybody is left out: no WhatsApp button', () => {
     expect(page(who, { ...failed, held: new Set(['a', 'b', 'c', 'd']) }).whatsapp.people).toEqual([]);
   });
