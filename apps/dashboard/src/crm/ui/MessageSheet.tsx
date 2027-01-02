@@ -221,7 +221,8 @@ export function MessageSheet({ view, startWith, onClose }: {
             onText={(v) => setTyped((x) => ({ ...x, [box]: v === body ? undefined : v }))}
           />
           <MessagedMark memberId={id} />
-          {way === 'whatsapp' && !grey && <AppSendsLine show={appSends(kind, view)} />}
+          {/* The yellow card says it already. */}
+          {way === 'whatsapp' && !grey && !page.note && <AppSendsLine show={appSends(kind, view)} />}
           {way === 'whatsapp' && !phoneOk && <ErrorBanner>{t('This mobile number is not complete, so WhatsApp can’t open it. Tap Edit on their page to fix it.')}</ErrorBanner>}
         </div>
       )}

@@ -29,9 +29,9 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: apps/dashboard
         run: npm test
-      - name: Unit tests of the panel server
+      - name: Unit tests of the panel server and of the sender of pop-ups
         if: ${{ !cancelled() }}
-        run: node --test deploy/panel/*.test.mjs
+        run: node --test deploy/panel/*.test.mjs deploy/hq/push.test.mjs
   browser:
     name: browser tests ${{ matrix.part }} of 6
     runs-on: ubuntu-24.04

@@ -122,6 +122,7 @@ test('a message is data-only, on the gym channel, under the tag the phone check 
   assert.equal(m.token, 'tok-1');
   assert.equal(m.notification, undefined);
   assert.equal(m.android.priority, 'HIGH');
+  assert.equal(m.android.ttl, '21600s'); // a phone that was off for more than 6 hours gets no pop-up (F687)
   assert.equal(m.data.title, 'Iron Den');
   assert.equal(m.data.message, 'Closed on Sunday');
   assert.equal(m.data.channelId, CHANNEL_ID);

@@ -669,6 +669,7 @@ test('a member who may not need it', async ({ page }) => {
   await gymOf(page, duesList({ auto: 1 }));
   await openOne(page, 'p1');
   await expect(part(page, 'notice-not-needed')).toContainText('Geeta Rawat may not need this message. Reason: Automatic reminder today, if it is on.');
+  await expect(part(page, 'app-sends-too')).toHaveCount(0); // said one time
   await expect(part(page, 'notice-not-needed')).toContainText('You can still send it on WhatsApp.');
   await expect(part(page, 'notice-send-one')).toHaveCount(0);
   await shot(page, 'one-may-not-need-it');

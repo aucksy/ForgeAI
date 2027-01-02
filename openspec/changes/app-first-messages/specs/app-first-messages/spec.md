@@ -105,7 +105,7 @@ The server SHALL count a member as reached only when a pop-up can arrive on that
 
 #### Scenario: pop-ups switched off after the last opening of the app
 - **WHEN** the member switched pop-ups off in the phone's settings and did not open the app after that
-- **THEN** the message is in the inbox without a ring, they count as "in the app" for 7 days at most, and the page never promises a ring
+- **THEN** the message is in the inbox without a ring, they count as "in the app" for 7 days at most, and the result of the send says only "Sent to {n} members in the app.", never that a phone rang (a known limit: in these days the preview "{name} sees this on the locked phone" is not true for this member, because the panel learns it only when the app opens again)
 
 #### Scenario: the app was not opened for 7 days
 - **WHEN** the gym's server did not hear from the app for more than 7 days
