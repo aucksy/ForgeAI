@@ -72,12 +72,26 @@ def git(*args) -> str:
 
 # ------------------------------------------------------------------ which part runs which flow
 
+def loop_names(lines: list[str]) -> list[str]:
+    """PURE. R-1402: "invite-$step.yaml" inside "for step in a b c" gets the real names behind it: invite-a.yaml ..."""
+    loops: dict[str, list[str]] = {}
+    out = []
+    for ln in lines:
+        m = re.match(r"^\s*for (\w+) in ([\w .-]+?)\s*(?:;|$)", ln)
+        if m:
+            loops[m.group(1)] = m.group(2).split()
+        names = [pre + w + ".yaml" for pre, var in re.findall(r"([\w.-]*)\$\{?(\w+)\}?\.yaml", ln)
+                 if not ln.lstrip().startswith("#") for w in loops.get(var, ())]
+        out.append(" ".join([re.sub(r"[\w.-]*\$\{?\w+\}?\.yaml", "", ln), *names]) if names else ln)
+    return out
+
+
 def part_map(subs: bool = True, outside: set | None = None, stems=()) -> dict[str, set[str]]:
     """flow file -> the parts that run it (directly or through a sub-flow; subs False = directly only).
     R-1293: outside (a set) gets the flows the runners use outside every part; stems = flow names without .yaml that
     also count when a line names them."""
     text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in RUNNERS if p.is_file())
-    lines = text.splitlines()
+    lines = loop_names(text.splitlines())
     funcs: dict[str, list[str]] = {}
     top: list[tuple[str | None, str]] = []  # (part or None, line) outside functions
     cur_fn, cur_part = None, None
@@ -98,7 +112,7 @@ def part_map(subs: bool = True, outside: set | None = None, stems=()) -> dict[st
             else:
                 funcs[cur_fn].append(ln)
             continue
-        m = re.match(r"^if qa_runs (\w+)", ln)
+        m = re.match(r"^if (?:! )?qa_runs (\w+)", ln)  # R-1402: "if ! qa_runs br; then : else ... fi" is br's block too
         if m:
             cur_part = m.group(1)
             top.append((cur_part, ln))

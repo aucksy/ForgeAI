@@ -576,16 +576,27 @@ describe('never a look-alike of a page that the app has (owner, 28 Dec 2026)', (
   });
 });
 
+describe('the picture of the muscles (F694)', () => {
+  // Its own label says "the muscles you trained", which is wrong on a gym mate's post. No screen reader gets it: it is hidden.
+  it.each(['FeedPost.tsx', 'FeedClosed.tsx'])('%s: hidden from a screen reader', (file) => {
+    const src = readFileSync(new URL(`../../src/shop/feed/${file}`, import.meta.url), 'utf8');
+    const drawn = src.match(/<BodyMap /g) ?? [];
+    const hidden = src.match(/<View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"[^\n]*>\s*<BodyMap /g) ?? [];
+    expect(drawn.length).toBe(1);
+    expect(hidden.length).toBe(1);
+  });
+});
+
 describe('the settings and the finished workout', () => {
   it('the switch asks before it stops; blocked people open', async () => {
-    const p = draw(createElement(FeedSettings, { me: { photoV: 1, likesPush: false }, onOff: () => void did.push('off'), onPhoto: (v: boolean) => void did.push(`photo ${v}`), onLikes: (v: boolean) => void did.push(`likes ${v}`), onBlocked: () => void did.push('blocked') }));
+    const p = draw(createElement(FeedSettings, { me: { photoV: 1, likesPush: false }, onOff: () => void did.push('off'), onPhoto: (v: boolean) => void did.push(`photo ${v}`), onLikes: (v: boolean) => void did.push(`likes ${v}`), onBlocked: () => void did.push('blocked'), onWrite: () => void did.push('write') }));
     expect(p.has('feed-settings')).toBe(true);
-    expect(p.words()).toEqual([SWITCH, 'They see your name, photo, profile and workouts. You see theirs.', 'Show my photo', 'Tell me about likes', 'Blocked people']);
-    for (const x of ['feed-settings-blocked', 'Show my photo', 'Tell me about likes', SWITCH]) await p.tap(x);
-    expect(did).toEqual(['blocked', 'photo false', 'likes true']);
+    expect(p.words()).toEqual([SWITCH, 'They see your name, photo, profile and workouts. You see theirs.', 'Show my photo', 'Tell me about likes', 'Blocked people', 'Write to MettleUp']);
+    for (const x of ['feed-settings-blocked', 'feed-settings-write', 'Show my photo', 'Tell me about likes', SWITCH]) await p.tap(x);
+    expect(did).toEqual(['blocked', 'write', 'photo false', 'likes true']);
     expect(p.words()).toContain('Stop sharing?');
     await p.tap('Stop sharing');
-    expect(did[3]).toBe('off');
+    expect(did[4]).toBe('off');
     expect(p.words()).not.toContain('Stop sharing?');
   });
 

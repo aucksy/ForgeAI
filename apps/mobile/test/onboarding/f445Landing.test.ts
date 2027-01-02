@@ -120,7 +120,7 @@ describe('(c) _layout.tsx: the verified landing', () => {
     expect(layout.indexOf('takeLandVerified()')).toBeGreaterThan(0);
     expect(layout.indexOf('takeLandVerified()')).toBeLessThan(layout.indexOf('takeLandOnGym()'));
     expect(layout).toMatch(
-      /if \(verifiedAt !== null\) \{\s*router\.replace\('\/workout'\);\s*if \(backPickWaiting\(\)\) router\.push\(BACK_PICK_PATH as never\);\s*else showVerifiedNote\(verifiedAt\);\s*\}/,
+      /if \(verifiedAt !== null\) \{\s*router\.replace\('\/workout'\);\s*(?:\/\/[^\n]*\s*)*requestGymSection\('gym'\);\s*if \(backPickWaiting\(\)\) router\.push\(BACK_PICK_PATH as never\);\s*else showVerifiedNote\(verifiedAt\);\s*\}/,
     );
   });
   it('the "just welcomed" branch never runs after a verified landing', () => {

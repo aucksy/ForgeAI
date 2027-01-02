@@ -213,13 +213,27 @@ appId: com.mettleup.app
       true: ${STAGE == 'unblock'}
     commands:
       - openLink: "forgeai://shop/feed/settings"
-      # in-view: the settings page has 4 rows, all in view as it opens
+      # in-view: the settings page has 5 rows, all in view as it opens
       - extendedWaitUntil:
           visible:
             id: "feed-settings"
           timeout: 40000
       - takeScreenshot: ufeed-18-settings
-      # in-view: the last of the 4 rows
+      # in-view: the last of the 5 rows
+      - tapOn:
+          id: "feed-settings-write"
+      # in-view: the title of the page that just opened
+      - extendedWaitUntil:
+          visible: "^Help and feedback$"
+          timeout: 30000
+      - takeScreenshot: ufeed-18b-write
+      - back
+      # in-view: the settings page again, as it was
+      - extendedWaitUntil:
+          visible:
+            id: "feed-settings"
+          timeout: 30000
+      # in-view: the row before the last one
       - tapOn:
           id: "feed-settings-blocked"
       # in-view: the one row of the page that just opened

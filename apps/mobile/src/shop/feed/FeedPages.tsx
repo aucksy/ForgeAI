@@ -243,6 +243,7 @@ export function FeedSettingsPage() {
           onPhoto={(show) => setFeedMe({ photoV: show ? 1 : null })}
           onLikes={(likesPush) => setFeedMe({ likesPush })}
           onBlocked={() => router.push('/shop/feed/blocked')}
+          onWrite={() => router.push('/settings/feedback')}
         />
       </SettingsPage>
     </GymOnly>

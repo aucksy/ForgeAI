@@ -462,6 +462,14 @@ class TheRealFlowMap(unittest.TestCase):
         self.assertTrue(got["journeys"])
         self.assertIn("uat-f1.yaml", got["android"]["uf"])  # started inside uat_wp4b(), one part on a line
         self.assertNotIn("uat-f1.yaml", got["outside_android"])
+        # R-1402: three parts stand in "if ! qa_runs x; then : else ... fi", two name their flows in a loop
+        for part, flow in (("br", "brand-theme.yaml"), ("inv", "invite-e.yaml"), ("invf", "checkin-f2c.yaml"),
+                           ("u482", "uat-rel-r482-g-shoulder.yaml")):
+            self.assertIn(flow, got["android"][part])
+            self.assertNotIn(flow, got["outside_android"])
+        self.assertEqual([p for p, fs in got["android"].items() if not fs], [])  # no part without a known flow
+        self.assertNotIn("inv", o.touched(["apps/mobile/qa/uat-gym-feed-b.yaml"], set(), set(), got, "android",
+                                          ["inv", "br", "invf"])[0])
         self.assertEqual(o.CHAIN, ftc.CHAIN)
         self.assertTrue(set(got["android"]["b"]) <= set(got["android"]["r"]))  # r starts from what b leaves behind
         with open(qa_shards.__file__, encoding="utf-8") as f:
