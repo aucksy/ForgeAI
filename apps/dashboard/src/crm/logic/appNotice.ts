@@ -38,18 +38,11 @@ const OUTSIDE: readonly NoticeState[] = ['archived', 'no_app', 'no_popup', 'not_
 
 export const groupOf = (s: NoticeState): 'app' | 'auto' | 'out' | 'none' => (s === 'app' || s === 'auto' ? s : OUTSIDE.includes(s) ? 'out' : 'none');
 
-/** The line of one group, with its number in it. */
-export function groupLine(group: 'app' | 'auto' | 'out' | 'none', n: number): string {
-  const one = n === 1;
-  if (group === 'app') return one ? t('1 gets it in the app') : t('{n} get it in the app', { n });
-  if (group === 'auto') return one ? t('1 should get today’s automatic reminder') : t('{n} should get today’s automatic reminder', { n });
-  if (group === 'out') return one ? t('1 does not get it in the app') : t('{n} do not get it in the app', { n });
-  return one ? t('1 needs no message now') : t('{n} need no message now', { n });
-}
-
 /** Why the app does not reach them, or why they need no message. */
 export function reasonOf(p: NoticePerson): string | null {
   switch (p.state) {
+    case 'auto':
+      return t('Automatic reminder today');
     case 'no_app':
       return t('No MettleUp app');
     case 'no_popup':

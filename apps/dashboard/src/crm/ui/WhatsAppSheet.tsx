@@ -11,6 +11,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 
+import { t } from '../lang/lang';
 import { atRiskList } from '../logic/attendance';
 import { isBirthdayToday } from '../logic/homeTiles';
 import { asksForMoney, buildMessage, kindLabel, messageGym, messageKindsFor, yearsWithGym, type MessageKind } from '../logic/whatsapp';
@@ -21,8 +22,10 @@ import { useMessageMarks } from '../shop/messageMarks';
 import { useCrm } from '../store';
 import type { MemberView } from '../types';
 import { AppSendsLine } from './AppSendsLine';
-import { Button, ChipToggle, ErrorBanner, Sheet, TextField, color, font, radius, space } from './kit';
+import { ChipToggle, ErrorBanner, Sheet, TextField, color, font, radius, space } from './kit';
 import { LanguagePicker, useMessageLang } from './MessageLanguage';
+import { MemberAvatar } from './MemberPhoto';
+import { Preview, WayButton, WayMark, firstName } from './NoticeParts';
 import { MessagedMark } from './MessagedMark';
 import { HeldMoneyMark } from './offline';
 import { useOffline } from './offlineContext';
@@ -113,7 +116,7 @@ export function WhatsAppSheet({
       </div>
       <MessagedMark memberId={view.member.id} style={{ marginTop: space.md }} />
       <AppSendsLine show={appSends(kind, view)} />
-      <TextField label="Message (you can change it)" value={text} onChange={setText} multiline />
+      <TextField label="Message (you can change it)" value={text} onChange={setText} multiline autoGrow />
       {!phoneOk && (
         <div style={{ marginTop: space.md }}>
           <ErrorBanner>
@@ -151,72 +154,85 @@ export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; k
     noteOpened(v.member.id, kind);
   }, [v, kind, noteOpened]);
 
+  const isSent = sent.has(v?.member.id ?? '');
+  const atEnd = i >= people.length - 1;
+  const held = v !== undefined && asksForMoney(kind) && heldMoney.some((h) => h.memberId === v.member.id);
+  const next = () => (atEnd ? onClose() : setI(i + 1));
+  const second = { appearance: 'none', minHeight: 46, border: `1px solid ${color.borderStrong}`, borderRadius: radius.pill, background: 'transparent', color: color.ink, fontFamily: font.body, fontSize: 14, fontWeight: 700 } as const;
   return (
     <Sheet
-      title={`${kindLabel(kind)} · one by one`}
+      title={t('{kind} · one by one', { kind: t(kindLabel(kind)) })}
       onClose={onClose}
       footer={
-        <>
-          <Button variant="ghost" disabled={i === 0} onClick={() => setI(Math.max(0, i - 1))}>
-            Back
-          </Button>
-          {i < people.length - 1 ? (
-            <Button onClick={() => setI(Math.min(people.length - 1, i + 1))}>{sent.has(v?.member.id ?? '') ? 'Next' : 'Skip'}</Button>
+        <div style={{ display: 'grid', gap: space.sm, width: '100%' }}>
+          {people.length === 0 ? (
+            <WayButton way="app" data-testid="queue-done" onClick={onClose}>{t('Done')}</WayButton>
+          ) : held ? (
+            // R-1183: their dues are not sure, so no fee message goes out from here: their page says why.
+            <WayButton
+              way="app"
+              data-testid="held-open-page"
+              onClick={() => {
+                onClose();
+                navigate(`/members/${v.member.id}`);
+              }}
+            >
+              {t('Open their page')}
+            </WayButton>
+          ) : isSent ? (
+            <WayButton way="app" data-testid="queue-next" onClick={next}>{atEnd ? t('Done') : t('Next: {name}', { name: firstName(people[i + 1].member.fullName) })}</WayButton>
           ) : (
-            <Button onClick={onClose}>Done</Button>
+            <WayButton way="whatsapp" data-testid="queue-send" href={whatsAppHref(text, v.member.phone)} onClick={markSent}>{t('Send on WhatsApp')}</WayButton>
           )}
-        </>
+          {people.length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.sm }}>
+              <button type="button" className="tap-line" data-testid="queue-back" disabled={i === 0} onClick={() => setI(Math.max(0, i - 1))} style={{ ...second, opacity: i === 0 ? 0.45 : 1 }}>{t('Back')}</button>
+              {isSent && !held ? (
+                <a className="tap-line" data-testid="queue-again" href={whatsAppHref(text, v.member.phone)} target="_blank" rel="noreferrer" onClick={markSent} style={{ ...second, display: 'grid', placeItems: 'center', textDecoration: 'none' }}>{t('Send again')}</a>
+              ) : (
+                <button type="button" className="tap-line" data-testid="queue-skip" onClick={next} style={second}>{atEnd ? t('Done') : t('Skip')}</button>
+              )}
+            </div>
+          )}
+        </div>
       }
     >
       {people.length === 0 ? (
-        <p style={body}>Nobody on this list has a full mobile number.</p>
+        <p style={body}>{t('Nobody on this list has a full mobile number.')}</p>
       ) : (
-        <>
-          <p style={{ ...body, color: color.ink, fontWeight: 700 }}>
-            {`${i + 1} of ${people.length}: ${v.member.fullName}`}
-            {sent.has(v.member.id) ? ' · sent' : ''}
-          </p>
+        <div style={{ display: 'grid', gap: space.md }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: space.md }}>
+            <MemberAvatar memberId={v.member.id} name={v.member.fullName} size={44} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <p style={{ ...body, fontSize: 17, fontWeight: 700, lineHeight: 1.3, color: color.ink, overflowWrap: 'anywhere' }}>{v.member.fullName}</p>
+              <p style={{ ...body, fontVariantNumeric: 'tabular-nums' }}>
+                {t('{i} of {n}', { i: i + 1, n: people.length })} · {t('{n} sent', { n: sent.size })}
+              </p>
+            </div>
+            {isSent && <WayMark way="whatsapp" done />}
+          </div>
+          <div role="progressbar" aria-label={t('{n} sent', { n: sent.size })} aria-valuemin={0} aria-valuemax={people.length} aria-valuenow={sent.size} style={{ height: 6, borderRadius: radius.pill, background: color.surfaceSunken, overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${(100 * sent.size) / people.length}%`, borderRadius: radius.pill, background: color.goodText }} />
+          </div>
+          {skipped > 0 && <p style={body}>{t('{n} without a full mobile number left out', { n: skipped })}</p>}
           <MessagedMark memberId={v.member.id} />
           <AppSendsLine show={appSends(kind, v)} />
-          <p style={{ ...body, marginTop: 4 }}>
-            {`${sent.size} sent so far`}
-            {skipped > 0 ? ` · ${skipped} without a full mobile number left out` : ''}
-          </p>
-          {asksForMoney(kind) && <HeldMoneyMark memberId={v.member.id} style={{ marginTop: space.sm }} />}
-          <div style={{ marginTop: space.md }}>
-            <LanguagePicker
-              value={lang}
-              onChange={(l) => {
-                setLang(l);
-                // Words changed by hand were in the other language: start from the ready words.
-                setEdited({});
-              }}
-            />
-          </div>
-          <TextField
-            label="Message (you can change it)"
-            value={text}
-            onChange={(t) => setEdited((e) => ({ ...e, [v.member.id]: t }))}
-            multiline
+          {asksForMoney(kind) && <HeldMoneyMark memberId={v.member.id} />}
+          <Preview
+            way="whatsapp"
+            gym={snapshot.gym.name}
+            who={firstName(v.member.fullName)}
+            title=""
+            body={text}
+            lang={lang}
+            onLang={(l) => {
+              setLang(l);
+              // Words changed by hand were in the other language: start from the ready words.
+              setEdited({});
+            }}
+            onText={(w) => setEdited((e) => ({ ...e, [v.member.id]: w }))}
           />
-          <div style={{ marginTop: space.lg }}>
-            {/* R-1183: their dues are not sure, so no fee message goes out from here: their page says why. */}
-            {asksForMoney(kind) && heldMoney.some((h) => h.memberId === v.member.id) ? (
-              <Button
-                full
-                data-testid="held-open-page"
-                onClick={() => {
-                  onClose();
-                  navigate(`/members/${v.member.id}`);
-                }}
-              >
-                Open their page
-              </Button>
-            ) : (
-              <SendLink href={whatsAppHref(text, v.member.phone)} onSent={markSent} />
-            )}
-          </div>
-        </>
+        </div>
       )}
     </Sheet>
   );

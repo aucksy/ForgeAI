@@ -19,9 +19,12 @@
     "apps/dashboard/src/crm/logic/feedPanel.ts",
     "apps/dashboard/src/crm/ui/AppNoticeSheet.tsx",
     "apps/dashboard/src/crm/ui/MessageSheet.tsx",
+    "apps/dashboard/src/crm/ui/NoticeParts.tsx",
     "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
+    "apps/dashboard/src/crm/ui/icons.tsx",
     "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
     "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/index.css",
     "docs/changes/R-1438.json"
   ],
   "screens": ["Members", "One member", "Message a list in the app", "WhatsApp one by one"],

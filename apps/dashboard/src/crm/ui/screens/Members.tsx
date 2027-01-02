@@ -8,6 +8,7 @@
 
 import type { MessageKind } from '../../logic/whatsapp';
 import { AppNoticeSheet } from '../AppNoticeSheet';
+import { Icon } from '../icons';
 import { inTile, isTileFilter, tileLabel, type TileFilter } from '../../logic/homeTiles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -338,6 +339,7 @@ function RosterSection({
       {queueKind && rows.length > 0 && (
         <div style={{ marginBottom: space.lg }}>
           <Button needsInternet onClick={() => setQueue(true)}>
+            <Icon name="messages" size={18} />
             {t('Message all {n}', { n: rows.length })}
           </Button>
         </div>

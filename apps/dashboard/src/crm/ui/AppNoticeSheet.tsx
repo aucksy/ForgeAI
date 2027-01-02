@@ -1,45 +1,40 @@
 /**
  * F687 (openspec app-first-messages, D7): a whole list gets a ready message in the MettleUp app first; the others get it on
- * WhatsApp, one by one. PICTURES ONLY on a try/ branch: this file is not the build.
+ * WhatsApp, one by one. On top the message as the member sees it, then who gets it on which way, and one main button in the bar.
+ * PICTURES ONLY on a try/ branch: this file is not the build.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { newOnceAction } from '../../lib/onceId';
 import { useAuth } from '../auth/AuthProvider';
 import { t } from '../lang/lang';
-import { groupLine, groupOf, noticeTitle, reasonOf, type NoticeLook, type NoticeSent } from '../logic/appNotice';
-import { kindLabel, type MessageKind } from '../logic/whatsapp';
+import { groupOf, noticeTitle, reasonOf, type NoticeLook, type NoticePerson, type NoticeSent } from '../logic/appNotice';
+import { buildMessage, kindLabel, messageGym, type MessageKind } from '../logic/whatsapp';
 import { call } from '../shop/api';
 import { useCrm } from '../store';
 import type { MemberView } from '../types';
-import { Chevron } from './BellInbox';
-import { Button, ErrorBanner, Sheet, TOUCH, color, font, radius, space } from './kit';
-import { LanguagePicker, useMessageLang } from './MessageLanguage';
+import { Sheet, space, useIsCompact } from './kit';
+import { useMessageLang } from './MessageLanguage';
+import { News, NoticeSkeleton, PopUp, Preview, SendBar, WayButton, WayRow, WhoGetsIt, firstName, type RowPerson } from './NoticeParts';
 import { WhatsAppQueue } from './WhatsAppSheet';
 
-const line = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.45, color: color.inkSecondary } as const;
-
-/** The message as the member reads it in the app. */
-export function NoticeBubble({ gym, title, body }: { gym: string; title: string; body: string }) {
-  return (
-    <div data-testid="notice-bubble" style={{ marginTop: space.xs, padding: space.md, borderRadius: radius.md, border: `1px solid ${color.border}`, background: color.surface }}>
-      <p style={{ ...line, fontSize: 12, color: color.inkMuted }}>{gym}</p>
-      <p style={{ ...line, marginTop: 2, fontSize: 15, fontWeight: 700, color: color.ink }}>{title}</p>
-      <p style={{ ...line, marginTop: space.xs, color: color.ink, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{body}</p>
-    </div>
-  );
+/** The one line under "No message needed": the reasons, when they are few. */
+function whyNone(people: RowPerson[]): string {
+  const reasons = [...new Set(people.map((p) => p.reason).filter((r): r is string => r !== null))];
+  return reasons.length > 0 && reasons.length < 3 ? reasons.join(' · ') : t('Tap to see why');
 }
 
 export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; kind: MessageKind; onClose: () => void }) {
   const { session } = useAuth();
-  const { snapshot } = useCrm();
+  const { snapshot, today } = useCrm();
+  const compact = useIsCompact();
   const key = session?.ownerKey ?? '';
   const [lang, setLang] = useMessageLang();
   const [list] = useState(() => views);
   const [look, setLook] = useState<NoticeLook | null>(null);
   const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
+  const [unsure, setUnsure] = useState(false);
   const [sent, setSent] = useState<number | null>(null);
   const [queue, setQueue] = useState<MemberView[] | null>(null);
   const [once] = useState(() => newOnceAction());
@@ -59,25 +54,29 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
 
   const viewOf = useMemo(() => new Map(list.map((v) => [v.member.id, v])), [list]);
   const people = look?.people ?? [];
-  const inGroup = (g: ReturnType<typeof groupOf>) => people.filter((p) => groupOf(p.state) === g);
-  const app = inGroup('app');
-  const out = inGroup('out');
-  const viewsOf = (ps: typeof people) => ps.flatMap((p) => viewOf.get(p.id) ?? []);
-  const first = app[0];
+  const rows = (ps: NoticePerson[], reasons = true): RowPerson[] => ps.flatMap((p) => { const view = viewOf.get(p.id); return view ? [{ view, reason: reasons ? reasonOf(p) : null }] : []; });
+  const app = people.filter((p) => groupOf(p.state) === 'app');
+  const told = people.filter((p) => p.state === 'told');
+  const out = people.filter((p) => groupOf(p.state) === 'out');
+  const none = people.filter((p) => groupOf(p.state) === 'auto' || (groupOf(p.state) === 'none' && p.state !== 'told'));
   const atLimit = look !== null && look.left === 0 && app.length > 0;
-  const canSend = app.length > 0 && !atLimit;
-  // Another desk sent it before: these members have it already, so only the others are left.
-  const told = people.filter((p) => p.state === 'told').length;
+  const ready = sent === null && app.length > 0 && !atLimit;
   // Never a member with today's automatic reminder: they would get the same message two times on one day.
-  const others = canSend || sent !== null ? out : [...out, ...app];
-  const notAll = canSend || sent !== null || told > 0 || inGroup('auto').length > 0;
+  const onWhatsApp = rows(atLimit ? [...out, ...app] : out);
+  const gotIt = rows(sent !== null ? [...told, ...app] : told, false);
+  const everybody = onWhatsApp.length === list.length;
+  const gym = snapshot.gym.name;
+  const title = noticeTitle(kind, lang);
 
   const send = async () => {
     setSending(true);
+    setUnsure(false);
     try {
       const r = await call<NoticeSent>('desk_notice_send', { p_key: key, p_kind: kind, p_lang: lang, p_people: list.map((v) => v.member.id), p_once: once });
       setSent(r.sent);
-      setOpen(false);
+    } catch (e) {
+      console.warn('[messages] the send has no answer', e);
+      setUnsure(true);
     } finally {
       setSending(false);
     }
@@ -85,103 +84,86 @@ export function AppNoticeSheet({ views, kind, onClose }: { views: MemberView[]; 
 
   if (queue) return <WhatsAppQueue views={queue} kind={kind} onClose={onClose} />;
 
-  const whatsAppOthers = others.length > 0 && (
-    <Button full wrap variant={sent !== null || !canSend ? 'primary' : 'ghost'} data-testid="notice-whatsapp" onClick={() => setQueue(viewsOf(others))}>
-      {t(notAll ? 'WhatsApp the other {n}, one by one' : 'WhatsApp all {n}, one by one', { n: others.length })}
-    </Button>
+  const toWhatsApp = (soft: boolean, who: MemberView[], all: boolean) => (
+    <WayButton way="whatsapp" soft={soft} data-testid="notice-whatsapp" onClick={() => setQueue(who)}>
+      {all ? t('WhatsApp all {n}, one by one', { n: who.length }) : who.length === 1 ? t('WhatsApp the other member') : t('WhatsApp the other {n}, one by one', { n: who.length })}
+    </WayButton>
+  );
+  const others = onWhatsApp.map((p) => p.view);
+  const done = (soft: boolean) => <WayButton way="app" soft={soft} data-testid="notice-done" onClick={onClose}>{t('Done')}</WayButton>;
+  const again = (act: () => void) => <WayButton way="app" needsInternet data-testid="notice-again" disabled={sending} onClick={act}>{sending ? t('Sending…') : t('Try again')}</WayButton>;
+
+  /** The words of WhatsApp for the first person of that list. */
+  const chat = (v: MemberView) => (
+    <Preview way="whatsapp" gym={gym} who={firstName(v.member.fullName)} title={title} body={buildMessage(kind, v, messageGym(snapshot), today, lang)} lang={lang} onLang={setLang} />
   );
 
+  let top = null;
+  let bar = null;
+  const first = app[0];
+  const firstView = first ? viewOf.get(first.id) : undefined;
+  if (failed) {
+    top = <><News tone="bad" sub={t('Try again, or send it on WhatsApp.')}>{t('We could not see who has the app.')}</News>{list[0] && chat(list[0])}</>;
+    bar = <>{again(() => void read())}{toWhatsApp(true, list, true)}</>;
+  } else if (look && ready && first && firstView) {
+    top = (
+      <>
+        {unsure && <News tone="bad" sub={t('Tap “Try again”. Nobody gets it twice.')}>{t('We could not confirm that it was sent.')}</News>}
+        <Preview way="app" gym={gym} who={firstName(firstView.member.fullName)} title={title} body={first.body ?? ''} lang={lang} onLang={setLang} money={kind === 'fees'} />
+      </>
+    );
+    bar = (
+      <>
+        {unsure ? again(() => void send()) : (
+          <WayButton way="app" needsInternet data-testid="notice-send" disabled={sending} onClick={send}>
+            {sending ? t('Sending…') : app.length === 1 ? t('Send to 1 member in the app') : t('Send to {n} in the app', { n: app.length })}
+          </WayButton>
+        )}
+        {others.length > 0 && !sending && toWhatsApp(true, others, false)}
+      </>
+    );
+  } else if (look && sent !== null) {
+    top = (
+      <>
+        <News tone="good" sub={others.length > 0 ? t('Now WhatsApp the others.') : undefined}>{sent === 1 ? t('Sent to 1 member in the app.') : t('Sent to {n} members in the app.', { n: sent })}</News>
+        {others.length > 0 && onWhatsApp[0] ? chat(onWhatsApp[0].view) : <PopUp gym={gym} title={title} sent />}
+      </>
+    );
+    bar = others.length > 0 ? <>{toWhatsApp(false, others, false)}{done(true)}</> : done(false);
+  } else if (look && others.length > 0 && onWhatsApp[0]) {
+    top = (
+      <>
+        {atLimit && <News tone="plain" sub={t('Send it on WhatsApp now, or in the app tomorrow.')}>{t('Your gym sent 10 messages today. That is the most for one day.')}</News>}
+        {told.length > 0 && !atLimit && <News tone="good" sub={t('Now WhatsApp the others.')}>{told.length === 1 ? t('1 member already got it in the app today.') : t('{n} members already got it in the app today.', { n: told.length })}</News>}
+        {chat(onWhatsApp[0].view)}
+      </>
+    );
+    bar = toWhatsApp(false, others, everybody);
+  } else if (look) {
+    top = <News tone="good" sub={t('See the reasons below.')}>{t('Nobody on this list needs this message now.')}</News>;
+    bar = done(false);
+  } else {
+    bar = <WayButton way="app" data-testid="notice-send" disabled>{t('Send in the app')}</WayButton>;
+  }
+
+  const appLine = gotIt.length > 0
+    ? sent !== null ? t('Sent just now') : t('Sent today')
+    : ready ? t('All with one tap') : atLimit ? t('Again tomorrow') : t('Nobody on this list gets it there');
+  const appPeople = gotIt.length > 0 ? gotIt : ready ? rows(app, false) : [];
+  const noneRows = rows(none);
+  const showApp = appPeople.length > 0 || others.length > 0;
   return (
-    <Sheet title={t('{kind} · {n} members', { kind: t(kindLabel(kind)), n: list.length })} onClose={onClose}>
-      {failed ? (
-        <div style={{ display: 'grid', gap: space.md }}>
-          <ErrorBanner>{t('We could not see who has the app.')}</ErrorBanner>
-          <Button full data-testid="notice-again" onClick={() => void read()}>{t('Try again')}</Button>
-          <Button full variant="ghost" data-testid="notice-whatsapp-all" onClick={() => setQueue(list)}>{t('WhatsApp all {n}, one by one', { n: list.length })}</Button>
-        </div>
-      ) : !look ? null : (
-        <div style={{ display: 'grid', gap: space.md }}>
-          {sent !== null && (
-            <p role="status" data-testid="notice-sent" style={{ ...line, fontSize: 16, fontWeight: 700, color: color.ink }}>
-              {`✓ ${t('Sent to {n} members in the app.', { n: sent })}`}
-            </p>
+    <Sheet wide title={list.length === 1 ? t('{kind} · 1 member', { kind: t(kindLabel(kind)) }) : t('{kind} · {n} members', { kind: t(kindLabel(kind)), n: list.length })} onClose={onClose} footer={<SendBar compact={compact}>{bar}</SendBar>}>
+      {!look && !failed ? <NoticeSkeleton /> : (
+        <div style={{ display: 'grid', gridTemplateColumns: compact || failed || !showApp ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', alignItems: 'start', gap: compact ? space.lg : space.xl }}>
+          <div style={{ display: 'grid', gap: space.md, minWidth: 0 }}>{top}</div>
+          {look && !failed && (
+            <WhoGetsIt>
+              {showApp && <WayRow key={`app-${gotIt.length > 0}`} way="app" name={t('MettleUp app')} line={appLine} people={appPeople} done={gotIt.length > 0} off={appPeople.length === 0} last={others.length === 0 && noneRows.length === 0} />}
+              {others.length > 0 && <WayRow way="whatsapp" name="WhatsApp" line={t('You send one by one')} people={onWhatsApp} last={noneRows.length === 0} />}
+              {noneRows.length > 0 && <WayRow way="none" name={t('No message needed')} line={whyNone(noneRows)} people={noneRows} last startOpen={!showApp} />}
+            </WhoGetsIt>
           )}
-          {sent === null && app.length === 0 && others.length > 0 && (
-            <p data-testid="notice-lead" style={{ ...line, color: color.ink }}>
-              {told === 0 ? t('None of these members gets it in the app. Send it on WhatsApp.') : told === 1 ? t('1 member already got it in the app today. Send it to the others on WhatsApp.') : t('{n} members already got it in the app today. Send it to the others on WhatsApp.', { n: told })}
-            </p>
-          )}
-          {atLimit && sent === null && (
-            <p data-testid="notice-limit" style={{ ...line, color: color.ink }}>{t('Your gym sent 10 messages today. That is the most for one day. Send it on WhatsApp now, or in the app tomorrow.')}</p>
-          )}
-
-          <div style={{ border: `1px solid ${color.border}`, borderRadius: radius.md, padding: `${space.xs}px ${space.md}px` }}>
-            {(['app', 'auto', 'out', 'none'] as const).map((g) => {
-              const n = inGroup(g).length;
-              if (n === 0 || (sent !== null && g === 'app')) return null;
-              return (
-                <p key={g} data-testid={`notice-${g}`} style={{ ...line, padding: `${space.xs}px 0`, fontSize: 15, fontWeight: g === 'app' ? 700 : 500, color: g === 'none' ? color.inkSecondary : color.ink }}>
-                  {groupLine(g, n)}
-                </p>
-              );
-            })}
-            <button
-              type="button"
-              data-testid="notice-who"
-              aria-expanded={open}
-              onClick={() => setOpen(!open)}
-              style={{ width: '100%', minHeight: TOUCH, display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: 'none', borderTop: `1px solid ${color.border}`, background: 'transparent', padding: 0, cursor: 'pointer', fontFamily: font.body, fontSize: 14, fontWeight: 700, color: color.ink }}
-            >
-              {t('See who')}
-              <Chevron dir={open ? 'up' : 'down'} />
-            </button>
-            {open && (
-              <div data-testid="notice-people" style={{ paddingBottom: space.sm }}>
-                {(['app', 'auto', 'out', 'none'] as const).map((g) =>
-                  inGroup(g).length === 0 ? null : (
-                    <section key={g} style={{ marginTop: space.sm }}>
-                      <h3 style={{ ...line, fontSize: 12, fontWeight: 700, color: color.inkMuted }}>{sent !== null && g === 'app' ? t('Sent in the app') : groupLine(g, inGroup(g).length)}</h3>
-                      <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                        {inGroup(g).map((p) => (
-                          <li key={p.id} style={{ ...line, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: `0 ${space.md}px`, padding: '6px 0', color: color.ink }}>
-                            <span>{viewOf.get(p.id)?.member.fullName}</span>
-                            {reasonOf(p) && <span style={{ fontSize: 13, color: color.inkSecondary }}>{reasonOf(p)}</span>}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  ),
-                )}
-              </div>
-            )}
-          </div>
-
-          {sent === null && canSend && first && (
-            <>
-              <LanguagePicker value={lang} onChange={setLang} />
-              <div>
-                <p style={{ ...line, fontSize: 13 }}>{t('Example: what {name} reads', { name: viewOf.get(first.id)?.member.fullName ?? '' })}</p>
-                <NoticeBubble gym={snapshot.gym.name} title={noticeTitle(kind, lang)} body={first.body ?? ''} />
-                {kind === 'fees' && (
-                  <p style={{ ...line, marginTop: space.sm, fontSize: 13 }}>{t('The locked phone shows only “{title}”. The amount shows inside the app.', { title: noticeTitle(kind, lang) })}</p>
-                )}
-              </div>
-            </>
-          )}
-
-          <div style={{ display: 'grid', gap: space.sm }}>
-            {sent === null && canSend && (
-              <Button full data-testid="notice-send" needsInternet disabled={sending} onClick={send}>
-                {sending ? t('Sending…') : app.length === 1 ? t('Send to 1 member in the app') : t('Send to {n} in the app', { n: app.length })}
-              </Button>
-            )}
-            {whatsAppOthers}
-            {sent !== null && (
-              <Button full variant="ghost" data-testid="notice-done" onClick={onClose}>
-                {t('Done')}
-              </Button>
-            )}
-          </div>
         </div>
       )}
     </Sheet>
