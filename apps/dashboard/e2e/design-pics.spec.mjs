@@ -201,6 +201,40 @@ test('f687 edges: one, 300, a long gym name, no internet', async ({ page }) => {
   pic.end();
 });
 
+/** What the old pages could do, the new ones can do too, and the four round buttons are equal. */
+test('f687 nothing got lost', async ({ page }) => {
+  await noticeGym(page);
+  await noWhatsApp(page);
+  await show(page, { ...PHONE, path: '/members/geeta' });
+  const row = main(page).getByTestId('member-actions');
+  const sizes = await row.evaluate((el) => [...el.children].map((c) => Math.round(c.getBoundingClientRect().width)));
+  expect(sizes).toHaveLength(4);
+  expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+  await expect(main(page).getByTestId('member-call')).toHaveAttribute('href', /^tel:\+91/);
+  await expect(main(page).getByTestId('share-app-link')).toBeEnabled();
+  await expect(main(page).getByTestId('member-archive')).toHaveText('Archive member');
+  await main(page).getByTestId('member-card').click();
+  await see(page.getByRole('dialog', { name: /card/i }));
+  await page.keyboard.press('Escape');
+  await main(page).getByTestId('member-photo').click();
+  await see(page.getByRole('dialog', { name: 'Take photo' }));
+  await show(page, { ...PHONE, path: '/members' });
+  await open(page);
+  await expect(id(page, 'notice-popup')).not.toContainText('₹');
+  await expect(id(page, 'notice-preview')).toContainText('₹1,500');
+  await id(page, 'notice-who-app').click();
+  await expect(id(page, 'notice-people-app').getByRole('listitem')).toHaveCount(6);
+  await id(page, 'notice-whatsapp').click();
+  await expect(page.getByTestId('queue-back')).toBeDisabled();
+  await page.getByTestId('queue-send').click();
+  await see(page.getByTestId('queue-again'));
+  await page.getByTestId('queue-next').click();
+  await page.getByTestId('queue-skip').click();
+  await expect(page.getByRole('dialog')).toContainText('3 of 3');
+  await page.getByTestId('queue-skip').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 for (const theme of ['light', 'dark']) {
   test(`f687 computer ${theme}`, async ({ page }) => {
     await noticeGym(page);

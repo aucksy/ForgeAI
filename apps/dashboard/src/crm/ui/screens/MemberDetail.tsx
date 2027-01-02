@@ -347,6 +347,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       full
       variant="ghost"
       tone={member.archived ? undefined : 'danger'}
+      data-testid="member-archive"
       needsInternet
       onClick={() => run(() => setMemberArchived(memberId, !member.archived), member.archived ? 'Member restored.' : 'Member archived.')}
     >

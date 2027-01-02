@@ -166,7 +166,7 @@ export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; k
       footer={
         <div style={{ display: 'grid', gap: space.sm, width: '100%' }}>
           {people.length === 0 ? (
-            <WayButton way="app" data-testid="queue-done" onClick={onClose}>{t('Done')}</WayButton>
+            <WayButton way="app" data-testid="notice-done" onClick={onClose}>{t('Done')}</WayButton>
           ) : held ? (
             // R-1183: their dues are not sure, so no fee message goes out from here: their page says why.
             <WayButton
