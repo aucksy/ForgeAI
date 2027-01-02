@@ -16,6 +16,8 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - FAULTY TEST, 15 minutes: TF-693 (run 53226942478), Mobile chat, 06:41. A new test knew only the Indian way to write a big number. Repaired, and the laptop runner counts like the cloud machine now.
 - FAULTY TEST, 15 minutes: TF-694 (run 53244531938), Mobile chat, 09:32. A stand-in in one feed test did not know the name of a post. Repaired. I had run 4 of the 15 feed test files before the push; now all of them run first.
 - PROCESS, 6 minutes: TF-692 (run 53222831433), Mobile chat. A check commit brought 8 old commit titles with no card number. The app tests in it were green.
+- FAULTY TESTS, 14 minutes together: TF-687 (run 53183510023) and TF-697 (run 53237423142), Admin chat. Three wrong steps of one picture script, in two rounds. All are repaired. Nothing waited for these runs.
+- PROCESS, 2 minutes: TF-698 (run 53238959318), Admin chat. A name that no code used any more stayed in one file, and the build refused it. Repaired in the next commit.
 - Stops next time: a test that waits for the app waits until the loading parts are in, and not for a number of turns (as the repair of TF-527). A plan for a live test names what the server asks first.
 
 ## 1 Jan 2027 (00:04 to 01:10 IST): the new year broke a test, and two quick checks of my own work were red, Mobile chat
