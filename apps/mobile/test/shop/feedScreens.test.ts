@@ -8,6 +8,9 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+/** The phone's text size: 1.3 is the owner's. */
+const bigText = vi.hoisted(() => ({ fontScale: 1 }));
+
 async function phonePart(): Promise<Record<string, unknown>> {
   const { createElement: el } = await import('react');
   const { nativePart } = await import('../helpers/draw');
@@ -15,6 +18,7 @@ async function phonePart(): Promise<Record<string, unknown>> {
   return nativePart({
     FlatList: (p: List) => el('View', null, p.ListHeaderComponent as never, ...p.data.map((d) => el('View', { key: p.keyExtractor(d) } as object, p.renderItem({ item: d }) as never)), p.ListFooterComponent as never),
     RefreshControl: () => null,
+    useWindowDimensions: () => ({ width: 360, height: 800, scale: 3, fontScale: bigText.fontScale }),
     useRouter: () => ({ push: () => undefined, navigate: () => undefined }),
     Image: (p: { source: { uri: string }; onError: () => void }) => el('Image', { testID: `photo:${p.source.uri}`, onPress: p.onError } as object),
   });
@@ -136,26 +140,47 @@ describe('the feed with posts', () => {
 
   it('the numbers of a post: one size for all, no word in two parts, also after the row says its true width', async () => {
     const post = { ...findPost(sample('five'), 12)!, minutes: 118, kg: 123456, records: 12 };
-    const p = draw(createElement(FeedPost, { post, around: around(), act }));
     type Part = { props: { style: { fontSize?: number; flexShrink?: number }; maxFontSizeMultiplier?: number; adjustsFontSizeToFit?: boolean; children: Part[] & string } };
-    const columns = () => p.byId('feed-post-numbers').children as unknown as Part[];
-    const look = () => {
-      const texts = columns().map((c) => c.props.children as Part[]);
-      expect(texts.map((t) => String(t[0]!.props.children))).toEqual(['1h 58m', groupInt(123456), '12']);
-      // Each number shrinks or grows with the others, never alone.
-      expect(texts.every((t) => t[0]!.props.adjustsFontSizeToFit === undefined)).toBe(true);
-      const sizes = new Set(texts.map((t) => `${t[0]!.props.style.fontSize} ${t[0]!.props.maxFontSizeMultiplier}`));
-      expect(sizes.size).toBe(1);
-      return [texts[0]![0]!.props.style.fontSize!, texts[0]![0]!.props.maxFontSizeMultiplier!] as const;
+    const open = (act_?: typeof act) => {
+      const p = draw(createElement(FeedPost, { post, around: around(), act: act_ }));
+      const columns = () => p.byId('feed-post-numbers').children as unknown as Part[];
+      const size = () => {
+        const texts = columns().map((c) => c.props.children as Part[]);
+        expect(texts.map((t) => String(t[0]!.props.children))).toEqual(['1h 58m', groupInt(123456), '12']);
+        // Each number shrinks or grows with the others, never alone.
+        expect(texts.every((t) => t[0]!.props.adjustsFontSizeToFit === undefined)).toBe(true);
+        expect(new Set(texts.map((t) => t[0]!.props.style.fontSize)).size).toBe(1);
+        // The cap NEVER changes with the room: the phone keeps the old width of a text whose cap is new, and the number beside it is cut.
+        expect(new Set(texts.flatMap((t) => [t[0]!.props.maxFontSizeMultiplier, t[1]!.props.maxFontSizeMultiplier]))).toEqual(new Set([1.6]));
+        return texts[0]![0]!.props.style.fontSize!;
+      };
+      const says = async (wide: number) => {
+        (p.byId('feed-post-numbers').onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: wide } } });
+        await p.settle();
+      };
+      return { columns, size, says };
     };
-    const [size, grow] = look();
-    expect(size).toBe(17);
-    expect(grow).toBeGreaterThanOrEqual(1);
+    const page = open(act);
+    expect(page.size()).toBe(17);
     // "Time" and "Records" keep their width; only "Total kg lifted" may take a second line.
-    expect(columns().map((c) => c.props.style.flexShrink)).toEqual([0, 1, 0]);
-    (p.byId('feed-post-numbers').onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: 150 } } });
-    await p.settle();
-    expect(look()[0]).toBeLessThan(17);
+    expect(page.columns().map((c) => c.props.style.flexShrink)).toEqual([0, 1, 0]);
+    await page.says(150);
+    expect(page.size()).toBeLessThan(17);
+    // A large text size (1.3, the owner's phone): the numbers grow only as far as the row has room.
+    bigText.fontScale = 1.3;
+    try {
+      const big = open(act);
+      expect(big.size()).toBeLessThan(17);
+      expect(big.size() * 1.3).toBeGreaterThan(17);
+      // The example stands inside another card: its FIRST drawing has the right room already, so the true width changes nothing.
+      const example = open();
+      const first = example.size();
+      expect(first).toBeLessThan(big.size());
+      await example.says(360 - 2 * (20 + 16 + 1) - 2 * (16 + 1) - 52 - 16);
+      expect(example.size()).toBeCloseTo(first, 5);
+    } finally {
+      bigText.fontScale = 1;
+    }
   });
 
   it('an own post is a full card from the first second; the time stands in place of the date until mates see it', () => {
