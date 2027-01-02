@@ -7,6 +7,7 @@
   send <file>                          the desk's own two calls: who gets it, then the send to this person. <file> becomes the
                                        push to this phone, made by deploy/hq/push.js from the saved message, as in real life
   locked <dump file>                   the pop-up in this list of notifications has the title and no amount anywhere
+  off <dump file>                      pop-ups are off in the phone's settings: this list holds no pop-up of the message
 
 Every command stops when app.json names another server than scripts/ci/own_server.py: no live gym is ever touched."""
 import json
@@ -27,6 +28,7 @@ import own_server  # noqa: E402
 import xj_server as xj  # noqa: E402  (rpc and the run's state files)
 
 SLOT = "shop"
+HEAD = "Current Notification Manager state"  # the first line of every such list, also of an empty one
 ACTIVITY = "com.mettleup.app/com.google.firebase.iid.FirebaseInstanceIdReceiver"
 
 
@@ -119,6 +121,16 @@ def locked(st, text):
     return 0
 
 
+def off(st, text):
+    """The same push rang before with pop-ups on, so an empty list here is the setting and not a lost push."""
+    mine = [b for b in notif.records(text) if re.search(rf"\btag={re.escape(st['tag'])}\b", notif.header(b)) or st["line"] in b]
+    if mine or HEAD not in text:
+        print(f"CHECK FAILED pop-ups are off: {len(mine)} pop-ups of the message on the phone, list read: {HEAD in text}")
+        return 1
+    print("CHECK OK pop-ups are off: no pop-up of the message on the phone")
+    return 0
+
+
 def main(argv):
     what, given = (argv or [""])[0], argv[1:]
     if not life.on_own_server(json.loads((ROOT / own_server.APP).read_text(encoding="utf-8"))):
@@ -133,6 +145,8 @@ def main(argv):
         return send(xj.load(SLOT), given[0])
     if what == "locked" and len(given) == 1:
         return locked(xj.load(SLOT), Path(given[0]).read_text(encoding="utf-8", errors="replace"))
+    if what == "off" and len(given) == 1:
+        return off(xj.load(SLOT), Path(given[0]).read_text(encoding="utf-8", errors="replace"))
     print(__doc__)
     return 2
 

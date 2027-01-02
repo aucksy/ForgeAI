@@ -4648,6 +4648,29 @@ fee_tapped() {  # $1 = the same push again; the phone is unlocked
   sleep 2
   uat_flow u1438real_tap u1438-tap.yaml
 }
+# Pop-ups switched off in the phone's settings after the app was open (scenario "pop-ups switched off after the last opening of
+# the app"): the same push that rang before shows nothing, and the inbox still has the message. The permission comes back after.
+fee_off() {  # $1 = the same push again
+  local rc=0
+  adb shell input keyevent KEYCODE_HOME
+  adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/u1438-revoke.txt" 2>&1 || true
+  sleep 2
+  free_maestro
+  if adb shell dumpsys package "$PKG" | tr -d '\r' | grep -q "android.permission.POST_NOTIFICATIONS: granted=false"; then
+    log "U1438REAL: pop-ups are off in the phone's settings"
+  else
+    log "U1438REAL: pop-ups could NOT be switched off ($(tr -d '\r' < "$OUT/u1438-revoke.txt" | head -1))"; rc=1
+  fi
+  adb push "$1" /data/local/tmp/u1438.sh > /dev/null 2>&1
+  adb shell su 0 sh /data/local/tmp/u1438.sh 2>&1 | tr -d '\r' | sed 's/^/[u1438 broadcast, pop-ups off] /' | head -4
+  sleep 5
+  gate_dump notif-u1438-off.txt
+  fee_server off "$OUT/notif-u1438-off.txt" || rc=1
+  uat_flow u1438real_off u1438-fee.yaml -e PIC=u1438-04-inbox-with-pop-ups-off || rc=1
+  adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed >/dev/null 2>&1 || true
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/u1438-grant.txt" 2>&1 || true
+  return $rc
+}
 part_u1438real() {
   local rc=0 QA_ONE_TRY_PART=u1438real  # one try (NO_RETRY): maestro() reads it (R-1069)
   mkdir -p "$OUT/uat-release"
@@ -4656,8 +4679,9 @@ part_u1438real() {
     && fee_server desk "Priya Sharma" 9876500102 1500 \
     && fee_server send "$OUT/u1438-push.sh" \
     && fee_locked "$OUT/u1438-push.sh" \
-    && uat_flow u1438real_inbox u1438-fee.yaml \
-    && fee_tapped "$OUT/u1438-push.sh"; } || rc=1
+    && uat_flow u1438real_inbox u1438-fee.yaml -e PIC=u1438-02-inbox-with-the-amount \
+    && fee_tapped "$OUT/u1438-push.sh" \
+    && fee_off "$OUT/u1438-push.sh"; } || rc=1
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1438-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1438-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

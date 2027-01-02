@@ -28,7 +28,7 @@ def dump(text):
 class Refuses(unittest.TestCase):
     def test_the_app_as_committed_is_refused_before_any_call(self):
         with mock.patch.object(L, "sql") as sql, mock.patch.object(F.xj, "rpc") as rpc, mock.patch.object(F.xj, "load") as load:
-            for args in (["ready"], ["desk", "Priya Sharma", "9876500102", "1500"], ["send", "x.sh"], ["locked", "x.txt"]):
+            for args in (["ready"], ["desk", "Priya Sharma", "9876500102", "1500"], ["send", "x.sh"], ["locked", "x.txt"], ["off", "x.txt"]):
                 with contextlib.redirect_stdout(io.StringIO()) as said:
                     self.assertEqual(F.main(args), 1, args)
                 self.assertIn("REFUSED", said.getvalue())
@@ -69,13 +69,13 @@ class OnThePhone(unittest.TestCase):
         self.assertIn("""--es body '{"push": "message"}'""", line)
         self.assertEqual(line.count("\n"), 1)
 
-    def locked(self, text):
+    def locked(self, text, what="locked"):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(L, "on_own_server", return_value=True), \
                 mock.patch.object(F.xj, "load", return_value={"tag": TAG, "line": LINE, "rupees": 1500}):
             p = Path(d) / "notif.txt"
             p.write_text(text, encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()) as said:
-                return F.main(["locked", str(p)]), said.getvalue()
+                return F.main([what, str(p)]), said.getvalue()
 
     def test_the_title_and_no_amount_is_right_also_when_an_id_ends_in_the_same_digits(self):
         self.assertEqual(self.locked(dump(LINE))[0], 0)
@@ -85,6 +85,11 @@ class OnThePhone(unittest.TestCase):
             code, said = self.locked(text)
             self.assertEqual(code, 1, text)
             self.assertIn("CHECK FAILED", said)
+
+    def test_pop_ups_off_wants_a_list_that_was_read_and_holds_no_pop_up_of_the_message(self):
+        self.assertEqual(self.locked("Current Notification Manager state:\n", "off")[0], 0)
+        for text in ("Current Notification Manager state:\n" + dump(LINE), ""):
+            self.assertEqual(self.locked(text, "off")[0], 1, text)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,8 @@
 # real server functions on the phone test's own small server. Part u1438real (run-device-qa.sh, only=u1438real with
 # own_server=true): the join is u1422-offer.yaml STAGE=join, the gym's side is qa/fee_server.py, and the picture of the locked
 # phone is taken before this file runs. Here: the app opens, the inbox shows the message WITH the amount.
-# Pictures u1438-*.png. No `env:` default here (trap 22).
+# The file runs two times: with pop-ups on, and after they were switched off (fee_off). PIC is the name of the picture.
+# No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
 - launchApp:
@@ -36,4 +37,4 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: ".*Priya.*₹1,500 of your fees is due[.].*"
     timeout: 30000
-- takeScreenshot: u1438-02-inbox-with-the-amount
+- takeScreenshot: ${PIC}
