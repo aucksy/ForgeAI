@@ -696,7 +696,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                   </Button>
                 </div>
               )}
-              <Button variant={(personal && !appFirst) || !cloud ? 'primary' : 'ghost'} disabled={problem !== null || queuePeople.length === 0} onClick={() => setQueueOpen(true)}>
+              <Button variant={(personal && !appFirst) || !cloud ? 'primary' : 'ghost'} data-testid="message-one-by-one" disabled={problem !== null || queuePeople.length === 0} onClick={() => setQueueOpen(true)}>
                 {`WhatsApp one by one (${queuePeople.length})`}
               </Button>
               <p style={{ ...quiet, marginTop: space.sm }}>

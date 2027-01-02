@@ -281,13 +281,17 @@ test('a second desk an hour later', async ({ page }) => {
 test('more than 1,000 members', async ({ page }) => {
   const { st } = await gymOf(page, duesList({ app: 1_200 }));
   await openList(page, 1200);
-  await sendAll(page, 'Send to the first 1,000 in the app');
-  await expect(news(page)).toContainText('Sent to 1,000 members in the app.', { timeout: 20_000 });
+  await expect(mainButton(page)).toHaveText('Send to the first 1,000 in the app');
+  st.reach.p5 = 'no_popup'; // one of them switches pop-ups off before the tap: the page says it beside the next part too
+  await mainButton(page).click();
+  await expect(news(page)).toContainText('Sent to 999 members in the app.', { timeout: 20_000 });
+  await expect(part(page, 'notice-not-sent')).toHaveText('1 member did not get it. See the reason below.');
   await shot(page, 'list-first-1000');
   await sendAll(page, 'Send to 200 in the app');
   await expect(mainButton(page)).toHaveCount(0);
-  expect(st.sends.map((s) => s.people.length)).toEqual([1_000, 200]);
-  expect(new Set(st.sends.flatMap((s) => s.people)).size).toBe(1_200);
+  expect(st.sends.map((s) => s.people.length)).toEqual([999, 200]);
+  expect(st.calls[0].p_people).toHaveLength(1_000);
+  expect(new Set(st.sends.flatMap((s) => s.people)).size).toBe(1_199); // nobody twice
 });
 
 test('nobody needs it', async ({ page }) => {
@@ -667,7 +671,8 @@ test('Messages & offers goes on where it stopped', async ({ page }) => {
   await sendAll(page, 'Send to 18 in the app');
   await part(page, 'notice-done').click();
   await see(main(page).getByText('18 of 24 done for this message, in the app or on WhatsApp.'));
-  await page.getByRole('button', { name: 'WhatsApp one by one (24)' }).click();
+  await expect(page.getByTestId('message-one-by-one')).toHaveText('WhatsApp one by one (24)');
+  await page.getByTestId('message-one-by-one').click();
   const queue = sheet(page, 'WhatsApp one by one');
   await see(queue);
   const text = await queue.innerText();
