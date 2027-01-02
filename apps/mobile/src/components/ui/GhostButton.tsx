@@ -32,7 +32,7 @@ export function GhostButton({ label, onPress, icon, accessibilityLabel, testID, 
       onPress={onPress}
       disabled={Boolean(disabled || loading)}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={loading ? { busy: true } : undefined}
+      accessibilityState={{ busy: Boolean(loading) }}
       testID={testID}
       style={{
         minHeight: 50,

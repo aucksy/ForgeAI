@@ -76,7 +76,8 @@
     52959320659,
     53012472435,
     53026392388,
-    53104665760
+    53104665760,
+    53214165113
    ],
    "sha": "c82fc1bca6fbfb6115622977014590ee472d4cba",
    "why": "FLAKY bell-a-life-uat.spec.mjs > L3 offline for 3 minutes: the last number stays, no error; back online the new job arrives within a minute",
@@ -84,7 +85,7 @@
    "green_dates": [
     "2027-01-01"
    ],
-   "last_flaky_at": "2027-01-01T07:06:36Z"
+   "last_flaky_at": "2027-01-01T23:09:25Z"
   },
   {
    "kind": "panel",
@@ -1791,6 +1792,17 @@
    "sha": "59b8374cfa51ff2781c832cf97c2c0d304f9d9d5",
    "green_after": true,
    "why": "FLAKY ios-saved-workout (group join)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r795-coach-delete-card.yaml",
+   "part": "u795",
+   "date": "2027-01-01",
+   "run": 53170858195,
+   "red_run": 53170858195,
+   "sha": "0716105f19f56c33555c217329dede2d92b6827c",
+   "green_after": true,
+   "why": "uat-rel-r795-coach-delete-card: UNKNOWN: wanted text '^Kept your workout$': not on the saved screen, nor after scrolling; the screen shows 'Coach', 'Iron Temple Fitness', 'Lateral Raise', 'Previous: 1"
   }
  ],
  "nights": [
@@ -2102,16 +2114,16 @@
    "53090329625.1",
    "53090331233.1",
    "53129265594.1",
-   "53127801470.1"
+   "53127801470.1",
+   "53170860594.1",
+   "53170862817.1",
+   "53170865066.1",
+   "53170867861.1",
+   "53170870288.1",
+   "53170872590.1",
+   "53170874949.1"
   ],
   "panel": [
-   "50569222638.1",
-   "50569226606.1",
-   "50569230553.1",
-   "50569234872.1",
-   "50571161612.1",
-   "50573063968.1",
-   "50575446401.1",
    "50577200372.1",
    "50578165157.1",
    "50578265251.1",
@@ -3104,7 +3116,14 @@
    "53162398543.1",
    "53164313213.1",
    "53164946455.1",
-   "53165400598.1"
+   "53165400598.1",
+   "53170753976.1",
+   "53195054045.1",
+   "53195145073.1",
+   "53195917576.1",
+   "53207993136.1",
+   "53214165113.1",
+   "53217508656.1"
   ]
  }
 }

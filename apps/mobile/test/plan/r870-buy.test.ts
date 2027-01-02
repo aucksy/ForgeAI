@@ -78,8 +78,18 @@ afterAll(() => {
 
 let plan: typeof import('@/plan/memberPlanStore');
 let pb: typeof import('@/plan/playBilling');
+/** The call to the store whose check has ended. Another last call = a check still runs (checks run one at a time). */
+let endedCall: unknown;
+const checkRuns = (): boolean => h.ownedTokens.mock.calls.at(-1) !== endedCall;
+/**
+ * Short rounds until no Plus check runs. A fixed number of rounds was over before our server was asked, on a slow cloud machine
+ * (TF-685). A check that a test holds on purpose: the test goes on after 300 ms of the true clock.
+ */
 async function settle(): Promise<void> {
-  for (let i = 0; i < 40; i += 1) await new Promise<void>((r) => setImmediate(r));
+  const end = performance.now() + 300;
+  do {
+    for (let i = 0; i < 40; i += 1) await new Promise<void>((r) => setImmediate(r));
+  } while (checkRuns() && performance.now() < end);
 }
 async function pass(ms: number): Promise<void> {
   vi.advanceTimersByTime(ms);
@@ -104,6 +114,10 @@ beforeEach(async () => {
   vi.resetModules();
   plan = await import('@/plan/memberPlanStore');
   pb = await import('@/plan/playBilling');
+  endedCall = undefined;
+  pb.onOwnedAnswer(() => {
+    endedCall = h.ownedTokens.mock.calls.at(-1);
+  });
   await import('@/plan/plusServer');
   await plan.useMemberPlan.persist.rehydrate();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: new Date(2026, 11, 30, 12, 0, 0) });

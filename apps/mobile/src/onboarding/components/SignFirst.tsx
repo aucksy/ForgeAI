@@ -617,7 +617,7 @@ export function AppleButton({
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityState={loading ? { busy: true } : undefined}
+        accessibilityState={{ busy: Boolean(loading) }}
         style={{ minHeight: 52, borderRadius: radius.pill, backgroundColor: dark ? '#FFFFFF' : '#000000', alignItems: 'center', justifyContent: 'center' }}
       >
         {loading ? <ActivityIndicator size="small" color={dark ? '#000000' : '#FFFFFF'} /> : null}
@@ -647,7 +647,7 @@ function GoogleButton({ label, loading, onPress, testID }: { label: string; load
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={loading ? { busy: true } : undefined}
+      accessibilityState={{ busy: Boolean(loading) }}
       style={{
         minHeight: 52,
         paddingVertical: space.sm,

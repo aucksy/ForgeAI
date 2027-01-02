@@ -4,10 +4,11 @@
  * mate's page and on the page of a workout). On an own post that gym mates do not see yet, the time stands in place of the
  * date. A short form for the first page (no `act`): no exercises, nothing to tap. Data as props; the words are feedWords.ts.
  */
-import { memo, useMemo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { memo, useMemo, useState } from 'react';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/ui';
+import { TEXT_SCALE_CAP } from '@/components/ui/a11y';
 import { tap } from '@/lib/haptics';
 import type { UnitSystem } from '@/lib/units';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -19,6 +20,7 @@ import { feedDate } from '@/tracker/services/feedCard';
 import { likedByMe, likerNames } from './feedAnswer';
 import { litLevels, postSide } from './feedBody';
 import { FeedFace } from './FeedFace';
+import { numbersFit } from './feedLook';
 import { readBody, readMuscles } from './feedText';
 import type { FeedMe, FeedPerson, FeedPost as Post } from './feedTypes';
 import { FEED_WORDS, likedBy, postLines, postStats, seeAll, seenLine } from './feedWords';
@@ -72,14 +74,22 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
   const more = seeAll(exercises.length);
   const card = { backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, paddingHorizontal: space.lg } as const;
 
+  // Always ONE row (owner's phone, 12 Oct 2026). At a large text size all numbers grow by the same part, as far as the row has
+  // room, so they keep one size and one line and no word breaks. "Total kg lifted" takes a second line.
+  const { width } = useWindowDimensions();
+  const [row, setRow] = useState<number | null>(null);
+  const figureRoom = levels.size > 0 ? (act ? BODY : SHORT_BODY) / 2 + space.lg : 0;
+  // The first drawing takes the width of a card on a page; the row says its true width right after it.
+  const room = row ?? width - 2 * (space.screenX + space.lg + 1) - figureRoom;
+  const fit = numbersFit(stats, room, { value: type.size.h3, label: type.size.caption, gap: space.md });
+  const cap = Math.min(TEXT_SCALE_CAP.body, Math.max(1, fit));
+  const small = Math.min(1, fit);
   const numbers = (
-    // Always ONE row (owner's phone, 12 Oct 2026): at a large text size the numbers shrink a little to fit, and the words
-    // under them ("Total kg lifted") take a second line.
-    <View style={{ flexDirection: 'row', columnGap: space.md }}>
+    <View testID="feed-post-numbers" onLayout={(e) => setRow(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', columnGap: space.md }}>
       {stats.map((s) => (
-        <View key={s.label} style={{ flexShrink: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>{s.value}</Text>
-          <Text numberOfLines={2} style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted, marginTop: 1 }}>{s.label}</Text>
+        <View key={s.label} style={{ flexShrink: s.label.includes(' ') ? 1 : 0, minWidth: 0 }}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={cap} style={{ fontFamily: type.monoBold, fontSize: type.size.h3 * small, color: color.ink }}>{s.value}</Text>
+          <Text numberOfLines={2} maxFontSizeMultiplier={cap} style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption * small, color: color.inkMuted, marginTop: 1 }}>{s.label}</Text>
         </View>
       ))}
     </View>

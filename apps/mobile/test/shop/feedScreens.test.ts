@@ -133,6 +133,30 @@ describe('the feed with posts', () => {
     expect(all(shown('five'))).toContain('4,388');
   });
 
+  it('the numbers of a post: one size for all, no word in two parts, also after the row says its true width', async () => {
+    const post = { ...findPost(sample('five'), 12)!, minutes: 118, kg: 123456, records: 12 };
+    const p = draw(createElement(FeedPost, { post, around: around(), act }));
+    type Part = { props: { style: { fontSize?: number; flexShrink?: number }; maxFontSizeMultiplier?: number; adjustsFontSizeToFit?: boolean; children: Part[] & string } };
+    const columns = () => p.byId('feed-post-numbers').children as unknown as Part[];
+    const look = () => {
+      const texts = columns().map((c) => c.props.children as Part[]);
+      expect(texts.map((t) => String(t[0]!.props.children))).toEqual(['1h 58m', '1,23,456', '12']);
+      // Each number shrinks or grows with the others, never alone.
+      expect(texts.every((t) => t[0]!.props.adjustsFontSizeToFit === undefined)).toBe(true);
+      const sizes = new Set(texts.map((t) => `${t[0]!.props.style.fontSize} ${t[0]!.props.maxFontSizeMultiplier}`));
+      expect(sizes.size).toBe(1);
+      return [texts[0]![0]!.props.style.fontSize!, texts[0]![0]!.props.maxFontSizeMultiplier!] as const;
+    };
+    const [size, grow] = look();
+    expect(size).toBe(17);
+    expect(grow).toBeGreaterThanOrEqual(1);
+    // "Time" and "Records" keep their width; only "Total kg lifted" may take a second line.
+    expect(columns().map((c) => c.props.style.flexShrink)).toEqual([0, 1, 0]);
+    (p.byId('feed-post-numbers').onLayout as (e: unknown) => void)({ nativeEvent: { layout: { width: 150 } } });
+    await p.settle();
+    expect(look()[0]).toBeLessThan(17);
+  });
+
   it('an own post is a full card from the first second; the time stands in place of the date until mates see it', () => {
     const post = findPost(sample('five'), 11)!;
     const own = draw(createElement(FeedPost, { post, around: around(), act }));
@@ -229,7 +253,7 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
     const t = all(p);
     for (const s of ['Arjun M.', 'Pull 1', 'the totals and chart of your Profile', 'They never see:', "Your gym's ranking also shows", 'Turn it off at any time in Settings.', 'Wrong name? The front desk can change it.', '58 min', 'figure']) expect(t).toContain(s);
     expect(t).not.toMatch(/Gym mates see it|Pull-Up|Seated Cable Row|\d sets|See all/);
-    expect(p.byId('feed-post-short').accessibilityLabel).toBe('Arjun M., Pull 1, Time 58 min, Total kg lifted 3,072, Records 1');
+    expect(p.byId('feed-post-short').accessibilityLabel).toBe('Arjun M., Pull 1, Time 58 min, Total kg lifted 3,072, Record 1');
     expect(p.has('feed-like') || p.has('feed-more')).toBe(false);
     await p.tap('share-details');
     expect(p.has('feed-post-short')).toBe(false);

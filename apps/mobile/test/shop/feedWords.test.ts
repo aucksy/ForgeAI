@@ -64,6 +64,9 @@ describe('the numbers and lines of a post', () => {
     expect(W.postStats(post, 'imperial')[1]).toEqual({ label: 'Total lb lifted', value: '9,370' });
     expect([W.noBodyWeight('metric'), W.noBodyWeight('imperial')]).toEqual(['Total kg lifted does not count body weight.', 'Total lb lifted does not count body weight.']);
   });
+  it('one record is a "Record"', () => {
+    expect(W.postStats({ ...post, records: 1 }, 'metric')[2]).toEqual({ label: 'Record', value: '1' });
+  });
   it('a number that is 0 is left out', () => {
     expect(W.postStats({ minutes: 30, kg: 0, records: 0 }, 'metric').map((s) => s.label)).toEqual(['Time']);
   });

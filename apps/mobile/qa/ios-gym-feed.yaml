@@ -81,6 +81,15 @@ appId: com.mettleup.app
     direction: UP
     timeout: 40000
     visibilityPercentage: 100
+# The row can stop half UNDER the three small tabs (they stay on top of the page): it counts as in view, and a tap on its middle hits
+# "Shop" (TF-691). One short, slow pull more: the page is at its top now. Too short to ask the gym again.
+# swipe-ok: only the last bit to the top of the page; the row itself is looked for just above
+- swipe:
+    start: 50%, 45%
+    end: 50%, 57%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 3000
 # in-view: brought into view just above
 - tapOn:
     id: "feed-ranking"

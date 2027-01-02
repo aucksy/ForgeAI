@@ -146,7 +146,7 @@ appId: com.mettleup.app
           id: "feed-report-rude"
       # in-view: the thanks take the place of the reasons in the sheet
       - extendedWaitUntil:
-          visible: "^Thank you[.] The gym's team and MettleUp will look at it within 24 hours[.]$"
+          visible: "^Thank you[.] We will look at it within 24 hours[.]$"
           timeout: 20000
       # in-view: the sheet's title, over the thanks
       - assertVisible: "^Report sent$"
@@ -155,7 +155,7 @@ appId: com.mettleup.app
       - tapOn:
           id: "feed-report-done"
       - extendedWaitUntil:
-          notVisible: "^Thank you[.] The gym's team.*"
+          notVisible: "^Report sent$"
           timeout: 10000
       # NEGATIVE: a reported post is gone for the one who reported it
       - assertNotVisible: "^More for Shoulders$"

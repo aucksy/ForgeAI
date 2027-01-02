@@ -9,6 +9,19 @@
 # Pictures u1405-<number>-<name>-<TAG>. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
+# TF-689: since R-1425 the page with the gift comes at most once in each run of the app (a gift comes once in a life). This part
+# shows it 4 times, so each of these stages begins with a new start of the app. The seed answered the question of the first start.
+- runFlow:
+    when:
+      true: ${STAGE == 'four' || STAGE == 'gym'}
+    commands:
+      - launchApp:
+          stopApp: true
+          clearState: false
+      # in-view: the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 60000
 - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- what our server says, before the workout
 - runFlow:
