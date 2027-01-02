@@ -18,6 +18,7 @@ appId: com.mettleup.app
     visibilityPercentage: 100
 - tapOn: "^My gym$"
 # A moment for the gym's answer: a page that still loads has no cards yet.
+# removed-check: this wait may end without the card now; the look UP right after it must find the same card, or the test is red
 # in-view: the first card of "My gym" stands right under the three small tabs, when the page is at its top
 - extendedWaitUntil:
     visible: "^My membership$"
