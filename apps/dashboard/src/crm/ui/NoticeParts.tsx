@@ -44,7 +44,7 @@ export function PopUp({ gym, title, hidden }: { gym: string; title: string; hidd
 }
 
 /** The message as the member sees it. `onText`: for one member the words can be changed right here. WhatsApp has no pop-up of the gym. */
-export function Preview({ way, gym, who, title, body, lang, onLang, onText, money = false, waiting = false }: {
+export function Preview({ way, gym, who, title, body, lang, onLang, onText, money = false, waiting = false, error = null }: {
   way: Way;
   gym: string;
   who: string;
@@ -56,8 +56,11 @@ export function Preview({ way, gym, who, title, body, lang, onLang, onText, mone
   money?: boolean;
   /** The words are asked again: the boxes stay, and keep their height, with no old words in them. */
   waiting?: boolean;
+  /** Under the box with the words to change: why they can not go. */
+  error?: string | null;
 }) {
   const hidden: CSSProperties | undefined = waiting ? { visibility: 'hidden' } : undefined;
+  const change = way === 'whatsapp' ? t('Message (you can change it)') : money ? t('In the app, with the amount (you can change it)') : t('In the app (you can change it)');
   const inApp = money ? t('In the app. Only here they see the amount.') : t('In the app');
   return (
     <section data-testid="notice-preview" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.md, minWidth: 0 }}>
@@ -68,9 +71,14 @@ export function Preview({ way, gym, who, title, body, lang, onLang, onText, mone
           <PopUp gym={gym} title={title} hidden={hidden} />
         </div>
       )}
-      {onText ? (
+      {onText && waiting ? (
+        <div data-testid="notice-bubble" aria-busy className="notice-wait" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.xs }}>
+          <p style={label}>{change}</p>
+          <div style={{ ...messageBox, height: 104 }} />
+        </div>
+      ) : onText ? (
         <div data-testid="notice-bubble">
-          <TextField label={way === 'whatsapp' ? t('Message (you can change it)') : money ? t('In the app, with the amount (you can change it)') : t('In the app (you can change it)')} value={body} onChange={onText} multiline autoGrow />
+          <TextField label={change} value={body} onChange={onText} error={error} multiline autoGrow />
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.xs }}>

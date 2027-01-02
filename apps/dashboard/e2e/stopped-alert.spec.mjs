@@ -87,7 +87,7 @@ test('the alert in the bell, the tap, who is new, and the ready message', async 
   await shot(page, 'list-phone-dark', rows(page).first());
 
   await rows(page).filter({ hasText: 'Sahil Kapoor' }).getByTestId('risk-ready-message').click();
-  const message = page.getByRole('dialog', { name: 'WhatsApp Sahil Kapoor' });
+  const message = page.getByRole('dialog', { name: 'Message Sahil Kapoor' });
   await expect(message).toContainText('we haven’t seen you in 12 days');
   await expect(message).not.toContainText('₹');
   await expect(message).not.toContainText('runs till');

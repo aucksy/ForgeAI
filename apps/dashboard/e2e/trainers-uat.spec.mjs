@@ -417,8 +417,8 @@ test('R-1267: another member after a lost answer, a session cancelled before, th
   // The language that the desk picked in the box of a member's page is the language of the next message too.
   await page.reload();
   await go(page, `/members/${asha}`);
-  await page.getByRole('button', { name: 'WhatsApp', exact: true }).tap();
-  const hers = sheet(page, 'WhatsApp Asha Verma');
+  await page.getByRole('button', { name: 'Message', exact: true }).tap();
+  const hers = sheet(page, 'Message Asha Verma');
   await hers.getByRole('button', { name: 'Both', exact: true }).tap();
   await expect(words(hers)).toHaveValue(/^Hi Asha[\s\S]*नमस्ते Asha जी/);
   await hers.getByRole('button', { name: 'Close' }).first().tap();

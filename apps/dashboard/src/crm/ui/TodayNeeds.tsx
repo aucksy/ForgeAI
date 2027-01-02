@@ -48,7 +48,7 @@ import { askRow, type JoinToOpen } from './openRequest';
 import { PhoneLinksCard } from './PhoneLinksCard';
 import { PlanRequestsCard } from './PlanRequestsCard';
 import { Link, navigate } from './router';
-import { WhatsAppSheet } from './WhatsAppSheet';
+import { MessageSheet } from './MessageSheet';
 
 const say = (s: Say): string => t(s.key, s.vars);
 
@@ -673,7 +673,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
       ) : null}
       {hasRecords ? <StoppedComing onMessage={(view) => setMessage({ view, kind: 'away' })} /> : null}
       <AlertsRow here={here} />
-      {message ? <WhatsAppSheet view={message.view} startWith={message.kind} onClose={() => setMessage(null)} /> : null}
+      {message ? <MessageSheet view={message.view} startWith={message.kind} onClose={() => setMessage(null)} /> : null}
     </Card>
   );
 }

@@ -135,8 +135,8 @@ test('U2 phone: UPI ID in Settings; fee, renewal and receipt messages carry the 
   // Bharat pays ₹1,000 of ₹2,000: his receipt says ₹1,000 is still due, with the pay link.
   await addMember(page, MEMBERS.part);
   await sell(page, { received: '1000' });
-  await page.getByRole('button', { name: 'WhatsApp', exact: true }).tap();
-  const wa = sheet(page, 'WhatsApp Bharat Singh');
+  await page.getByRole('button', { name: 'Message', exact: true }).tap();
+  const wa = sheet(page, 'Message Bharat Singh');
   const box = wa.getByLabel('Message (you can change it)');
   await expect(box).toHaveValue(/Pay ₹1,000 on UPI to irontemple@okhdfc\. Or tap this link to pay:/);
   await expect(box).toHaveValue(/upi:\/\/pay\?pa=irontemple@okhdfc&pn=[^&]+&am=1000\.00&cu=INR/);
@@ -168,7 +168,7 @@ test('U2 phone: UPI ID in Settings; fee, renewal and receipt messages carry the 
   await expect(card).toContainText('₹1,000 due');
   await shot(page, 'phone-5-today-came-in');
   await card.getByRole('button', { name: 'Message: Asha Verma' }).tap();
-  const ended = sheet(page, 'WhatsApp Asha Verma');
+  const ended = sheet(page, 'Message Asha Verma');
   await expect(ended.getByLabel('Message (you can change it)')).toHaveValue(/plan ended on 16 Nov 2026/);
   await expect(ended.getByLabel('Message (you can change it)')).toHaveValue(/Pay ₹1,500 on UPI to irontemple@okhdfc/);
   await shot(page, 'phone-6-renewal-message', false);

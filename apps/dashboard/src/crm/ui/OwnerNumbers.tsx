@@ -4,7 +4,7 @@
  * this file only draws it.
  *
  * Five tiles, each a figure, a short line of words and a small trend line; a tap opens the list
- * behind the figure, with Call and WhatsApp on every member and an Excel download of the list. Money
+ * behind the figure, with Call and Message on every member and an Excel download of the list. Money
  * owed is the owner's alone (permissions.ts `seeTotals`): the front desk never sees the tile, and
  * its page is closed to them (canOpen).
  */
@@ -79,7 +79,7 @@ import {
 } from './kit';
 import { HeldMoneyMark } from './offline';
 import { Link, navigate, Redirect, replace } from './router';
-import { WhatsAppSheet } from './WhatsAppSheet';
+import { MessageSheet } from './MessageSheet';
 import { DayField } from './DayField';
 
 // ---------------------------------------------------------------- the remembered range
@@ -526,7 +526,7 @@ interface ListRow {
   tone?: Tone;
   /** Right-hand figure (money owed). */
   figure?: string;
-  /** The WhatsApp message to open on. */
+  /** The message to open on. */
   message: MessageKind;
 }
 
@@ -535,7 +535,7 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
   const seeTotals = useCan()('seeTotals');
   const compact = useIsCompact();
   const range = useMemo(() => parseRange(rangeSeg), [rangeSeg]);
-  const [whatsApp, setWhatsApp] = useState<{ view: MemberView; kind: MessageKind } | null>(null);
+  const [message, setMessage] = useState<{ view: MemberView; kind: MessageKind } | null>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -671,9 +671,9 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
     setToast({ id: Date.now(), text: data.rows.length === 1 ? 'Downloaded 1 member.' : `Downloaded ${data.rows.length} members.` });
   };
 
-  const openWhatsApp = (r: ListRow) => {
+  const openMessage = (r: ListRow) => {
     const v = viewFor(r.member.id);
-    if (v) setWhatsApp({ view: v, kind: r.message });
+    if (v) setMessage({ view: v, kind: r.message });
   };
 
   const words = windowWords(id, range, today);
@@ -734,7 +734,7 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
         ) : data && data.rows.length > 0 ? (
           <div style={{ display: 'grid', gap: 0 }}>
             {data.rows.map((r, i) => (
-              <MemberLine key={r.key} row={r} first={i === 0} compact={compact} onWhatsApp={() => openWhatsApp(r)} />
+              <MemberLine key={r.key} row={r} first={i === 0} compact={compact} onMessage={() => openMessage(r)} />
             ))}
           </div>
         ) : (
@@ -742,7 +742,7 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
         )}
       </Card>
 
-      {whatsApp && <WhatsAppSheet view={whatsApp.view} startWith={whatsApp.kind} onClose={() => setWhatsApp(null)} />}
+      {message && <MessageSheet view={message.view} startWith={message.kind} onClose={() => setMessage(null)} />}
       {toast && <Toast key={toast.id} message={toast.text} />}
     </>
   );
@@ -880,7 +880,7 @@ const actionLink: CSSProperties = {
   appearance: 'none',
 };
 
-function MemberLine({ row, first, compact, onWhatsApp }: { row: ListRow; first: boolean; compact: boolean; onWhatsApp: () => void }) {
+function MemberLine({ row, first, compact, onMessage }: { row: ListRow; first: boolean; compact: boolean; onMessage: () => void }) {
   const { member } = row;
   const canCall = validateE164(member.phone) !== null;
   const detailColor = row.tone ? toneColor(row.tone) : color.inkSecondary;
@@ -914,8 +914,8 @@ function MemberLine({ row, first, compact, onWhatsApp }: { row: ListRow; first: 
             Call
           </a>
         )}
-        <button type="button" onClick={onWhatsApp} style={actionLink} aria-label={`WhatsApp ${member.fullName}`}>
-          WhatsApp
+        <button type="button" onClick={onMessage} style={actionLink} aria-label={`Message ${member.fullName}`}>
+          Message
         </button>
       </div>
     </div>

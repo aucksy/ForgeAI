@@ -42,7 +42,7 @@ test('J-N1 owner: five numbers with lines; a tile opens its people; days change;
   await shoot(page, testInfo, 'numbers-phone.png');
   await shoot(page, testInfo, 'today-phone-full.png', { fullPage: true });
 
-  // Renewals due -> the members whose plan ends, each with Call and WhatsApp.
+  // Renewals due -> the members whose plan ends, each with Call and Message.
   const renewals = Number((await tile(page, 'Renewals due').locator('div').first().textContent()).trim());
   await tile(page, 'Renewals due').tap();
   await expect(page).toHaveURL(/#\/numbers\/renewals\/30$/);
@@ -53,8 +53,8 @@ test('J-N1 owner: five numbers with lines; a tile opens its people; days change;
   if (renewals > 0) {
     const call = page.getByRole('link', { name: /^Call / }).first();
     await expect(call).toHaveAttribute('href', /^tel:\+91\d{10}$/);
-    await page.getByRole('button', { name: /^WhatsApp / }).first().tap();
-    const wa = page.getByRole('dialog', { name: /^WhatsApp / });
+    await page.getByRole('button', { name: /^Message / }).first().tap();
+    const wa = page.getByRole('dialog', { name: /^Message / });
     await expect(wa).toBeVisible();
     await expect(wa.getByRole('button', { name: 'Plan ending' })).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');

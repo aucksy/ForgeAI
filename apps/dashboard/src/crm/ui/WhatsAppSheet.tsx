@@ -1,8 +1,5 @@
 /**
- * WhatsApp with the words already typed (Gym Panel step 4). Two shapes:
- *  - WhatsAppSheet: one member — pick the message (fees, plan ending, ended, haven't seen you,
- *    birthday, years with us, welcome), edit it, "Send on WhatsApp" opens the owner's WhatsApp on
- *    that member with it typed.
+ * WhatsApp with the words already typed (Gym Panel step 4). One member: MessageSheet.tsx (F687).
  *  - WhatsAppQueue: a whole list (a home tile's list, the fees-due list) one person at a time —
  *    "Send" then "Next", the way owners already work through a register. Sent ones are ticked.
  * The message goes from the owner's own WhatsApp, so there is no cost and no SMS credit.
@@ -12,9 +9,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { t } from '../lang/lang';
-import { atRiskList } from '../logic/attendance';
-import { isBirthdayToday } from '../logic/homeTiles';
-import { asksForMoney, buildMessage, kindLabel, messageGym, messageKindsFor, yearsWithGym, type MessageKind } from '../logic/whatsapp';
+import { asksForMoney, buildMessage, kindLabel, messageGym, type MessageKind } from '../logic/whatsapp';
 import { validateE164 } from '../logic/members';
 import { whatsAppHref } from '../shop/invite';
 import { useAppSends } from '../shop/birthdayAuto';
@@ -22,8 +17,8 @@ import { useMessageMarks } from '../shop/messageMarks';
 import { useCrm } from '../store';
 import type { MemberView } from '../types';
 import { AppSendsLine } from './AppSendsLine';
-import { Button, ChipToggle, ErrorBanner, Sheet, TextField, color, font, radius, space } from './kit';
-import { LanguagePicker, useMessageLang } from './MessageLanguage';
+import { Button, Sheet, color, font, radius, space } from './kit';
+import { useMessageLang } from './MessageLanguage';
 import { MemberAvatar } from './MemberPhoto';
 import { GreenButton, Preview, firstName } from './NoticeParts';
 import { MessagedMark } from './MessagedMark';
@@ -58,76 +53,6 @@ export function SendLink({ href, onSent, disabled }: { href: string; onSent?: ()
     >
       Send on WhatsApp
     </a>
-  );
-}
-
-export function WhatsAppSheet({
-  view,
-  onClose,
-  startWith,
-  note,
-}: {
-  view: MemberView;
-  onClose: () => void;
-  /** R-168: the message to open on, when it fits this member (a list of renewals opens on "Plan ending"). */
-  startWith?: MessageKind;
-  /** F687: why it does not go in the app. */
-  note?: string;
-}) {
-  const { snapshot, today } = useCrm();
-  const { noteOpened } = useMessageMarks();
-  const appSends = useAppSends();
-  const [lang, setLang] = useMessageLang();
-  const kinds = useMemo(() => {
-    // "Haven't seen you" only for a member on the Away list (logic/attendance.ts), the same rule as
-    // Visits → Stopped coming; "Years with us" only on the day they joined, a year or more ago.
-    const away = atRiskList(snapshot.members, snapshot.memberships, snapshot.visits, today).some((r) => r.member.id === view.member.id);
-    return messageKindsFor(view, isBirthdayToday(view.member.dateOfBirth, today), {
-      away,
-      yearsWithGym: yearsWithGym(view.member.joinedOn, today),
-      today,
-    });
-  }, [view, today, snapshot.members, snapshot.memberships, snapshot.visits]);
-  const first = startWith && kinds.includes(startWith) ? startWith : kinds[0];
-  const [kind, setKind] = useState<MessageKind>(first);
-  const [text, setText] = useState(() => buildMessage(first, view, messageGym(snapshot), today, lang));
-  const pick = (k: MessageKind) => {
-    setKind(k);
-    setText(buildMessage(k, view, messageGym(snapshot), today, lang));
-  };
-  const phoneOk = validateE164(view.member.phone) !== null;
-  return (
-    <Sheet title={`WhatsApp ${view.member.fullName}`} onClose={onClose}>
-      {note && <p data-testid="notice-reason" style={{ ...body, color: color.ink, marginBottom: space.md }}>{note}</p>}
-      <ChipToggle
-        label="Which message"
-        value={kind}
-        onChange={(v) => pick(v as MessageKind)}
-        options={kinds.map((k) => ({ value: k, label: kindLabel(k) }))}
-      />
-      <div style={{ marginTop: space.md }}>
-        <LanguagePicker
-          value={lang}
-          onChange={(l) => {
-            setLang(l);
-            setText(buildMessage(kind, view, messageGym(snapshot), today, l));
-          }}
-        />
-      </div>
-      <MessagedMark memberId={view.member.id} style={{ marginTop: space.md }} />
-      <AppSendsLine show={appSends(kind, view)} />
-      <TextField label="Message (you can change it)" value={text} onChange={setText} multiline autoGrow />
-      {!phoneOk && (
-        <div style={{ marginTop: space.md }}>
-          <ErrorBanner>
-            This mobile number is not complete, so WhatsApp can’t open it. Tap Edit on their page to fix it.
-          </ErrorBanner>
-        </div>
-      )}
-      <div style={{ marginTop: space.lg }}>
-        <SendLink href={whatsAppHref(text, view.member.phone)} onSent={() => noteOpened(view.member.id, kind)} disabled={!phoneOk} />
-      </div>
-    </Sheet>
   );
 }
 

@@ -173,7 +173,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const [addingAnother, setAddingAnother] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [whatsApp, setWhatsApp] = useState(false);
+  const [message, setMessage] = useState(false);
   /** The member ID card sheet (owner and staff alike). */
   const [card, setCard] = useState(false);
   /**
@@ -360,7 +360,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
     <div style={{ display: 'grid', gap: space.sm, flexShrink: 0, alignSelf: 'center', width: compact ? '100%' : 380 }}>
       <div data-testid="member-actions" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: space.sm }}>
         {/* Step 3: sending messages needs the internet. */}
-        <ActionTile icon="messages" name={t('Message')} data-testid="member-message" disabled={offline} note={offline ? NEEDS_INTERNET_WORDS : undefined} onClick={() => setWhatsApp(true)} />
+        <ActionTile icon="messages" name={t('Message')} data-testid="member-message" disabled={offline} note={offline ? NEEDS_INTERNET_WORDS : undefined} onClick={() => setMessage(true)} />
         <ActionTile icon="call" name={t('Call')} data-testid="member-call" href={`tel:${member.phone}`} />
         {/* UAT A-31 (30 Oct 2026): a sign right after the tap, and no second tap. F123: for a pass member it is their pass visit. */}
         <ActionTile
@@ -923,7 +923,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           }
         />
       )}
-      {whatsApp && view && <MessageSheet view={view} onClose={() => setWhatsApp(false)} />}
+      {message && view && <MessageSheet view={view} onClose={() => setMessage(false)} />}
       {sentPlan ? (
         <UndoBar
           message={`“${sentPlan.name}” sent to ${member.fullName}.`}
