@@ -4635,6 +4635,19 @@ fee_locked() {  # $1 = the push for this phone, written by fee_server send
   fee_server locked "$OUT/notif-u1438.txt" || rc=1
   return $rc
 }
+# The member taps the pop-up with the app closed: the inbox opens with the amount (scenario "inside the app"). The app is taken
+# out of memory first, so a page that was still open can not make this green.
+fee_tapped() {  # $1 = the same push again; the phone is unlocked
+  adb shell input keyevent KEYCODE_HOME
+  sleep 2
+  adb shell am kill "$PKG" >/dev/null 2>&1 || true
+  adb push "$1" /data/local/tmp/u1438.sh > /dev/null 2>&1
+  adb shell su 0 sh /data/local/tmp/u1438.sh > /dev/null 2>&1 || true
+  sleep 5
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 2
+  uat_flow u1438real_tap u1438-tap.yaml
+}
 part_u1438real() {
   local rc=0 QA_ONE_TRY_PART=u1438real  # one try (NO_RETRY): maestro() reads it (R-1069)
   mkdir -p "$OUT/uat-release"
@@ -4643,7 +4656,8 @@ part_u1438real() {
     && fee_server desk "Priya Sharma" 9876500102 1500 \
     && fee_server send "$OUT/u1438-push.sh" \
     && fee_locked "$OUT/u1438-push.sh" \
-    && uat_flow u1438real_inbox u1438-fee.yaml; } || rc=1
+    && uat_flow u1438real_inbox u1438-fee.yaml \
+    && fee_tapped "$OUT/u1438-push.sh"; } || rc=1
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1438-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1438-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

@@ -1,0 +1,17 @@
+# R-1438 (F687, openspec app-first-messages, scenario "inside the app"): the member taps the pop-up of a fee message while the app
+# is closed. Part u1438real (run-device-qa.sh, fee_tapped) sends the push again and opens the notification shade before this
+# file runs; the one sign-in question was answered in u1438-fee.yaml. Picture u1438-03-after-the-tap.
+appId: com.mettleup.app
+---
+# in-view: the shade is open, and the newest notification stands at its top
+- extendedWaitUntil:
+    visible: "^Your gym fee is due$"
+    timeout: 15000
+# in-view: the shade is open, and the newest notification stands at its top
+- tapOn: "^Your gym fee is due$"
+# in-view: the newest message is the first card of the inbox
+- extendedWaitUntil:
+    visible: ".*Priya.*₹1,500 of your fees is due[.].*"
+    timeout: 60000
+- assertVisible: "^From QA Test Gym$"
+- takeScreenshot: u1438-03-after-the-tap
