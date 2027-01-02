@@ -26,7 +26,7 @@ const messageBox: CSSProperties = { padding: space.md, borderRadius: radius.md, 
 export const firstName = (full: string): string => full.trim().split(/\s+/)[0] ?? full;
 
 /** The pop-up of a locked phone: the gym and the title, never the amount. */
-export function PopUp({ gym, title }: { gym: string; title: string }) {
+export function PopUp({ gym, title, hidden }: { gym: string; title: string; hidden?: CSSProperties }) {
   return (
     <div data-testid="notice-popup" style={{ ...messageBox, display: 'flex', alignItems: 'center', gap: space.md }}>
       <span style={{ position: 'relative', width: 36, height: 36, flexShrink: 0, overflow: 'hidden', display: 'grid', placeItems: 'center', borderRadius: radius.sm, background: color.accentSoft, color: color.accentBright, fontFamily: font.body, fontSize: 13, fontWeight: 700 }}>
@@ -37,14 +37,14 @@ export function PopUp({ gym, title }: { gym: string; title: string }) {
       </span>
       <div style={{ minWidth: 0 }}>
         <p style={{ ...label, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{gym}</p>
-        <p style={{ ...words, fontWeight: 700, color: color.ink }}>{title}</p>
+        <p style={{ ...words, fontWeight: 700, color: color.ink, ...hidden }}>{title}</p>
       </div>
     </div>
   );
 }
 
 /** The message as the member sees it. `onText`: for one member the words can be changed right here. WhatsApp has no pop-up of the gym. */
-export function Preview({ way, gym, who, title, body, lang, onLang, onText, money = false }: {
+export function Preview({ way, gym, who, title, body, lang, onLang, onText, money = false, waiting = false }: {
   way: Way;
   gym: string;
   who: string;
@@ -54,7 +54,10 @@ export function Preview({ way, gym, who, title, body, lang, onLang, onText, mone
   onLang: (l: MessageLang) => void;
   onText?: (v: string) => void;
   money?: boolean;
+  /** The words are asked again: the boxes stay, and keep their height, with no old words in them. */
+  waiting?: boolean;
 }) {
+  const hidden: CSSProperties | undefined = waiting ? { visibility: 'hidden' } : undefined;
   const inApp = money ? t('In the app. Only here they see the amount.') : t('In the app');
   return (
     <section data-testid="notice-preview" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.md, minWidth: 0 }}>
@@ -62,7 +65,7 @@ export function Preview({ way, gym, who, title, body, lang, onLang, onText, mone
       {way === 'app' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.xs }}>
           <p style={label}>{t('{name} sees this on the locked phone', { name: who })}</p>
-          <PopUp gym={gym} title={title} />
+          <PopUp gym={gym} title={title} hidden={hidden} />
         </div>
       )}
       {onText ? (
@@ -72,9 +75,9 @@ export function Preview({ way, gym, who, title, body, lang, onLang, onText, mone
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.xs }}>
           <p style={label}>{way === 'app' ? inApp : t('{name} sees this on WhatsApp', { name: who })}</p>
-          <div data-testid="notice-bubble" style={messageBox}>
-            {way === 'app' && <p style={{ ...words, fontWeight: 700, color: color.ink }}>{title}</p>}
-            <p style={{ ...words, color: color.ink, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{body}</p>
+          <div data-testid="notice-bubble" aria-busy={waiting} style={messageBox}>
+            {way === 'app' && <p style={{ ...words, fontWeight: 700, color: color.ink, ...hidden }}>{title}</p>}
+            <p style={{ ...words, color: color.ink, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', ...hidden }}>{body}</p>
           </div>
         </div>
       )}
@@ -89,13 +92,15 @@ export interface RowPerson {
 const FIRST_NAMES = 8;
 
 /** One way, with its people: a row of Today. A tap opens the names and the reasons. */
-export function WayRow({ way, name, line, people, first = false, startOpen = false }: {
+export function WayRow({ way, name, line, people, first = false, startOpen = false, foot }: {
   way: Way | 'none';
   name: string;
   line: string;
   people: RowPerson[];
   first?: boolean;
   startOpen?: boolean;
+  /** The quiet button at the end of the open row. */
+  foot?: ReactNode;
 }) {
   const [open, setOpen] = useState(startOpen);
   const [all, setAll] = useState(false);
@@ -118,6 +123,7 @@ export function WayRow({ way, name, line, people, first = false, startOpen = fal
           <Button full variant="ghost" data-testid={`notice-all-${way}`} onClick={() => setAll(true)}>{t('Show all {n}', { n: people.length })}</Button>
         </div>
       )}
+      {foot && <div style={{ marginTop: space.sm }}>{foot}</div>}
     </Fold>
   );
 }
@@ -132,12 +138,12 @@ export function WhoGetsIt({ title = true, children }: { title?: boolean; childre
 }
 
 /** It worked: the round sign and the title of the panel's "Saved" page. */
-export function Sent({ children, sub }: { children: ReactNode; sub?: string }) {
+export function Sent({ children, sub = [] }: { children: ReactNode; sub?: readonly (string | null)[] }) {
   return (
     <div role="status" data-testid="notice-news" style={{ display: 'grid', justifyItems: 'center', gap: space.sm, textAlign: 'center', padding: `${space.md}px 0` }}>
       <span aria-hidden style={{ width: 56, height: 56, borderRadius: radius.pill, display: 'grid', placeItems: 'center', background: color.surfaceSunken, color: color.goodText, fontSize: 26, fontWeight: 700 }}>✓</span>
       <h3 style={{ margin: 0, fontFamily: font.display, fontSize: 20, fontWeight: 700, color: color.ink, overflowWrap: 'anywhere' }}>{children}</h3>
-      {sub && <p style={words}>{sub}</p>}
+      {sub.map((line) => line && <p key={line} style={words}>{line}</p>)}
     </div>
   );
 }

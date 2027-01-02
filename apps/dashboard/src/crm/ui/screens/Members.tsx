@@ -9,6 +9,8 @@
 import type { MessageKind } from '../../logic/whatsapp';
 import { AppNoticeSheet } from '../AppNoticeSheet';
 import { Icon } from '../icons';
+import { MessagedMark } from '../MessagedMark';
+import { WhatsAppQueue } from '../WhatsAppSheet';
 import { inTile, isTileFilter, tileLabel, type TileFilter } from '../../logic/homeTiles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -23,6 +25,7 @@ import type { MemberState, MemberView } from '../../types';
 import { AppMembersSection, useAppMembers } from '../../shop/AppMembers';
 import { AppRowQuestionBlock, JoinedNotice } from '../AppMemberNote';
 import { appLine, splitAppMembers, timeAgo, type AppMember, type AppRowQuestion } from '../../shop/logic';
+import { useMessageMarks } from '../../shop/messageMarks';
 import { useShop } from '../../shop/ShopProvider';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
 import {
@@ -167,7 +170,6 @@ function RosterSection({
   const [filter, setFilter] = useState<Filter>(initialFilter && !find ? `tile:${initialFilter}` : 'all');
   const tileId = filter.startsWith('tile:') ? filter.slice(5) : undefined;
   const tile: TileFilter | null = isTileFilter(tileId) ? tileId : null;
-  const [queue, setQueue] = useState(false);
   const which = tile ?? filter;
   const queueKind: MessageKind | null =
     which === 'dues'
@@ -335,16 +337,7 @@ function RosterSection({
         />
       </div>
 
-      {/* Step 4: the whole list on WhatsApp, one person at a time, with the message typed. */}
-      {queueKind && rows.length > 0 && (
-        <div style={{ marginBottom: space.lg }}>
-          <Button needsInternet onClick={() => setQueue(true)}>
-            <Icon name="messages" size={18} />
-            {t('Message all {n}', { n: rows.length })}
-          </Button>
-        </div>
-      )}
-      {queue && queueKind && <AppNoticeSheet views={rows} kind={queueKind} onClose={() => setQueue(false)} />}
+      {queueKind && <MessageAll rows={rows} kind={queueKind} />}
 
       {rows.length === 0 && appOnlyRows.length === 0 ? (
         <Card>
@@ -385,6 +378,7 @@ function RosterSection({
               key={v.member.id}
               view={v}
               today={today}
+              marks={queueKind !== null}
               found={v.member.id === foundId}
               appText={appOn ? appLine(app.byRosterId.get(v.member.id), now, app.unconfirmed.has(v.member.id)) : null}
             />
@@ -428,6 +422,7 @@ function RosterSection({
                     key={v.member.id}
                     view={v}
                     today={today}
+                    marks={queueKind !== null}
                     found={v.member.id === foundId}
                     appText={appOn ? appLine(app.byRosterId.get(v.member.id), now, app.unconfirmed.has(v.member.id)) : null}
                   />
@@ -449,14 +444,41 @@ function RosterSection({
   );
 }
 
+/**
+ * Step 4, and F687: a ready message to the whole list, in the MettleUp app first. A gym with no member app, or a server that
+ * does not know messages in the app yet, gets the WhatsApp list of before. This also reads the line of each member.
+ */
+function MessageAll({ rows, kind }: { rows: MemberView[]; kind: MessageKind }) {
+  const { cloud } = useShop();
+  const { appOff } = useMessageMarks();
+  const [open, setOpen] = useState<'app' | 'whatsapp' | null>(null);
+  const way = cloud === null || appOff ? 'whatsapp' : 'app';
+  const Page = open === 'app' ? AppNoticeSheet : WhatsAppQueue;
+  return (
+    <>
+      {rows.length > 0 && (
+        <div style={{ marginBottom: space.lg }}>
+          <Button needsInternet onClick={() => setOpen(way)}>
+            {way === 'app' ? <><Icon name="messages" size={18} />{t('Message all {n}', { n: rows.length })}</> : t('WhatsApp all {n}, one by one', { n: rows.length })}
+          </Button>
+        </div>
+      )}
+      {open && <Page views={rows} kind={kind} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
 function MemberRow({
   view,
   today,
+  marks,
   found,
   appText,
 }: {
   view: MemberView;
   today: string;
+  /** F687: a list with a ready message: who told this member, or opened WhatsApp for them. */
+  marks: boolean;
   found?: boolean;
   /** R-779: the "App" column; null = the shop cloud is off, so there is no column. */
   appText: string | null;
@@ -487,6 +509,7 @@ function MemberRow({
             </div>
             {memberBatch(member) && <BatchLine name={memberBatch(member) as string} />}
             <HeldMoneyMark memberId={member.id} style={{ maxWidth: 260 }} />
+            {marks && <MessagedMark memberId={member.id} style={{ maxWidth: 260 }} />}
           </div>
         </Row>
       </td>
@@ -533,22 +556,24 @@ function MemberRow({
 function MemberCard({
   view,
   today,
+  marks,
   found,
   appText,
 }: {
   view: MemberView;
   today: string;
+  marks: boolean;
   found?: boolean;
   appText: string | null;
 }) {
   return (
     <div data-found-row={found ? '' : undefined}>
-      <MemberCardBody view={view} today={today} appText={appText} />
+      <MemberCardBody view={view} today={today} marks={marks} appText={appText} />
     </div>
   );
 }
 
-function MemberCardBody({ view, today, appText }: { view: MemberView; today: string; appText: string | null }) {
+function MemberCardBody({ view, today, marks, appText }: { view: MemberView; today: string; marks: boolean; appText: string | null }) {
   const { member, current } = view;
   return (
     <Link to={`/members/${member.id}`}>
@@ -585,6 +610,7 @@ function MemberCardBody({ view, today, appText }: { view: MemberView; today: str
               )}
             </div>
             <HeldMoneyMark memberId={member.id} style={{ marginTop: 2 }} />
+            {marks && <MessagedMark memberId={member.id} />}
             {appText !== null && (
               <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>{appText}</div>
             )}

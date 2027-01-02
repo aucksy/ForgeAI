@@ -131,7 +131,13 @@ export function WhatsAppSheet({
   );
 }
 
-export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; kind: MessageKind; onClose: () => void }) {
+export function WhatsAppQueue({ views, kind, onClose, onOpened }: {
+  views: MemberView[];
+  kind: MessageKind;
+  onClose: () => void;
+  /** F687: at each tap that opens WhatsApp for a member. */
+  onOpened?: (memberId: string) => void;
+}) {
   const { snapshot, today } = useCrm();
   const { heldMoney } = useOffline();
   const { noteOpened } = useMessageMarks();
@@ -152,7 +158,8 @@ export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; k
     if (!v) return;
     setSent((s) => new Set(s).add(v.member.id));
     noteOpened(v.member.id, kind);
-  }, [v, kind, noteOpened]);
+    onOpened?.(v.member.id);
+  }, [v, kind, noteOpened, onOpened]);
 
   const isSent = sent.has(v?.member.id ?? '');
   const atEnd = i >= people.length - 1;

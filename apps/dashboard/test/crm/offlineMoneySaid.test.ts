@@ -568,6 +568,8 @@ describe('every screen that asks for money says it, or has a written reason (D2)
     'assistant/plan.ts': 'the checks of a change card; Cards.tsx draws the line',
     'assistant/execute.ts': 'saves a card that was confirmed; Cards.tsx draws the line before',
     'assistant/ui/useConversation.ts': 'hands the store to execute.ts, no screen',
+    'ui/AppNoticeSheet.tsx': 'a member with money that is not saved gets no message here: they stand under "Payment not saved yet"',
+    'ui/MessageSheet.tsx': 'a member with money that is not saved: the page says "may not need this message", with the reason "Payment not saved yet"',
   };
   const ASKS = /\b(outstandingP|unpaidP|dueNowP|otherDueP|receiptDueP)\b|\bbuildMessage\(|message: 'fees'|\b(recordPayment|sellMembership)\(/;
 

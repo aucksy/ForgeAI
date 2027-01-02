@@ -86,6 +86,12 @@ async function ask(key: string): Promise<void> {
   }
 }
 
+/** F687: "Try again" on a page that needs them. Done when they were read, or when that failed again. Never throws. */
+export async function readAutoAgain(key: string): Promise<void> {
+  enterGym(key);
+  await ask(key);
+}
+
 /** The two answers for the gym on screen, read again while a screen uses them. */
 function useAnswers(): { key: string | null; s: State } {
   const { session } = useAuth();
