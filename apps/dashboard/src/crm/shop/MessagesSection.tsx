@@ -12,7 +12,8 @@
  *     app member (the server has no groups yet), and the screen says so for a smaller group.
  *  3. Send in the app (Gym news, Offers, Events; the server is 0008_gym_messages.sql), and/or
  *     WhatsApp one by one down the group (ui/SendQueueSheet.tsx). Personal messages (plan ending,
- *     plan ended, birthday, haven't seen you) are WhatsApp only, each member's own words.
+ *     plan ended, birthday, haven't seen you) are each member's own words: in the app first (F687,
+ *     ui/AppNoticeSheet.tsx), and WhatsApp for the others; only WhatsApp on a server without 0242.
  *
  * R-1253 (24 Dec 2026): a line of the Sent list offers the same WhatsApp list to the members without the app while its
  * message waits and for 7 days after, so a reload or the next day never loses them.
@@ -57,11 +58,12 @@ import {
   type Words,
 } from '../logic/messageTemplates';
 import { countOf } from '../logic/plural';
-import { browserStore, messageListKey, messageSignature, queueList, readDone, readGroups, wordsListKey } from '../logic/sendQueue';
-import { buildMessage, messageGym, signLine } from '../logic/whatsapp';
+import { browserStore, messageListKey, messageSignature, queueList, readDone, readGroups, saveDone, wordsListKey } from '../logic/sendQueue';
+import { buildMessage, kindLabel as readyLabel, messageGym, signLine } from '../logic/whatsapp';
 import { t } from '../lang/lang';
 import { useCrm } from '../store';
 import type { MemberView } from '../types';
+import { AppNoticeSheet } from '../ui/AppNoticeSheet';
 import { LanguagePicker, useMessageLang } from '../ui/MessageLanguage';
 import { SendQueueSheet } from '../ui/SendQueueSheet';
 import {
@@ -84,6 +86,7 @@ import {
 } from '../ui/kit';
 import { Link } from '../ui/router';
 import * as api from './api';
+import { useMessageMarks } from './messageMarks';
 import { sendNoted } from './sendNoted';
 import { MutationGate, timeAgo, type AppMember } from './logic';
 import {
@@ -149,6 +152,10 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   /** The in-app message just sent (its fingerprint), so the same words are not sent twice. */
   const [sentSig, setSentSig] = useState<{ sig: string; id: string } | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
+  /** F687: the page that sends a personal message in the app first. */
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const { appOff } = useMessageMarks();
+  const appFirst = cloud !== null && !appOff;
   /** R-1253: the Sent list's message whose WhatsApp list is open. */
   const [sentQueue, setSentQueue] = useState<{ message: SentMessage; group: readonly MemberView[] } | null>(null);
 
@@ -240,6 +247,8 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   // Read on every draw (a small list in this browser): closing the sheet redraws, so it is current.
   const remembered = readDone(browserStore(), snapshot.gym.gymId, signature);
   const doneHere = queuePeople.filter((v) => remembered.has(v.member.id)).length;
+  // F687: one list of who is done. Told in the app, or WhatsApp opened from that page: "one by one" starts after them.
+  const noteDone = (ids: readonly string[]) => saveDone(browserStore(), snapshot.gym.gymId, signature, new Set([...readDone(browserStore(), snapshot.gym.gymId, signature), ...ids]));
 
   // ------------------------------------------------ WhatsApp for a message of the Sent list (R-1253)
   // Sorted once for "everyone" and once for each group, never on a letter typed. A send saves the group's note before
@@ -414,7 +423,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
         </div>
         {group === 'personal' && (
           <p style={{ ...quiet, marginTop: space.md }}>
-            Sent on WhatsApp only, one member at a time, each with their own name and dates.
+            {appFirst ? t('Goes to the app first. WhatsApp is there for the members the app does not reach.') : 'Sent on WhatsApp only, one member at a time, each with their own name and dates.'}
           </p>
         )}
       </Card>
@@ -666,7 +675,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
 
             {/* On WhatsApp, one by one, from the owner's own phone. */}
             <div style={{ marginTop: space.lg, paddingTop: space.lg, borderTop: `1px solid ${color.border}` }}>
-              <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 700, color: color.ink, marginBottom: space.sm }}>On WhatsApp</div>
+              <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 700, color: color.ink, marginBottom: space.sm }}>{personal && appFirst ? t('In the app and on WhatsApp') : 'On WhatsApp'}</div>
               {!personal && cloud && reach.inApp > 0 && reach.notInApp > 0 && (
                 <div style={{ marginBottom: space.md }}>
                   <ChipToggle
@@ -680,12 +689,21 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                   />
                 </div>
               )}
-              <Button variant={personal || !cloud ? 'primary' : 'ghost'} disabled={problem !== null || queuePeople.length === 0} onClick={() => setQueueOpen(true)}>
+              {personal && appFirst && (
+                <div style={{ marginBottom: space.sm }}>
+                  <Button needsInternet data-testid="message-all" disabled={queuePeople.length === 0} onClick={() => setNoticeOpen(true)}>
+                    {t('Message all {n}', { n: queuePeople.length })}
+                  </Button>
+                </div>
+              )}
+              <Button variant={(personal && !appFirst) || !cloud ? 'primary' : 'ghost'} disabled={problem !== null || queuePeople.length === 0} onClick={() => setQueueOpen(true)}>
                 {`WhatsApp one by one (${queuePeople.length})`}
               </Button>
               <p style={{ ...quiet, marginTop: space.sm }}>
                 {doneHere > 0
-                  ? `${doneHere} of ${queuePeople.length} done on WhatsApp for this message.`
+                  ? personal && appFirst
+                    ? t('{done} of {n} done for this message, in the app or on WhatsApp.', { done: doneHere, n: queuePeople.length })
+                    : `${doneHere} of ${queuePeople.length} done on WhatsApp for this message.`
                   : 'Opens your own WhatsApp with the words typed in. It costs nothing.'}
               </p>
             </div>
@@ -693,6 +711,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
         </>
       )}
 
+      {noticeOpen && personal && <AppNoticeSheet views={queuePeople} kind={personal.waKind} onClose={() => setNoticeOpen(false)} onDone={noteDone} />}
       {queueOpen && (
         <SendQueueSheet
           group={queueGroup}
@@ -738,7 +757,12 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                     <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{isWaiting(m, now) ? `Written ${timeAgo(m.createdAt, now)}` : timeAgo(m.createdAt, now)}</span>
                   </div>
                   <div style={{ fontFamily: font.display, fontSize: 16, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>{m.title}</div>
-                  {m.body && (
+                  {m.apart === 'notice' && m.notice ? (
+                    <div data-testid="sent-notice" style={{ marginTop: 4, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>
+                      {t('{kind} · each member got their own words', { kind: t(readyLabel(m.notice)) })}
+                      {m.byName && <div>{t('Sent by {name}', { name: m.byName })}</div>}
+                    </div>
+                  ) : m.body && (
                     <div style={{ marginTop: 4, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                       {m.body}
                     </div>
